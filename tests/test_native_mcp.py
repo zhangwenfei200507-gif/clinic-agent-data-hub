@@ -11,7 +11,7 @@ from dental_hub.mcp_server import app as server
 from dental_hub.mcp_server import gateway
 from dental_hub.mcp_server.mcp_protocol import MCP_STATELESS_VERSION as VERSION
 from dental_hub.mcp_server.schemas import OperatorContext
-from dental_hub.pipelines.agentic_cleaner import GoldenOntologyIndex
+from dental_hub.knowledge.terminology import GoldenOntologyIndex
 
 
 def test_native_dictionary_matches_python():

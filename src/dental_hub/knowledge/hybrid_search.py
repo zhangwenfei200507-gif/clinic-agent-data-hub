@@ -154,6 +154,9 @@ _QUERY_STOP_PHRASES = (
     "被",
     "让",
     "给",
+    "从",
+    "到",
+    "做",
     "是",
     "有",
     "个",
@@ -164,7 +167,7 @@ _QUERY_STOP_PHRASES = (
 _CORE_DENTAL_LEXICON: tuple[str, ...] = tuple(
     sorted(
         {
-            "种植体周围炎", "种植体周围", "种植一期", "种植二期", "即刻种植", "种植体", "种植牙", "种植", "植体", "种牙",
+            "种植体周围炎", "种植体周围", "种植一期", "种植二期", "即刻种植", "种植体", "种植牙", "种植", "植体", "种牙", "植入术", "植入",
             "上颌窦提升", "上颌窦", "穿孔", "骨增量", "引导骨再生", "愈合基台", "骨结合", "基台", "全口无牙颌", "无牙颌",
             "下牙槽神经管", "神经管", "夜磨牙", "咬合调整", "咬合垫", "咬合痛", "咬合", "士卓曼", "登腾", "诺贝尔", "奥齿泰",
             "隐形矫正", "隐形矫治", "隐形", "自锁托槽", "托槽脱落", "附件脱落", "陶瓷半隐形", "金属自锁", "托槽", "正畸", "矫正", "矫治",
@@ -172,7 +175,7 @@ _CORE_DENTAL_LEXICON: tuple[str, ...] = tuple(
             "替牙期", "早期干预", "早期矫治", "白垩斑", "脱矿", "颞下颌关节", "关节紊乱", "牙龈炎", "牙龈出血", "牙龈萎缩", "牙龈",
             "根管再治疗", "显微根管", "根管治疗", "根管", "急性牙髓炎", "牙髓炎", "牙髓", "慢性根尖周炎", "根尖周炎", "根尖", "瘘管",
             "全瓷冠", "烤瓷冠", "金属瓷冠", "氧化锆", "牙冠", "戴冠", "取模", "高嵌体", "嵌体", "瓷贴面", "树脂充填", "补牙", "充填",
-            "深龋", "龋齿", "龋坏", "蛀牙", "虫牙", "防龋", "窝沟封闭", "乳牙", "磨牙", "恒牙", "牙隐裂", "楔状缺损", "楔缺",
+            "深龋", "龋齿", "龋坏", "蛀牙", "虫牙", "防龋", "窝沟封闭", "乳牙", "磨牙", "后槽牙", "恒牙", "牙隐裂", "楔状缺损", "楔缺",
             "冷热敏感", "冷热酸痛", "牙本质敏感", "敏感", "冷光美白", "美白", "夜间痛",
             "阻生智齿", "水平阻生", "智齿冠周炎", "冠周炎", "阻生", "智齿", "干槽症", "拔智齿", "拔牙", "拔除", "拆线", "棉球", "纱布",
             "止血", "刷牙", "漱口", "超声骨刀", "微创", "残根", "残冠", "镶牙", "冲洗", "消炎", "急性感染", "感染", "脓肿", "肿胀", "出血",
@@ -706,7 +709,12 @@ def hybrid_search_knowledge(
     core = get_dental_core()
     if core is not None and combined:
         fused = core.rrf_fuse(vec_ranks, fts_ranks, term_boosts, 60.0, len(combined))
-        ranked = [combined[item["doc_id"]] for item in fused if item["doc_id"] in combined]
+        ranked = []
+        for item in fused:
+            entry = combined.get(item["doc_id"])
+            if entry is not None:
+                entry["fused_score"] = float(item.get("score") or 0.0)
+                ranked.append(entry)
     else:
         rrf_k = 60.0
         rrf_scores: dict[str, float] = {}
@@ -714,10 +722,9 @@ def hybrid_search_knowledge(
             rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (rrf_k + r_idx)
         for cid, r_idx in fts_ranks:
             rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (rrf_k + r_idx)
-        ranked = [
-            combined[cid]
-            for cid in sorted(combined.keys(), key=lambda c: rrf_scores.get(c, 0.0) + term_boosts.get(c, 0.0), reverse=True)
-        ]
+        for cid, entry in combined.items():
+            entry["fused_score"] = rrf_scores.get(cid, 0.0) + term_boosts.get(cid, 0.0)
+        ranked = sorted(combined.values(), key=lambda e: e["fused_score"], reverse=True)
 
     if not is_price_query and not doc_type:
         # 价目只作为服务项目的补充，临床问题首条必须是临床来源。
@@ -725,6 +732,31 @@ def hybrid_search_knowledge(
         if primary is not None and ranked[0] is not primary:
             ranked.remove(primary)
             ranked.insert(0, primary)
+
+    # 3b. 文档级边际衰减多样性重排（无 doc_type 限定且 top_k>=3 时生效）：
+    #     保持首位核心证据不动（零损 MRR），后续槽位对已入选的同文档切片施加温和边际折扣，
+    #     让同分数带的独立权威文档优先进入 Top-K，同时保留得分显著领先的同文档核心小节。
+    if not doc_type and top_k >= 3 and len(ranked) > 2:
+        picked: list[dict[str, Any]] = [ranked[0]]
+        pool = ranked[1:]
+        doc_counts: dict[str, int] = {str(ranked[0]["row"].get("doc_code") or ""): 1}
+        target_diverse = min(top_k, len(ranked))
+        while len(picked) < target_diverse and pool:
+            best_idx = 0
+            best_adj = float("-inf")
+            for idx, entry in enumerate(pool):
+                dc = str(entry["row"].get("doc_code") or "")
+                cnt = doc_counts.get(dc, 0)
+                penalty = 0.0 if cnt == 0 else (0.14 if cnt == 1 else 0.36 * cnt)
+                adj = float(entry.get("fused_score") or 0.0) - penalty
+                if adj > best_adj:
+                    best_adj = adj
+                    best_idx = idx
+            chosen = pool.pop(best_idx)
+            picked.append(chosen)
+            dc = str(chosen["row"].get("doc_code") or "")
+            doc_counts[dc] = doc_counts.get(dc, 0) + 1
+        ranked = picked + pool
 
     # 4. 通用无依据拒答评估（防止虚构品牌/科幻伪词靠泛词混入低分结果）
     top_calibrated_vec = max(

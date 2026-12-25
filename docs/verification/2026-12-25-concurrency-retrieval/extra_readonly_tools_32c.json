@@ -1,0 +1,276 @@
+{
+  "get_patient_memory_bundle": {
+    "concurrency": 32,
+    "workers": 4,
+    "http_transport": "clinic_pool",
+    "measured_calls_total": 3000,
+    "median_extra_p95_ms": -3.745,
+    "max_extra_p95_ms": 46.389,
+    "min_extra_p95_ms": -7.422,
+    "raw_extra_p95_ms": [
+      -3.745,
+      -5.119,
+      46.389,
+      -7.422,
+      -2.012
+    ],
+    "median_http_p95_ms": 82.933,
+    "median_inproc_p95_ms": 85.404,
+    "median_http_rps": 537.8,
+    "worker_pid_samples": {
+      "18208": 79,
+      "10244": 79,
+      "9696": 64,
+      "3480": 78
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 76.624,
+          "p95": 96.116,
+          "rps": 401.3,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 57.001,
+          "p95": 92.371,
+          "rps": 479.7,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": -3.745,
+        "extra_p50_ms": -19.623
+      },
+      {
+        "round": 2,
+        "order": "http_first",
+        "inprocess": {
+          "p50": 70.425,
+          "p95": 85.404,
+          "rps": 429.2,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 47.764,
+          "p95": 80.285,
+          "rps": 537.8,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": -5.119,
+        "extra_p50_ms": -22.661
+      },
+      {
+        "round": 3,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 70.434,
+          "p95": 83.258,
+          "rps": 443.7,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 48.342,
+          "p95": 129.647,
+          "rps": 484.4,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": 46.389,
+        "extra_p50_ms": -22.092
+      },
+      {
+        "round": 4,
+        "order": "http_first",
+        "inprocess": {
+          "p50": 73.867,
+          "p95": 89.881,
+          "rps": 415.1,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 47.488,
+          "p95": 82.459,
+          "rps": 586.5,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": -7.422,
+        "extra_p50_ms": -26.379
+      },
+      {
+        "round": 5,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 69.229,
+          "p95": 84.945,
+          "rps": 429.6,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 49.246,
+          "p95": 82.933,
+          "rps": 539.9,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": -2.012,
+        "extra_p50_ms": -19.983
+      }
+    ]
+  },
+  "search_grounded_medical_sop": {
+    "concurrency": 32,
+    "workers": 4,
+    "http_transport": "clinic_pool",
+    "measured_calls_total": 3000,
+    "median_extra_p95_ms": 20.891,
+    "max_extra_p95_ms": 42.797,
+    "min_extra_p95_ms": -3.987,
+    "raw_extra_p95_ms": [
+      -3.987,
+      28.713,
+      20.123,
+      42.797,
+      20.891
+    ],
+    "median_http_p95_ms": 321.499,
+    "median_inproc_p95_ms": 300.608,
+    "median_http_rps": 130.6,
+    "worker_pid_samples": {
+      "10244": 75,
+      "9696": 70,
+      "18208": 70,
+      "3480": 85
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 245.394,
+          "p95": 302.583,
+          "rps": 125.8,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 216.75,
+          "p95": 298.596,
+          "rps": 140.2,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": -3.987,
+        "extra_p50_ms": -28.644
+      },
+      {
+        "round": 2,
+        "order": "http_first",
+        "inprocess": {
+          "p50": 247.603,
+          "p95": 289.835,
+          "rps": 126.3,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 229.952,
+          "p95": 318.548,
+          "rps": 131.6,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": 28.713,
+        "extra_p50_ms": -17.651
+      },
+      {
+        "round": 3,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 256.24,
+          "p95": 307.093,
+          "rps": 122.5,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 230.407,
+          "p95": 327.216,
+          "rps": 129.2,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": 20.123,
+        "extra_p50_ms": -25.833
+      },
+      {
+        "round": 4,
+        "order": "http_first",
+        "inprocess": {
+          "p50": 247.624,
+          "p95": 287.705,
+          "rps": 126.0,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 239.441,
+          "p95": 330.502,
+          "rps": 126.9,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": 42.797,
+        "extra_p50_ms": -8.183
+      },
+      {
+        "round": 5,
+        "order": "inproc_first",
+        "inprocess": {
+          "p50": 251.627,
+          "p95": 300.608,
+          "rps": 123.9,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "mcp_http": {
+          "p50": 228.937,
+          "p95": 321.499,
+          "rps": 130.6,
+          "errors": 0,
+          "equiv_mismatches": 0,
+          "audit_added": 300
+        },
+        "extra_p95_ms": 20.891,
+        "extra_p50_ms": -22.69
+      }
+    ]
+  }
+}

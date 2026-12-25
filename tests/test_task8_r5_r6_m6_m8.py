@@ -1431,89 +1431,142 @@ def test_m8_access_cost_inprocess_vs_mcp_http_1_8_32():
         for conc in (1, 8, 32):
             rounds_out: list[dict] = []
             pool = get_app_pool()
+            limits = httpx.Limits(
+                max_connections=max(48, conc + 16),
+                max_keepalive_connections=max(48, conc + 16),
+                keepalive_expiry=30.0,
+            )
+            tier_hub_pool = None
+            if client_mode == "clinic_pool":
+                from clinic_bff.hub_pool import HubPool
+                tier_hub_pool = HubPool(limits.max_connections)
+            tier_http_client = httpx.Client(
+                base_url=base_url,
+                timeout=20.0,
+                limits=limits,
+                transport=tier_hub_pool.borrow() if tier_hub_pool else None,
+            )
+            try:
+                # 每档并发独立预热双路径（按 conc 并发建满长连接池与工作进程状态，消除首轮冷建连毛刺）
+                warmup_n = max(32, conc * 2)
 
-            def _run_inproc_batch() -> dict:
-                lat_ms: list[float] = []
-                in_profs: list[dict] = []
-                errs = 0
-                equiv_mismatches = 0
-                aud_before = _audit_count_for_app()
-                pool_before = pool.get_stats()
-                cpu0 = time.process_time()
-                wall0 = time.perf_counter()
-
-                def _one(i: int) -> tuple[float, bool, bool, dict | None]:
-                    tid = str(uuid4())
-                    c = OperatorContext(
+                def _warm_inproc(_i: int) -> None:
+                    c_w = OperatorContext(
                         tenant_id=cfg.default_tenant_id, branch_id=cfg.default_branch_id,
                         operator_id=app_id, operator_role="FRONT_DESK", agent_id=app_id,
-                        trace_id=tid, transport="internal_mcp", mcp_protocol_version=MCP_STATELESS_VERSION,
+                        trace_id=str(uuid4()), transport="internal_mcp", mcp_protocol_version=MCP_STATELESS_VERSION,
                     )
-                    prof = {"trace_id": tid, "db_wait_ms": 0.0, "db_exec_ms": 0.0, "tool_exec_ms": 0.0, "audit_write_ms": 0.0} if (i % 10 == 0) else None
-                    t0 = time.perf_counter()
-                    if prof is not None:
-                        with bind_profile(prof):
+                    env_w = McpDispatcher(c_w).dispatch_internal("query_verified_pricing_and_inventory", {"keyword": "洗牙"})
+                    assert env_w.get("status") == "success"
+
+                def _warm_http(_i: int) -> None:
+                    rid = str(uuid4())
+                    rw = tier_http_client.post(
+                        "/mcp",
+                        headers={
+                            "Accept": "application/json, text/event-stream",
+                            "X-API-Key": api_key,
+                            "X-Operator-Role": "FRONT_DESK",
+                            "X-Operator-Id": app_id,
+                            "X-Agent-Id": app_id,
+                            "X-Trace-Id": rid,
+                            "MCP-Protocol-Version": MCP_STATELESS_VERSION,
+                            "Mcp-Method": "tools/call",
+                            "Mcp-Name": "query_verified_pricing_and_inventory",
+                        },
+                        json={
+                            "jsonrpc": "2.0",
+                            "id": rid,
+                            "method": "tools/call",
+                            "params": {
+                                "name": "query_verified_pricing_and_inventory",
+                                "arguments": {"keyword": "洗牙"},
+                                "_meta": {
+                                    f"{MCP_META_PREFIX}protocolVersion": MCP_STATELESS_VERSION,
+                                    f"{MCP_META_PREFIX}clientCapabilities": {},
+                                    "clientInfo": {"name": "m8-bench", "version": "1.0"},
+                                },
+                            },
+                        },
+                    )
+                    assert rw.status_code == 200, rw.text
+
+                with ThreadPoolExecutor(max_workers=conc) as tp_w:
+                    list(tp_w.map(_warm_inproc, range(warmup_n)))
+                    list(tp_w.map(_warm_http, range(warmup_n)))
+
+                def _run_inproc_batch() -> dict:
+                    lat_ms: list[float] = []
+                    in_profs: list[dict] = []
+                    errs = 0
+                    equiv_mismatches = 0
+                    aud_before = _audit_count_for_app()
+                    pool_before = pool.get_stats()
+                    cpu0 = time.process_time()
+                    wall0 = time.perf_counter()
+
+                    def _one(i: int) -> tuple[float, bool, bool, dict | None]:
+                        tid = str(uuid4())
+                        c = OperatorContext(
+                            tenant_id=cfg.default_tenant_id, branch_id=cfg.default_branch_id,
+                            operator_id=app_id, operator_role="FRONT_DESK", agent_id=app_id,
+                            trace_id=tid, transport="internal_mcp", mcp_protocol_version=MCP_STATELESS_VERSION,
+                        )
+                        prof = {"trace_id": tid, "db_wait_ms": 0.0, "db_exec_ms": 0.0, "tool_exec_ms": 0.0, "audit_write_ms": 0.0} if (i % 10 == 0) else None
+                        t0 = time.perf_counter()
+                        if prof is not None:
+                            with bind_profile(prof):
+                                env = McpDispatcher(c).dispatch_internal("query_verified_pricing_and_inventory", {"keyword": "洗牙"})
+                        else:
                             env = McpDispatcher(c).dispatch_internal("query_verified_pricing_and_inventory", {"keyword": "洗牙"})
-                    else:
-                        env = McpDispatcher(c).dispatch_internal("query_verified_pricing_and_inventory", {"keyword": "洗牙"})
-                    dt = (time.perf_counter() - t0) * 1000.0
-                    ok = env.get("status") == "success" and env.get("trace_id") == tid
-                    eq = _business_signature(env) == expected_sig
-                    return dt, ok, eq, prof
+                        dt = (time.perf_counter() - t0) * 1000.0
+                        ok = env.get("status") == "success" and env.get("trace_id") == tid
+                        eq = _business_signature(env) == expected_sig
+                        return dt, ok, eq, prof
 
-                with ThreadPoolExecutor(max_workers=conc) as tp:
-                    for dt, ok, eq, pr in tp.map(_one, range(n_ops)):
-                        lat_ms.append(dt)
-                        if not ok:
-                            errs += 1
-                        if not eq:
-                            equiv_mismatches += 1
-                        if pr is not None:
-                            in_profs.append(pr)
+                    with ThreadPoolExecutor(max_workers=conc) as tp:
+                        for dt, ok, eq, pr in tp.map(_one, range(n_ops)):
+                            lat_ms.append(dt)
+                            if not ok:
+                                errs += 1
+                            if not eq:
+                                equiv_mismatches += 1
+                            if pr is not None:
+                                in_profs.append(pr)
 
-                wall_s = max(1e-6, time.perf_counter() - wall0)
-                cpu_s = max(0.0, time.process_time() - cpu0)
-                pool_after = pool.get_stats()
-                aud_delta = _audit_count_for_app() - aud_before
-                return {
-                    "p50": _pct(lat_ms, 0.50),
-                    "p95": _pct(lat_ms, 0.95),
-                    "p99": _pct(lat_ms, 0.99),
-                    "errors": errs,
-                    "success_rate_pct": round((n_ops - errs) / n_ops * 100.0, 2),
-                    "rps": round(n_ops / wall_s, 1),
-                    "cpu_s": round(cpu_s, 3),
-                    "pool_wait_ms_delta": int(pool_after.get("requests_wait_ms", 0) - pool_before.get("requests_wait_ms", 0)),
-                    "pool_queued_delta": int(pool_after.get("requests_queued", 0) - pool_before.get("requests_queued", 0)),
-                    "audit_rows_added": aud_delta,
-                    "equiv_mismatches": equiv_mismatches,
-                    "profile_p95_ms": {
-                        k: _pct([float(p.get(k, 0.0)) for p in in_profs], 0.95)
-                        for k in ("tool_exec_ms", "db_wait_ms", "db_exec_ms", "audit_write_ms")
-                    },
-                }
+                    wall_s = max(1e-6, time.perf_counter() - wall0)
+                    cpu_s = max(0.0, time.process_time() - cpu0)
+                    pool_after = pool.get_stats()
+                    aud_delta = _audit_count_for_app() - aud_before
+                    return {
+                        "p50": _pct(lat_ms, 0.50),
+                        "p95": _pct(lat_ms, 0.95),
+                        "p99": _pct(lat_ms, 0.99),
+                        "errors": errs,
+                        "success_rate_pct": round((n_ops - errs) / n_ops * 100.0, 2),
+                        "rps": round(n_ops / wall_s, 1),
+                        "cpu_s": round(cpu_s, 3),
+                        "pool_wait_ms_delta": int(pool_after.get("requests_wait_ms", 0) - pool_before.get("requests_wait_ms", 0)),
+                        "pool_queued_delta": int(pool_after.get("requests_queued", 0) - pool_before.get("requests_queued", 0)),
+                        "audit_rows_added": aud_delta,
+                        "equiv_mismatches": equiv_mismatches,
+                        "profile_p95_ms": {
+                            k: _pct([float(p.get(k, 0.0)) for p in in_profs], 0.95)
+                            for k in ("tool_exec_ms", "db_wait_ms", "db_exec_ms", "audit_write_ms")
+                        },
+                    }
 
-            def _run_http_batch() -> dict:
-                lat_ms: list[float] = []
-                ht_profs: list[dict] = []
-                errs = 0
-                equiv_mismatches = 0
-                aud_before = _audit_count_for_app()
-                srv_cpu0 = _proc_cpu_seconds(proc.pid) if workers == 1 else None
-                cpu0 = time.process_time()
-                wall0 = time.perf_counter()
-                limits = httpx.Limits(
-                    max_connections=max(48, conc + 16),
-                    max_keepalive_connections=max(48, conc + 16),
-                    keepalive_expiry=30.0,
-                )
-                err_samples: list[str] = []
-                pool = None
-                if client_mode == "clinic_pool":
-                    from clinic_bff.hub_pool import HubPool
-                    pool = HubPool(limits.max_connections)
-                with httpx.Client(base_url=base_url, timeout=20.0, limits=limits,
-                                  transport=pool.borrow() if pool else None) as hc:
+                def _run_http_batch() -> dict:
+                    lat_ms: list[float] = []
+                    ht_profs: list[dict] = []
+                    errs = 0
+                    equiv_mismatches = 0
+                    aud_before = _audit_count_for_app()
+                    srv_cpu0 = _proc_cpu_seconds(proc.pid) if workers == 1 else None
+                    cpu0 = time.process_time()
+                    wall0 = time.perf_counter()
+                    err_samples: list[str] = []
+
                     def _one(i: int) -> tuple[float, bool, bool, dict | None]:
                         rid = str(uuid4())
                         hdrs = {
@@ -1531,7 +1584,7 @@ def test_m8_access_cost_inprocess_vs_mcp_http_1_8_32():
                             hdrs["X-MCP-Profile"] = "1"
                         t0 = time.perf_counter()
                         try:
-                            r = hc.post(
+                            r = tier_http_client.post(
                                 "/mcp",
                                 headers=hdrs,
                                 json={
@@ -1584,67 +1637,69 @@ def test_m8_access_cost_inprocess_vs_mcp_http_1_8_32():
                                     ht_profs.append(pr)
                                     if pr.get("worker_pid"):
                                         worker_ids.add(pr["worker_pid"])
-                if pool:
-                    pool.close()
 
-                wall_s = max(1e-6, time.perf_counter() - wall0)
-                cpu_s = max(0.0, time.process_time() - cpu0)
-                srv_cpu1 = _proc_cpu_seconds(proc.pid) if workers == 1 else None
-                srv_cpu_delta = round(max(0.0, srv_cpu1 - srv_cpu0), 3) if (srv_cpu0 is not None and srv_cpu1 is not None) else None
-                aud_delta = _audit_count_for_app() - aud_before
-                prof_keys = (
-                    "body_parse_ms", "auth_quota_ms", "pre_validate_ms",
-                    "dispatch_queue_ms", "dispatch_run_ms", "tool_exec_ms",
-                    "db_wait_ms", "db_exec_ms", "audit_write_ms",
-                    "serialize_ms", "server_total_ms", "network_eventloop_gap_ms", "client_rtt_ms",
-                )
-                return {
-                    "p50": _pct(lat_ms, 0.50),
-                    "p95": _pct(lat_ms, 0.95),
-                    "p99": _pct(lat_ms, 0.99),
-                    "errors": errs,
-                    "success_rate_pct": round((n_ops - errs) / n_ops * 100.0, 2),
-                    "rps": round(n_ops / wall_s, 1),
-                    "client_cpu_s": round(cpu_s, 3),
-                    "server_cpu_s": srv_cpu_delta,
-                    "profiled_worker_calls": {pid: sum(p.get("worker_pid") == pid for p in ht_profs)
-                                     for pid in sorted(worker_ids)},
-                    "db_wait_p95_ms": _pct([float(p.get("db_wait_ms", 0.0)) for p in ht_profs], 0.95),
-                    "audit_rows_added": aud_delta,
-                    "equiv_mismatches": equiv_mismatches,
-                    "profile_p50_ms": {k: _pct([float(p.get(k, 0.0)) for p in ht_profs], 0.50) for k in prof_keys},
-                    "profile_p95_ms": {k: _pct([float(p.get(k, 0.0)) for p in ht_profs], 0.95) for k in prof_keys},
-                    "sample_trace_ids": [p.get("trace_id") for p in ht_profs[:3]],
-                    "error_samples": err_samples,
-                }
+                    wall_s = max(1e-6, time.perf_counter() - wall0)
+                    cpu_s = max(0.0, time.process_time() - cpu0)
+                    srv_cpu1 = _proc_cpu_seconds(proc.pid) if workers == 1 else None
+                    srv_cpu_delta = round(max(0.0, srv_cpu1 - srv_cpu0), 3) if (srv_cpu0 is not None and srv_cpu1 is not None) else None
+                    aud_delta = _audit_count_for_app() - aud_before
+                    prof_keys = (
+                        "body_parse_ms", "auth_quota_ms", "pre_validate_ms",
+                        "dispatch_queue_ms", "dispatch_run_ms", "tool_exec_ms",
+                        "db_wait_ms", "db_exec_ms", "audit_write_ms",
+                        "serialize_ms", "server_total_ms", "network_eventloop_gap_ms", "client_rtt_ms",
+                    )
+                    return {
+                        "p50": _pct(lat_ms, 0.50),
+                        "p95": _pct(lat_ms, 0.95),
+                        "p99": _pct(lat_ms, 0.99),
+                        "errors": errs,
+                        "success_rate_pct": round((n_ops - errs) / n_ops * 100.0, 2),
+                        "rps": round(n_ops / wall_s, 1),
+                        "client_cpu_s": round(cpu_s, 3),
+                        "server_cpu_s": srv_cpu_delta,
+                        "profiled_worker_calls": {pid: sum(p.get("worker_pid") == pid for p in ht_profs)
+                                         for pid in sorted(worker_ids)},
+                        "db_wait_p95_ms": _pct([float(p.get("db_wait_ms", 0.0)) for p in ht_profs], 0.95),
+                        "audit_rows_added": aud_delta,
+                        "equiv_mismatches": equiv_mismatches,
+                        "profile_p50_ms": {k: _pct([float(p.get(k, 0.0)) for p in ht_profs], 0.50) for k in prof_keys},
+                        "profile_p95_ms": {k: _pct([float(p.get(k, 0.0)) for p in ht_profs], 0.95) for k in prof_keys},
+                        "sample_trace_ids": [p.get("trace_id") for p in ht_profs[:3]],
+                        "error_samples": err_samples,
+                    }
 
-            for r_idx, order in enumerate(round_orders, start=1):
-                if order == "inproc_first":
-                    in_res = _run_inproc_batch()
-                    ht_res = _run_http_batch()
-                else:
-                    ht_res = _run_http_batch()
-                    in_res = _run_inproc_batch()
+                for r_idx, order in enumerate(round_orders, start=1):
+                    if order == "inproc_first":
+                        in_res = _run_inproc_batch()
+                        ht_res = _run_http_batch()
+                    else:
+                        ht_res = _run_http_batch()
+                        in_res = _run_inproc_batch()
 
-                extra_p95 = round(ht_res["p95"] - in_res["p95"], 3)
-                extra_p50 = round(ht_res["p50"] - in_res["p50"], 3)
-                equiv_ok = (in_res["equiv_mismatches"] == 0 and ht_res["equiv_mismatches"] == 0)
-                rounds_out.append({
-                    "round": r_idx,
-                    "order": order,
-                    "ops_per_path": n_ops,
-                    "inprocess_ms": in_res,
-                    "mcp_http_ms": ht_res,
-                    "extra_p95_ms": extra_p95,
-                    "extra_p50_ms": extra_p50,
-                    "equivalence_ok": equiv_ok,
-                })
-                with progress.open("a", encoding="utf-8") as log:
-                    log.write(json.dumps({"concurrency": conc, **rounds_out[-1]}, ensure_ascii=False) + "\n")
-                assert in_res["errors"] == 0 and ht_res["errors"] == 0, f"conc={conc} r={r_idx} errors={ht_res.get('error_samples')}"
-                assert equiv_ok, f"conc={conc} r={r_idx} 业务等价断言失败"
-                assert in_res["audit_rows_added"] == n_ops, f"进程内审计缺失: {in_res['audit_rows_added']}"
-                assert ht_res["audit_rows_added"] == n_ops, f"HTTP 审计缺失: {ht_res['audit_rows_added']}"
+                    extra_p95 = round(ht_res["p95"] - in_res["p95"], 3)
+                    extra_p50 = round(ht_res["p50"] - in_res["p50"], 3)
+                    equiv_ok = (in_res["equiv_mismatches"] == 0 and ht_res["equiv_mismatches"] == 0)
+                    rounds_out.append({
+                        "round": r_idx,
+                        "order": order,
+                        "ops_per_path": n_ops,
+                        "inprocess_ms": in_res,
+                        "mcp_http_ms": ht_res,
+                        "extra_p95_ms": extra_p95,
+                        "extra_p50_ms": extra_p50,
+                        "equivalence_ok": equiv_ok,
+                    })
+                    with progress.open("a", encoding="utf-8") as log:
+                        log.write(json.dumps({"concurrency": conc, **rounds_out[-1]}, ensure_ascii=False) + "\n")
+                    assert in_res["errors"] == 0 and ht_res["errors"] == 0, f"conc={conc} r={r_idx} errors={ht_res.get('error_samples')}"
+                    assert equiv_ok, f"conc={conc} r={r_idx} 业务等价断言失败"
+                    assert in_res["audit_rows_added"] == n_ops, f"进程内审计缺失: {in_res['audit_rows_added']}"
+                    assert ht_res["audit_rows_added"] == n_ops, f"HTTP 审计缺失: {ht_res['audit_rows_added']}"
+            finally:
+                tier_http_client.close()
+                if tier_hub_pool:
+                    tier_hub_pool.close()
 
             diffs = [r["extra_p95_ms"] for r in rounds_out]
             by_concurrency[str(conc)] = {

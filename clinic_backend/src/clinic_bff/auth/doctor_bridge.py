@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from .patient_session import same_origin, local_patient_demo
 from ..config import settings
 from ..config import cache
-from ..hub_client import transport_trust
+from ..hub_pool import hub_pool
 from ..mcp_transport import (
     ExpectedReply,
     McpInputRequired,
@@ -44,10 +44,22 @@ def bridge_state(request):
     return state
 
 
+def _staff_client(state: dict, headers: dict[str, str]) -> httpx.Client:
+    """复用 HubPool TCP/TLS 长连接，同时按请求构造独立 httpx.Client 隔离员工会话 Cookie 与 CSRF 头。"""
+    cfg = settings()
+    return httpx.Client(
+        base_url=cfg.clinic_hub_url,
+        cookies=state.get("cookies", {}),
+        trust_env=False,
+        transport=hub_pool(cfg.clinic_hub_url, cfg.clinic_hub_ca_file).borrow(),
+        headers=headers,
+        timeout=httpx.Timeout(95, connect=4),
+    )
+
+
 def staff_call(state,method,path,body=None):
     try:
-        with httpx.Client(base_url=settings().clinic_hub_url,cookies=state.get("cookies",{}),trust_env=False,verify=transport_trust(),
-                          headers={"X-CSRF-Token":state.get("hub_csrf","")},timeout=95) as client:
+        with _staff_client(state, {"X-CSRF-Token": state.get("hub_csrf", "")}) as client:
             res=client.request(method,path,json=body)
             if not res.is_success:
                 try:
@@ -78,14 +90,7 @@ def _staff_mcp_post(state: dict, *, method: str, target_name: str, params: dict)
         allowed_uris=frozenset({target_name}) if method == "resources/read" else None,
     )
     try:
-        with httpx.Client(
-            base_url=settings().clinic_hub_url,
-            cookies=state.get("cookies", {}),
-            trust_env=False,
-            verify=transport_trust(),
-            headers=hdrs,
-            timeout=95,
-        ) as client:
+        with _staff_client(state, hdrs) as client:
             res = client.post("/mcp", json=payload)
             if not res.is_success:
                 try:

@@ -28,7 +28,15 @@ from dental_hub.knowledge.terminology import get_dental_core
 from dental_hub.memory import refresh_patient_l1_memory
 from dental_hub.pipelines.agentic_cleaner import AgenticCleaningEngine, get_agentic_cleaning_engine
 
-from .cleaning_decisions import grounded_alert, allow_master_alert, is_payment_only, record_decision
+from .cleaning_decisions import (
+    allow_master_alert,
+    grounded_alert,
+    is_payment_only,
+    profile_excerpt as profile_excerpt,
+    quality_summary as quality_summary,
+    record_decision,
+    record_use as record_use,
+)
 
 PIPELINE_VERSION = "agentic_cleaner_v2.2.0"
 

@@ -15,7 +15,6 @@ import json
 import os
 import time
 from typing import Any
-from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware

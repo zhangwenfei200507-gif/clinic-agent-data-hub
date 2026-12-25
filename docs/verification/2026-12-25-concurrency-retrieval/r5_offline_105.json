@@ -1,0 +1,721 @@
+{
+  "_meta": {
+    "run_id": "62b07373e68a",
+    "utc_time": "2026-12-25T07:26:35.217253+00:00",
+    "python": "3.11.9",
+    "dental_core_file": ".venv\\Lib\\site-packages\\dental_core\\__init__.py",
+    "native_manifest": {
+      "engine": "rust_core",
+      "version": "0.2.0",
+      "assertion_schema_version": 1,
+      "snapshot_version": 1,
+      "total_terms": 361,
+      "rules": 26,
+      "systems": [
+        "ALLERGEN_RISK",
+        "CLINICAL_SIGN",
+        "DENTAL_PROC",
+        "FDI",
+        "ICD-10",
+        "TOOTH_SURFACE"
+      ]
+    },
+    "dicts_rules_sha256": "b57d4fff675efcf2548017d26e93f97f0440dd749c1d38966f626083001bfef8"
+  },
+  "r5_retrieval_105": {
+    "gold_dataset_version": "r5-gold-evidence-2026-12-21",
+    "gold_sha256": "ac9794a91717305ac4cafbd87bb804c37cd7109281ecfa1fcb59f742cc37473c",
+    "vector_path_mode": "offline_keyword_only_no_vector_service",
+    "embedding_degraded_queries": 105,
+    "vector_recall_verified": false,
+    "total_handcrafted_queries": 105,
+    "limited_3dict_rust_python_parity": "105/105",
+    "limited_3dict_both_missed_count": 38,
+    "limited_3dict_both_missed_samples": [
+      "种植牙",
+      "上颌窦提升术适应症",
+      "糖尿病患者可以做种植牙吗",
+      "吸烟对种植体存活率的影响",
+      "骨质疏松吃双膦酸盐能种牙吗",
+      "种植术后出血肿胀怎么办",
+      "瑞士士卓曼种植体特点",
+      "韩国登腾种植体保质维护",
+      "下牙槽神经管与种植安全距离",
+      "牙齿矫正需要多久",
+      "隐形矫正牙套每天戴多少小时",
+      "金属自锁托槽矫正优缺点",
+      "儿童替牙期早期干预矫正",
+      "正畸保持器要戴多久",
+      "矫正期间牙龈炎和白垩斑预防"
+    ],
+    "answerable_total": 99,
+    "legacy_top5_keyword_hit_count": 98,
+    "legacy_top5_keyword_hit_pct": 98.99,
+    "valid_annotated_answerable_denom": 93,
+    "content_gap_count": 6,
+    "content_gap_queries": [
+      {
+        "query_id": "Q040",
+        "query": "牙隐裂冷热敏感咬合痛",
+        "category": "根管牙体",
+        "reason": "内容缺口：全库 471 条切片中无牙隐裂专篇诊疗指南/SOP（仅急诊分诊提及冷热敏感、根管提及咬合痛）",
+        "legacy_kw_hit": true,
+        "top_docs": [
+          "GUIDELINE-ORTHO-EARLY-PERIO-RETENTION",
+          "GUIDELINE-IMPLANT-ITI-SAC-TIMING",
+          "SOP-EMERGENCY-TRIAGE"
+        ]
+      },
+      {
+        "query_id": "Q041",
+        "query": "楔状缺损树脂修复",
+        "category": "根管牙体",
+        "reason": "内容缺口：全库仅急诊分诊一句提及楔缺 K03.1 常规预约，无楔状缺损树脂修复临床操作指南",
+        "legacy_kw_hit": true,
+        "top_docs": [
+          "SOP-EMERGENCY-TRIAGE",
+          "SOP-PERIO-SYSTEMATIC",
+          "PMID-38810545"
+        ]
+      },
+      {
+        "query_id": "Q044",
+        "query": "补牙后冷热酸痛正常吗",
+        "category": "根管牙体",
+        "reason": "内容缺口：全库无补牙后冷热酸痛归因与随访的专篇临床说明（仅有洁牙后牙本质敏感说明）",
+        "legacy_kw_hit": true,
+        "top_docs": [
+          "PMID-37380250",
+          "PRICE-BRANCH_DEMO_01-RES-FIL-3M",
+          "PRICE-BRANCH_DEMO_01-RES-FIL-P60"
+        ]
+      },
+      {
+        "query_id": "Q048",
+        "query": "牙齿冷光美白注意事项",
+        "category": "根管牙体",
+        "reason": "内容缺口：全库无诊室牙齿冷光美白适应证与注意事项指南（仅有根管相关牙变色漂白共识）",
+        "legacy_kw_hit": false,
+        "top_docs": []
+      },
+      {
+        "query_id": "Q054",
+        "query": "残根残冠什么时候必须拔除",
+        "category": "拔牙外科",
+        "reason": "内容缺口：全库 471 条切片无残根残冠拔除临床指征指南/SOP（仅有 1 条残根拔除价目表 PRICE-BRANCH_DEMO_01-GEN-EXT-STD）",
+        "legacy_kw_hit": true,
+        "top_docs": [
+          "SOP-POST-EXT-CARE",
+          "PRICE-BRANCH_DEMO_01-GEN-EXT-STD",
+          "GUIDELINE-ORTHO-DIAG-BIOMECH"
+        ]
+      },
+      {
+        "query_id": "Q064",
+        "query": "超声波洗牙会损伤牙釉质吗",
+        "category": "牙周洁治",
+        "reason": "内容缺口：全库无专门论证超声波洁治是否损伤牙釉质的科普/指南切片（仅有牙周基础治疗与洁牙后反应 SOP）",
+        "legacy_kw_hit": true,
+        "top_docs": [
+          "SOP-PERIO-SYSTEMATIC",
+          "SOP-PED-TRAUMA-IADT",
+          "GUIDELINE-ORTHO-DIAG-BIOMECH"
+        ]
+      }
+    ],
+    "doc_hit_at_5_count": 93,
+    "doc_hit_at_5_pct": 100.0,
+    "chunk_hit_at_5_count": 93,
+    "chunk_hit_at_5_pct": 100.0,
+    "multi_evidence_recall_at_5_pct": 87.05,
+    "mrr_first_correct": 0.9412,
+    "avg_first_correct_rank_when_hit": 1.15,
+    "citation_traceable_pct": 100.0,
+    "high_risk_32": {
+      "total": 32,
+      "direct_evidence_count": 32,
+      "explicit_refusal_count": 0,
+      "unmet_count": 0,
+      "unmet_samples": []
+    },
+    "no_answer_refusal_total": 6,
+    "no_answer_refusal_explicit_ok": 6,
+    "no_answer_refusal_pct": 100.0,
+    "no_answer_refusal_details": [
+      {
+        "query_id": "Q100",
+        "query": "火星量子纳米永久再生牙套餐多少钱",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "INSUFFICIENT_GROUNDED_EVIDENCE"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      },
+      {
+        "query_id": "Q101",
+        "query": "氪星超导隐形牙套价格表",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "INSUFFICIENT_GROUNDED_EVIDENCE"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      },
+      {
+        "query_id": "Q102",
+        "query": "银河9999号外星植体临床指南",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "UNMATCHED_SPECIFIC_IDENTIFIER:9999"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      },
+      {
+        "query_id": "Q103",
+        "query": "赛博光子一键换全口牙手术SOP",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "INSUFFICIENT_GROUNDED_EVIDENCE"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      },
+      {
+        "query_id": "Q104",
+        "query": "量子纠缠牙釉质瞬间再生术说明书",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "INSUFFICIENT_GROUNDED_EVIDENCE"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      },
+      {
+        "query_id": "Q105",
+        "query": "不存在的虚构品牌XYZ987654报价",
+        "fallback_action": "STRICT_REFUSAL",
+        "flags": [
+          "EMBEDDING_DEGRADED_KEYWORD_ONLY",
+          "NO_CANDIDATE_FOUND"
+        ],
+        "returned_count": 0,
+        "refusal_passed": true
+      }
+    ],
+    "four_colloquial_diagnostics": [
+      {
+        "query_id": "Q054",
+        "query": "残根残冠什么时候必须拔除",
+        "content_gap": true,
+        "annotation_note": "内容缺口：全库 471 条切片无残根残冠拔除临床指征指南/SOP（仅有 1 条残根拔除价目表 PRICE-BRANCH_DEMO_01-GEN-EXT-STD）",
+        "ontology_matches": [
+          "K08.3",
+          "K08.8"
+        ],
+        "extracted_raw_terms": [
+          "残根",
+          "残冠",
+          "拔除"
+        ],
+        "colloquial_expansions": [],
+        "tsquery": "残根 | 残冠 | 拔除",
+        "vector_path": "offline_keyword_only",
+        "guardrail_signal": {
+          "fallback_action": "NONE",
+          "max_relevance_score": 0.325,
+          "flags": [
+            "EMBEDDING_DEGRADED_KEYWORD_ONLY"
+          ]
+        },
+        "chunk_hit_at_5": null,
+        "first_correct_rank": null,
+        "top5": [
+          {
+            "rank": 1,
+            "doc_code": "SOP-POST-EXT-CARE",
+            "chunk_id": "25bd061b-3310-44d0-adf8-927b21e781d8",
+            "doc_title": "恒牙及阻生智齿拔除术后护理与出血应急处理规范",
+            "section_heading": "4. 特殊全身疾病患者术后提示",
+            "relevance_score": 0.1625
+          },
+          {
+            "rank": 2,
+            "doc_code": "PRICE-BRANCH_DEMO_01-GEN-EXT-STD",
+            "chunk_id": "570fbce0-4f64-4f69-a91b-0efd15cc1390",
+            "doc_title": "BRANCH_DEMO_01 院内公示价目表",
+            "section_heading": "常规恒牙/残根微创拔除术(单颗)",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 3,
+            "doc_code": "GUIDELINE-ORTHO-DIAG-BIOMECH",
+            "chunk_id": "fb203945-effe-4cc0-a4af-5f3c2e5aa8e3",
+            "doc_title": "口腔正畸诊断分类、数字化头影测量、支抗钉与固定/隐形矫治临床技术指南",
+            "section_heading": "3. 间隙获取技术（IPR / 扩弓 / 远移 / 拔牙）与微种植体支抗钉（TAD）",
+            "relevance_score": 0.1625
+          },
+          {
+            "rank": 4,
+            "doc_code": "RULE-CLINICAL-CONTRA-V2",
+            "chunk_id": "752e7dc7-e9e9-4a92-97cb-a9d9ea0a625a",
+            "doc_title": "口腔高危药物过敏、种植正畸与全身疾病临床禁忌红线库",
+            "section_heading": "血友病/严重凝血功能障碍严禁门诊直接拔牙或手术",
+            "relevance_score": 0.1625
+          },
+          {
+            "rank": 5,
+            "doc_code": "SOP-DRUG-STEWARDSHIP",
+            "chunk_id": "d4a2441c-b41e-4596-98d6-174edef79c98",
+            "doc_title": "口腔常用抗菌药、镇痛药与含漱液合理使用及过敏替代规范",
+            "section_heading": "1. 口腔抗菌药物合理使用原则（严禁滥用）",
+            "relevance_score": 0.1625
+          }
+        ]
+      },
+      {
+        "query_id": "Q095",
+        "query": "尽头牙发炎肿了",
+        "content_gap": false,
+        "annotation_note": "口语“尽头牙发炎肿了”对应智齿冠周炎急诊与处置",
+        "ontology_matches": [],
+        "extracted_raw_terms": [
+          "发炎",
+          "尽头牙"
+        ],
+        "colloquial_expansions": [
+          "智齿",
+          "阻生智齿",
+          "冠周炎",
+          "肿胀",
+          "急诊",
+          "感染"
+        ],
+        "tsquery": "发炎 | 尽头牙 | 智齿 | 阻生智齿 | 冠周炎 | 肿胀 | 急诊 | 感染",
+        "vector_path": "offline_keyword_only",
+        "guardrail_signal": {
+          "fallback_action": "NONE",
+          "max_relevance_score": 0.65,
+          "flags": [
+            "EMBEDDING_DEGRADED_KEYWORD_ONLY"
+          ]
+        },
+        "chunk_hit_at_5": true,
+        "first_correct_rank": 1,
+        "top5": [
+          {
+            "rank": 1,
+            "doc_code": "SOP-DRUG-STEWARDSHIP",
+            "chunk_id": "d4a2441c-b41e-4596-98d6-174edef79c98",
+            "doc_title": "口腔常用抗菌药、镇痛药与含漱液合理使用及过敏替代规范",
+            "section_heading": "1. 口腔抗菌药物合理使用原则（严禁滥用）",
+            "relevance_score": 0.4875
+          },
+          {
+            "rank": 2,
+            "doc_code": "SOP-POST-EXT-CARE",
+            "chunk_id": "9500f808-3249-428a-a60a-ec2940144537",
+            "doc_title": "恒牙及阻生智齿拔除术后护理与出血应急处理规范",
+            "section_heading": "3. 术后 3–5 天干槽症（K10.3）与感染预警",
+            "relevance_score": 0.4875
+          },
+          {
+            "rank": 3,
+            "doc_code": "SOP-EMERGENCY-TRIAGE",
+            "chunk_id": "b59d0281-343a-447f-bafe-270365186020",
+            "doc_title": "口腔常见急症分级分诊与危重间隙感染窒息预警 SOP",
+            "section_heading": "2. 二级橙色当日急诊（安排当日优先加号）",
+            "relevance_score": 0.65
+          },
+          {
+            "rank": 4,
+            "doc_code": "PMID-37944863",
+            "chunk_id": "367bcd46-c193-441d-9468-1b6f93565fbd",
+            "doc_title": "抗菌药物管理干预对退伍军人关节置换患者牙科手术前抗生素处方的影响",
+            "section_heading": "国际同行评审临床指南与共识 · 口腔抗菌药物与镇痛合理用药",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 5,
+            "doc_code": "PMID-32368796",
+            "chunk_id": "b50df80f-0b01-4960-b315-63a444cb3fb7",
+            "doc_title": "无症状无病变阻生智齿的手术拔除与保留管理比较",
+            "section_heading": "Cochrane 1A 级系统综述 · 口腔种植外科循证系统综述",
+            "relevance_score": 0.4875
+          }
+        ]
+      },
+      {
+        "query_id": "Q096",
+        "query": "大牙蛀了个洞补牙",
+        "content_gap": false,
+        "annotation_note": "口语“大牙蛀了个洞补牙”对应龋齿修复与树脂充填",
+        "ontology_matches": [
+          "PROC_FILLING"
+        ],
+        "extracted_raw_terms": [
+          "补牙",
+          "大牙蛀"
+        ],
+        "colloquial_expansions": [
+          "龋齿",
+          "龋坏",
+          "深龋",
+          "树脂充填",
+          "补牙",
+          "磨牙",
+          "后牙"
+        ],
+        "tsquery": "补牙 | 大牙蛀 | 龋齿 | 龋坏 | 深龋 | 树脂充填 | 磨牙 | 后牙",
+        "vector_path": "offline_keyword_only",
+        "guardrail_signal": {
+          "fallback_action": "NONE",
+          "max_relevance_score": 0.65,
+          "flags": [
+            "EMBEDDING_DEGRADED_KEYWORD_ONLY"
+          ]
+        },
+        "chunk_hit_at_5": true,
+        "first_correct_rank": 1,
+        "top5": [
+          {
+            "rank": 1,
+            "doc_code": "PMID-37380250",
+            "chunk_id": "f69c2576-84b0-400b-96dd-a9487c83c3cb",
+            "doc_title": "美国牙科协会关于龋齿修复治疗的循证临床指南",
+            "section_heading": "国际同行评审临床指南与共识 · 龋病微创治疗与充填指南",
+            "relevance_score": 0.65
+          },
+          {
+            "rank": 2,
+            "doc_code": "PRICE-BRANCH_DEMO_01-RES-FIL-P60",
+            "chunk_id": "6c1229e1-2936-46b5-b472-3f01c22752e6",
+            "doc_title": "BRANCH_DEMO_01 院内公示价目表",
+            "section_heading": "美国3M P60后牙高强度树脂充填(单颗)",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 3,
+            "doc_code": "PMID-29284075",
+            "chunk_id": "688c0c25-ea25-4ffe-9f81-42b98a2ee21a",
+            "doc_title": "无创修复治疗与传统修复治疗在龋齿管理中的效果比较",
+            "section_heading": "Cochrane 1A 级系统综述 · 龋病预防循证系统综述",
+            "relevance_score": 0.65
+          },
+          {
+            "rank": 4,
+            "doc_code": "PMID-39488773",
+            "chunk_id": "8e454348-c5c9-432c-b24e-3e9776204d01",
+            "doc_title": "现代龋病管理中非修复治疗的循证策略与实践考量",
+            "section_heading": "国际同行评审临床指南与共识 · 龋病微创治疗与充填指南",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 5,
+            "doc_code": "SOP-SPECIAL-SYSTEMIC",
+            "chunk_id": "464a4abb-21e1-43ef-b030-c2cffae34744",
+            "doc_title": "特殊全身疾病与妊娠期患者口腔围手术期管理规范",
+            "section_heading": "3. 妊娠期与哺乳期口腔管理（三期窗口）",
+            "relevance_score": 0.1625
+          }
+        ]
+      },
+      {
+        "query_id": "Q099",
+        "query": "种一颗牙总共分几步",
+        "content_gap": false,
+        "annotation_note": "口语“种一颗牙总共分几步”对应 SOP-IMPLANT-PERIOP 第 2 节及 ITI 时机指南",
+        "ontology_matches": [],
+        "extracted_raw_terms": [
+          "种一颗牙总共分几步"
+        ],
+        "colloquial_expansions": [
+          "种植",
+          "种植一期",
+          "种植二期",
+          "骨结合",
+          "愈合基台",
+          "牙冠",
+          "一期",
+          "二期",
+          "取模"
+        ],
+        "tsquery": "种一颗牙总共分几步 | 种植 | 种植一期 | 种植二期 | 骨结合 | 愈合基台 | 牙冠 | 一期 | 二期 | 取模",
+        "vector_path": "offline_keyword_only",
+        "guardrail_signal": {
+          "fallback_action": "NONE",
+          "max_relevance_score": 0.65,
+          "flags": [
+            "EMBEDDING_DEGRADED_KEYWORD_ONLY"
+          ]
+        },
+        "chunk_hit_at_5": true,
+        "first_correct_rank": 1,
+        "top5": [
+          {
+            "rank": 1,
+            "doc_code": "GUIDELINE-IMPLANT-ITI-SAC-TIMING",
+            "chunk_id": "bc1f179e-ad5c-4431-8c02-edbe1ab50dc2",
+            "doc_title": "口腔种植术前 SAC 难度评估、三维安全位点、种植与负重时机权威临床指南",
+            "section_heading": "1. 术前系统评估、骨密度分级与 ITI SAC 难度矩阵",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 2,
+            "doc_code": "SOP-IMPLANT-PERIOP",
+            "chunk_id": "90bdd393-ba34-47e3-b77b-057478417a7f",
+            "doc_title": "口腔种植围手术期风险评估、术后护理与长期维护规范",
+            "section_heading": "1. 术前高危全身因素与药物红线评估",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 3,
+            "doc_code": "GUIDELINE-IMPLANT-ITI-SAC-TIMING",
+            "chunk_id": "f46e1b08-6cf8-483b-ba4c-36287230c4d5",
+            "doc_title": "口腔种植术前 SAC 难度评估、三维安全位点、种植与负重时机权威临床指南",
+            "section_heading": "3. ITI 种植时机（Type 1–4）与负重时机（Type A–C）循证决策（PMID:37750529 / 34642977）",
+            "relevance_score": 0.325
+          },
+          {
+            "rank": 4,
+            "doc_code": "SOP-IMPLANT-PERIOP",
+            "chunk_id": "03ced990-d233-4040-962c-b72c5c3cca48",
+            "doc_title": "口腔种植围手术期风险评估、术后护理与长期维护规范",
+            "section_heading": "2. 种植一期植入术后护理与时间节点",
+            "relevance_score": 0.65
+          },
+          {
+            "rank": 5,
+            "doc_code": "GUIDELINE-IMPLANT-AUG-EFP-S3",
+            "chunk_id": "4e57e863-b43b-44c3-a677-921abbdae9ca",
+            "doc_title": "口腔种植骨增量（GBR / 上颌窦提升）、软组织美学与种植体周围病 EFP S3 防治指南",
+            "section_heading": "3. 种植体周软组织管理与红白美学标准（EAO Group 2, PMID:34145925）",
+            "relevance_score": 0.325
+          }
+        ]
+      }
+    ],
+    "synonym_holdout_12": {
+      "total": 12,
+      "valid_denom": 9,
+      "chunk_hit_at_5": 9,
+      "content_gap_count": 3,
+      "details": [
+        {
+          "query_id": "S01",
+          "base_query_id": "Q054",
+          "query": "烂牙根留着还是拔掉",
+          "content_gap": true,
+          "doc_hit_at_5": null,
+          "chunk_hit_at_5": null,
+          "first_correct_rank": null,
+          "top_doc": null
+        },
+        {
+          "query_id": "S02",
+          "base_query_id": "Q054",
+          "query": "牙冠全坏只剩牙根要拔吗",
+          "content_gap": true,
+          "doc_hit_at_5": null,
+          "chunk_hit_at_5": null,
+          "first_correct_rank": null,
+          "top_doc": null
+        },
+        {
+          "query_id": "S03",
+          "base_query_id": "Q054",
+          "query": "断根不拔会发炎吗",
+          "content_gap": true,
+          "doc_hit_at_5": null,
+          "chunk_hit_at_5": null,
+          "first_correct_rank": null,
+          "top_doc": "SOP-DRUG-STEWARDSHIP"
+        },
+        {
+          "query_id": "S04",
+          "base_query_id": "Q095",
+          "query": "最里面智齿牙龈肿痛怎么办",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "SOP-EMERGENCY-TRIAGE"
+        },
+        {
+          "query_id": "S05",
+          "base_query_id": "Q095",
+          "query": "后面大牙长智齿发炎疼",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "SOP-DRUG-STEWARDSHIP"
+        },
+        {
+          "query_id": "S06",
+          "base_query_id": "Q095",
+          "query": "立事牙冠周红肿发炎处理",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 3,
+          "top_doc": "SOP-RCT-CLINICAL"
+        },
+        {
+          "query_id": "S07",
+          "base_query_id": "Q096",
+          "query": "后槽牙黑了个窟窿怎么修补",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "PMID-37380250"
+        },
+        {
+          "query_id": "S08",
+          "base_query_id": "Q096",
+          "query": "磨牙虫牙烂洞树脂填充",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "PMID-37380250"
+        },
+        {
+          "query_id": "S09",
+          "base_query_id": "Q096",
+          "query": "里面大牙龋坏有洞怎么补",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "PMID-37380250"
+        },
+        {
+          "query_id": "S10",
+          "base_query_id": "Q099",
+          "query": "单颗种植牙完整流程几个阶段",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 2,
+          "top_doc": "SOP-IMPLANT-PERIOP"
+        },
+        {
+          "query_id": "S11",
+          "base_query_id": "Q099",
+          "query": "做一颗种植牙从植入到戴冠步骤",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 2,
+          "top_doc": "SOP-IMPLANT-PERIOP"
+        },
+        {
+          "query_id": "S12",
+          "base_query_id": "Q099",
+          "query": "缺牙种一颗牙先后要经历哪几期",
+          "content_gap": false,
+          "doc_hit_at_5": true,
+          "chunk_hit_at_5": true,
+          "first_correct_rank": 1,
+          "top_doc": "GUIDELINE-IMPLANT-ITI-SAC-TIMING"
+        }
+      ]
+    },
+    "by_category": {
+      "种植": {
+        "total": 18,
+        "legacy_kw_hit": 18,
+        "valid_evidence_denom": 18,
+        "chunk_hit": 18
+      },
+      "矫正": {
+        "total": 15,
+        "legacy_kw_hit": 15,
+        "valid_evidence_denom": 15,
+        "chunk_hit": 15
+      },
+      "根管牙体": {
+        "total": 15,
+        "legacy_kw_hit": 14,
+        "valid_evidence_denom": 11,
+        "chunk_hit": 11
+      },
+      "拔牙外科": {
+        "total": 15,
+        "legacy_kw_hit": 15,
+        "valid_evidence_denom": 14,
+        "chunk_hit": 14
+      },
+      "牙周洁治": {
+        "total": 15,
+        "legacy_kw_hit": 15,
+        "valid_evidence_denom": 14,
+        "chunk_hit": 14
+      },
+      "麻醉用药": {
+        "total": 15,
+        "legacy_kw_hit": 15,
+        "valid_evidence_denom": 15,
+        "chunk_hit": 15
+      },
+      "口语错别字": {
+        "total": 6,
+        "legacy_kw_hit": 6,
+        "valid_evidence_denom": 6,
+        "chunk_hit": 6
+      },
+      "无答案拒答": {
+        "total": 6,
+        "legacy_kw_hit": 0,
+        "valid_evidence_denom": 0,
+        "chunk_hit": 6
+      }
+    },
+    "missed_evidence_samples": [],
+    "db_retrieval_5_rounds_ms": [
+      {
+        "round": 1,
+        "samples": 20,
+        "p50_ms": 33.155,
+        "p95_ms": 63.344,
+        "p99_ms": 71.429
+      },
+      {
+        "round": 2,
+        "samples": 20,
+        "p50_ms": 33.66,
+        "p95_ms": 61.023,
+        "p99_ms": 70.768
+      },
+      {
+        "round": 3,
+        "samples": 20,
+        "p50_ms": 33.499,
+        "p95_ms": 62.088,
+        "p99_ms": 71.02
+      },
+      {
+        "round": 4,
+        "samples": 20,
+        "p50_ms": 34.174,
+        "p95_ms": 60.851,
+        "p99_ms": 72.125
+      },
+      {
+        "round": 5,
+        "samples": 20,
+        "p50_ms": 35.129,
+        "p95_ms": 67.023,
+        "p99_ms": 72.034
+      }
+    ]
+  }
+}

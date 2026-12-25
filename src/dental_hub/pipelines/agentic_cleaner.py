@@ -21,7 +21,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from dental_hub.config import get_settings
-from dental_hub.knowledge.terminology import get_ontology_index
+from dental_hub.knowledge.terminology import (
+    GoldenOntologyIndex as GoldenOntologyIndex,
+    get_ontology_index,
+)
 from dental_hub.llm_client import OpenAICompatibleClient
 
 

@@ -172,8 +172,11 @@ $env:PYTHONPATH = 'src;clinic_backend/src;.'
 
 ```powershell
 # 终端 1：数据中台 MCP 网关 (:8090)
+# 日常开发单进程：
 $env:PYTHONUTF8 = '1'; $env:PYTHONPATH = 'src'; $env:DENTAL_TERM_ENGINE = 'rust'
 .\.venv\Scripts\python.exe -m uvicorn dental_hub.mcp_server.app:app --host 127.0.0.1 --port 8090
+# 高并发压测/推荐多进程形态（Windows 使用 local_workers.py；Linux 使用 uvicorn --workers 4）：
+# .\.venv\Scripts\python.exe -m dental_hub.mcp_server.local_workers --port 8090 --workers 4
 
 # 终端 2：诊所平台 BFF (:8091)
 $env:PYTHONUTF8 = '1'; $env:PYTHONPATH = 'clinic_backend/src'; $env:DENTAL_TERM_ENGINE = 'rust'
@@ -229,7 +232,8 @@ npm --prefix clinic_frontend run build; npm --prefix clinic_frontend test
 | **Rust 确定性内核** | Cargo Workspace **16/16** 通过；锁定 30/30 + 扩展 30/30 + 只读 6/6 + 已确认 4/4 + 24,000 模板 0 误标；组合规则 P50 `48.2–49.5 μs` / P95 `88.8–103.2 μs` | [rust-mcp-remediation-results.md](docs/verification/rust-mcp-remediation-results.md) |
 | **MCP `2026-07-28` 正式互通** | 原版 `@modelcontextprotocol/client@2.6.0` HTTP 9/9 + stdio 9/9 共 **18/18** 通过，损坏响应负向解析拦截全通过 | [remediation-2026-12-21](docs/verification/remediation-2026-12-21/03_final_mcp_sdk_18of18.json) |
 | **端到端与双端浏览器 E2E** | 离线旅程 A–D、破坏性 6/6、真实外部模型（`gpt-4.1-mini` / `gpt-4.1`）9/9 live 与 A→B→C 全通；双端四档宽度（`1440/1280/1024/390`）axe-core + Playwright E2E **15/15** 全过 | [2026-12-23-rust-mcp/README.md](docs/verification/2026-12-23-rust-mcp/README.md) |
-| **高并发成本与检索重排专项** | 当前分支已引入并发查价合并（`price_dispatch.py`）、Windows 四进程连接分发入口（`local_workers.py`）、诊所持久化连接池（`hub_pool.py`）与多证据证据重排（`evidence_ranking.py`），正在进行最终客户端压测与多证据召回复验收尾 | 见工作区最新源码与 `tests/test_task8_r5_r6_m6_m8.py` |
+| **MCP 高并发成本与四进程稳定性** | 四进程（`local_workers.py --workers 4`）+ `HubPool` 持久连接池（患者端与员工端 `doctor_bridge.py` 全接入）通过 **30,000 次** M8 交替压测（`assess_mcp_cost.py --budget-ms 10.0` 返回 **`overall_passed: true`**）：1/8/32 并发额外 P95 中位数 **`1.318 / 3.765 / 6.435 ms`**，**全部 15/15 轮 `< 10.0 ms`**，峰值 **`806.2 RPS`**，连续 **66,000 次**四进程实测 **`0` 超时、`0` 错误**（单进程与裸 `httpx` 以及重全文检索工具 `search_grounded_medical_sop` 的 32 并发边界亦已如实记录） | [2026-12-25-concurrency-retrieval/README.md](docs/verification/2026-12-25-concurrency-retrieval/README.md) |
+| **混合知识检索与多证据召回** | 引入文档级边际衰减多样性重排与口语/临床词表增强：真向量混合（0 降级）文档/片段 Hit@5 **`93/93 (100.0%)`**、多证据 Recall@5 **`87.95%`**（较基线 `+28.01 pct`）、MRR **`0.9489`**、高危 **`32/32`**、无答案拒答 **`6/6`**、12 题同义留出 **`9/9 (100.0%)`**；纯离线无向量模式亦达 **`93/93 (100.0%)`**、Recall@5 **`87.05%`**、留出 **`9/9 (100.0%)`** | [2026-12-25-concurrency-retrieval/README.md](docs/verification/2026-12-25-concurrency-retrieval/README.md) |
 
 ---
 
@@ -247,5 +251,6 @@ npm --prefix clinic_frontend run build; npm --prefix clinic_frontend test
 - [业务术语表（GLOSSARY.md）](GLOSSARY.md)
 - [容器化与生产部署手册（deploy/README.md）](deploy/README.md)
 - [Rust 与 MCP 融合整改总验收报告（2026-12-22）](docs/verification/rust-mcp-remediation-results.md)
+- [MCP 高并发性能、四进程稳定性与多证据召回终验报告（2026-12-25）](docs/verification/2026-12-25-concurrency-retrieval/README.md)
 - [Rust 与 MCP 七项复验及剩余风险记录（2026-12-23）](docs/verification/2026-12-23-rust-mcp/README.md)
 - [Rust 与 MCP 技术链路及验收方案](docs/verification/Rust与MCP技术链路及验收方案.md)

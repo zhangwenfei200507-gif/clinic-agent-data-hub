@@ -17,3 +17,5 @@ def test_primary_topic_beats_incidental_mention():
 def test_no_unanchored_expansion():
     assert not EvidenceFocus('外星型号', []).related
     assert '龋齿' in EvidenceFocus('蛀牙', []).related
+    assert '龋齿修复' in EvidenceFocus('后槽牙黑了个窟窿怎么修补', []).related
+    assert '种植时机' in EvidenceFocus('做一颗种植牙从植入到戴冠步骤', []).related

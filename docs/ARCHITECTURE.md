@@ -50,14 +50,14 @@ native/dental_core/
 - **双通道统一分派**：HTTP（`POST /mcp`，支持 Streamable SSE 5 秒进度心跳）、stdio（`mcp_stdio.py`，强制 API Key 鉴权与配额）、进程内内置 Agent（`internal_mcp`）与后台回流 Worker（`worker_mcp`）全部收敛至 `McpDispatcher`，逐条校验 RBAC、执行 Redis Lua 限流并将真实微秒级 Rust 耗时与数据库/模型耗时写入分区表 `agent_audit_traces`。
 - **高并发传输与进程架构**：
   - 网关内按 `(tenant_id, branch_id, app_id, role)` 合并并发查价读取（[`price_dispatch.py`](../src/dental_hub/mcp_server/price_dispatch.py)），鉴权、配额与审计仍严格逐条落盘；
-  - Windows 本地四进程采用单一入口接收连接再分发至独立工作进程（[`local_workers.py`](../src/dental_hub/mcp_server/local_workers.py)），诊所端采用持久化 HTTP 连接池（[`hub_pool.py`](../clinic_backend/src/clinic_bff/hub_pool.py)）。
+  - Windows 本地四进程采用单一入口接收连接再分发至独立工作进程（[`local_workers.py`](../src/dental_hub/mcp_server/local_workers.py)），Linux 生产环境采用 `uvicorn --workers 4`；诊所端患者路由（[`hub_client.py`](../clinic_backend/src/clinic_bff/hub_client.py)）与员工/医师路由（[`doctor_bridge.py`](../clinic_backend/src/clinic_bff/auth/doctor_bridge.py)）均统一接入持久化 HTTP 连接池（[`hub_pool.py`](../clinic_backend/src/clinic_bff/hub_pool.py)），复用底层 TCP/TLS 连接同时逐请求隔离 Cookie 与 CSRF 令牌。
 
 ---
 
 ## 4. 混合知识检索与防幻觉拒答机制
 
 1. **术语扩展与多路召回**（`hybrid_search.py`）：Rust `dental-terms` 提取标准医学编码与口语同义词 → PostgreSQL `content_tsv` GIN 全文索引 + 可选 `pgvector(1024)` 向量召回 → RRF 融合。
-2. **证据级重排**（`evidence_ranking.py`）：避免长篇指南总标题命中导致无关小节挤占前五，优先保障直接匹配的药品说明书、禁忌红线与具体临床小节进入 Top 5。
+2. **证据级重排与文档级边际衰减多样性**（`evidence_ranking.py` + `hybrid_search.py`）：避免长篇指南总标题命中导致无关小节挤占前五，优先保障直接匹配的药品说明书、禁忌红线与具体临床小节进入 Top 5；在未指定单一 `doc_type` 时锁定首位临床证据不动，并对已入选同文档后续切片施加温和边际折扣（`-0.14` / `-0.36 * cnt`），避免单文档多切片扎堆挤占跨文档独立证据。
 3. **严格拒答护栏**：对知识库无权威依据的虚构概念或越界询问，工具层明确返回 `STRICT_REFUSAL` 且 `items=[]`，杜绝大模型自由发挥编造诊疗或报价结论。
 
 ---

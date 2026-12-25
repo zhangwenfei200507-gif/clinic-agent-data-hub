@@ -24,7 +24,7 @@ import re
 import time
 from typing import Any
 
-from dental_hub.config import PROJECT_ROOT, get_settings
+from dental_hub.config import get_settings
 from dental_hub.db import admin_connection, get_redis_client
 from dental_hub.edge_privacy.vault import LocalIdentityVault
 from dental_hub.memory import refresh_patient_l1_memory
