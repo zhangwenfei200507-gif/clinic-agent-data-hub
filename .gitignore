@@ -46,5 +46,23 @@ Thumbs.db
 .vscode/
 .idea/
 
-# 模拟生成的虚拟患者数据产物（可由 mock_sources/generator.py 复现生成）
-mock_sources/generated/
+# 本地测试套件、压测评测集、历史验收报告与一次性工具脚本（仅本地回归留存，不发布至主仓库）
+tests/
+clinic_backend/tests/
+conftest.py
+frontend/checks/
+frontend/e2e/
+frontend/playwright.config.ts
+clinic_frontend/checks/
+clinic_frontend/e2e/
+clinic_frontend/playwright.config.ts
+tools/
+data/
+mock_sources/
+docs/verification/
+docs/assets/
+scripts/*
+!scripts/apply_schema_migrations.py
+!scripts/bootstrap_clinic_hub_app.py
+!scripts/bootstrap_local.ps1
+!scripts/health_check.py
