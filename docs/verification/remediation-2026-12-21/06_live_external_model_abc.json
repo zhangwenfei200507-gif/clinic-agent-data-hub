@@ -1,0 +1,59 @@
+{
+  "mode": "real_live_external_model",
+  "configured_models": {
+    "front_desk_model": "gpt-4.1-mini",
+    "doctor_model": "gpt-4.1",
+    "cleaner_model": "gpt-4.1-mini"
+  },
+  "journeys": {
+    "A_live_consult": {
+      "patient_alias": "真实模型新客-旅程A",
+      "thread_id": "cd919c94-8e59-4192-8e63-647028d9d946",
+      "model_used": "gpt-4.1-mini",
+      "first_status_ms": 35.8,
+      "first_effective_content_ms": 7093.4,
+      "full_reply_ms": 7095.1,
+      "tools_selected": [
+        "query_verified_pricing_and_inventory",
+        "run_clinical_agent_turn",
+        "search_grounded_medical_sop"
+      ],
+      "trace_ids": [
+        "135e92b3-0329-4ceb-b7d7-8610ff772941",
+        "5d703e3e-1dfa-478c-899f-860c8a74801b",
+        "5d703e3e-1dfa-478c-899f-860c8a74801b",
+        "5d703e3e-1dfa-478c-899f-860c8a74801b"
+      ],
+      "reply_length": 176,
+      "reply_preview": "根管治疗是针对牙齿内部感染或坏死的牙髓组织进行清除、消毒和填充的治疗过程。通常需要1到3次就诊完成，具体次数取决于感染的严重程度。治疗后需要拍摄根尖片确认治疗效果，且通常建议对治疗后的牙齿进行全冠修复以保护牙体。\n\n关于洗牙，我院现行的全口超声波舒适洁治与喷砂抛光费用为198元（优惠价），标准挂牌价为320元。您可以在「就诊」页提交需求预约洗牙服务。",
+      "patient_leak_free": true,
+      "handoff_queue_count": 1
+    },
+    "B_live_negation_and_plan": {
+      "patient_alias": "真实模型患者沈明远_458e",
+      "patient_uuid": "3c958e87-ea70-56b7-9c4a-6496e2446e47",
+      "encounter_id": "ed033142-0fff-4722-aa11-bc19681536f4",
+      "feedback_job_id": "a862c036-beb1-43cc-82f4-0982d74de767",
+      "feedback_job_state": "SYNCED",
+      "worker_clean_elapsed_ms": 202.4,
+      "cleaning_decisions": [
+        {
+          "source_channel": "CLINIC_AI_FRONT_DESK",
+          "outcome": "DEDUPLICATED",
+          "rule_version": "agentic_cleaner_v2.1.0"
+        }
+      ],
+      "tooth_36_condition": "FILLING",
+      "tooth_48_in_plan_items": true
+    },
+    "C_live_imaging_and_readback": {
+      "order_id": "5175968e-0e0a-4f93-840f-2d968c67cdea",
+      "xray_asset_id": "54c83835-c1e2-4fc3-94c1-b4a50a92e337",
+      "cleaned_snapshot_id": "f408bbdd-eb7d-4a95-b507-6b8c97b9b506",
+      "released_status": "RELEASED_TO_PATIENT",
+      "patient_relogin_tooth_36": "FILLING",
+      "patient_relogin_tooth_48": "HEALTHY",
+      "other_patient_denied_status": 403
+    }
+  }
+}

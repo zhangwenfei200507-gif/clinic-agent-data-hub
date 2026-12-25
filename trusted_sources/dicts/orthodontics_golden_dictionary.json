@@ -1,0 +1,540 @@
+{
+  "metadata": {
+    "standard_name": "口腔正畸学（牙齿矫正）国际/国内黄金权威词典（AAO / Cochrane / T/CHSA）",
+    "code_system": "ORTHO_AAO_CHSA",
+    "version": "1.0.0",
+    "effective_date": "2026-12-18",
+    "publisher": "美国正畸医师协会 (AAO Clinical Practice Guidelines)、Cochrane Oral Health (2023) 及中华口腔医学会口腔正畸专业委员会 (T/CHSA)",
+    "reviewed_by": "chief_orthodontics_board",
+    "authoritative_references": [
+      "American Association of Orthodontists (AAO): Clinical Practice Guidelines for Orthodontics and Dentofacial Orthopedics & Age 7 Check-Up Guideline",
+      "Cochrane Oral Health Systematic Review: Retention procedures for stabilising tooth position after treatment with orthodontic braces (Martin et al., 2023), PMID:37219527, DOI:10.1002/14651858.CD002283.pub5",
+      "中华口腔医学会《口腔正畸无托槽隐形矫治技术指南》T/CHSA 031-2021; 国家药监局 YY/T 1932-2024《牙科学膜片式无托槽正畸矫治器》",
+      "中华口腔医学会《牙周病患者正畸治疗指南》T/CHSA 013-2023; 《口腔正畸数字化个性化舌侧固定矫治技术规范》T/CHSA 061-2023",
+      "中华口腔医学会《口腔正畸数字化检查和测量分析专家共识》T/CHSA 078-2024; 《硅胶类口腔功能训练器临床应用专家共识》T/CHSA 091-2024",
+      "中华口腔医学会《口腔正畸疗效评价专家共识》T/CHSA 100-2025; 《儿童睡眠呼吸障碍口腔矫治专家共识》T/CHSA 101-2025"
+    ]
+  },
+  "entries": [
+    {
+      "code_value": "ORTHO_ANGLE_CLASS1",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "Angle 安氏 I 类错颌（中性错颌）",
+      "display_name_en": "Angle Class I Malocclusion (Neutrocclusion)",
+      "aliases": ["安氏I类", "中性错颌", "磨牙中性关系伴牙列不齐"],
+      "clinical_criteria": "上颌第一恒磨牙近中颊尖咬合于下颌第一恒磨牙颊沟内（中性磨牙关系），但伴有牙列拥挤、牙间隙、双颌前突、前牙深覆颌或局部反颌等错颌表现。",
+      "authority_source": "Angle Classification (1899); AAO Clinical Practice Guidelines",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_ANGLE_CLASS2_DIV1",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "Angle 安氏 II 类 1 分类错颌（远中错颌伴上切牙唇倾/龅牙）",
+      "display_name_en": "Angle Class II Division 1 Malocclusion",
+      "aliases": ["安氏II类1分类", "远中错颌", "龅牙", "嘴突深覆盖", "下颌后缩"],
+      "clinical_criteria": "下颌第一磨牙处于上颌第一磨牙远中位置，伴有上颌切牙唇向倾斜、前牙深覆盖及凸面型（常伴下颌发育不足或开唇露齿），替牙晚期可考虑生长改良功能矫治，成人视骨性程度选择拔牙内收或正畸-正颌联合。",
+      "authority_source": "Angle Classification; AAO & 中华口腔医学会正畸学临床常规",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_ANGLE_CLASS2_DIV2",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "Angle 安氏 II 类 2 分类错颌（远中错颌伴上切牙舌倾与深覆颌）",
+      "display_name_en": "Angle Class II Division 2 Malocclusion",
+      "aliases": ["安氏II类2分类", "闭锁性深覆颌", "门牙内扣深覆合"],
+      "clinical_criteria": "磨牙呈远中关系，上颌中切牙显著舌倾（常伴侧切牙唇倾），多合并 III° 闭锁性深覆颌与下颌低角面型，治疗核心在于打开咬合、改善切牙转矩与释放下颌前移空间。",
+      "authority_source": "Angle Classification; AAO Clinical Practice Guidelines",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_ANGLE_CLASS3",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "Angle 安氏 III 类错颌（近中错颌 / 反颌 / 地包天）",
+      "display_name_en": "Angle Class III Malocclusion (Underbite / Prognathism)",
+      "aliases": ["安氏III类", "反颌", "地包天", "兜齿", "近中错颌"],
+      "clinical_criteria": "下颌第一磨牙处于上颌第一磨牙近中位置，常伴前牙反颌与凹面型。须严格鉴别牙性、功能性（下颌前伸习惯）与骨性 III 类；儿童期（3.5–10 岁）应尽早阻断或行上颌前方牵引，严重成年骨性 III 类须正畸-正颌联合治疗。",
+      "authority_source": "Angle Classification; AAO & 中华口腔医学会口腔正畸专委会",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_SKELETAL_VS_DENTAL",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "骨性错颌与牙性错颌的临床鉴别原则",
+      "display_name_en": "Differential Diagnosis of Skeletal vs Dental Malocclusion",
+      "aliases": ["骨性还是牙性", "骨性嘴突", "牙性前突", "正畸掩饰治疗边界"],
+      "clinical_criteria": "结合头颅侧位片 ANB 角、Wits 值、垂直骨面型及软组织侧貌判定；轻中度骨性不调可通过支抗钉内收或拔牙行代偿性掩饰矫治（Camouflage），重度骨性不调超出牙槽骨安全边界强行代偿易致骨开裂与牙根吸收，应推荐正畸-正颌联合。",
+      "authority_source": "中华口腔医学会《口腔正畸数字化检查和测量分析专家共识》T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_DEEP_BITE",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "前牙深覆颌分级（I° / II° / III°）",
+      "display_name_en": "Anterior Deep Overbite Grading (I-III)",
+      "aliases": ["深覆颌", "深覆合", "咬合过深", "门牙盖住下牙过多"],
+      "clinical_criteria": "正常覆颌为上切牙覆盖下切牙唇面切 1/3 以内；I° 覆颌达中 1/3；II° 达颈 1/3；III° 超过颈 1/3 甚至下切牙咬伤上腭黏膜。需结合微笑露龈度与垂直骨面型设计压低前牙或升高后牙打开咬合。",
+      "authority_source": "AAO Clinical Guidelines & 中华口腔医学会正畸学常规",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_OVERJET",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "前牙深覆盖分级（I° / II° / III°）",
+      "display_name_en": "Excessive Overjet Grading (I-III)",
+      "aliases": ["深覆盖", "龅牙突度", "上下前牙水平差距大"],
+      "clinical_criteria": "正常覆盖 ≤3 mm；I° 为 3–5 mm；II° 为 5–8 mm；III° >8 mm。Cochrane 综述指出儿童严重深覆盖（>6 mm）显著增加前牙外伤折断风险，可作为早期干预重要指征。",
+      "authority_source": "AAO Guidelines & Cochrane Oral Health Class II Review",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_OPEN_BITE",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "前牙开颌（牙性 vs 骨性开颌）",
+      "display_name_en": "Anterior Open Bite (Dental vs Skeletal)",
+      "aliases": ["开颌", "开合", "上下门牙咬不上", "吐舌习惯开颌"],
+      "clinical_criteria": "正中颌位时上下前牙垂直向无咬合接触。须排查吐舌、吮指及口呼吸等不良肌功能习惯；成人高角骨性开颌常需联合颧牙槽嵴支抗钉压低上颌磨牙（实现下颌逆时针旋转）或正颌手术，且复发风险高须强化保持。",
+      "authority_source": "AAO Clinical Practice Guidelines; T/CHSA 100-2025",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_CROSSBITE_SCISSOR",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "后牙反颌与正锁颌（Scissor Bite / Brodie Bite）",
+      "display_name_en": "Posterior Crossbite & Scissor Bite",
+      "aliases": ["后牙反颌", "后牙锁颌", "偏颌诱因", "上颌宽度不足"],
+      "clinical_criteria": "单侧后牙反颌常引起下颌功能性偏斜（如不早期扩弓纠正可演变为骨性偏颌面型不对称）；正锁颌为上后牙舌尖咬在下后牙颊侧外方，需交互牵引或支抗钉压低解锁防颞下颌关节紊乱。",
+      "authority_source": "AAO Early Treatment Guidelines & 中华口腔医学会正畸常规",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_CROWDING_GRADE",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "牙列拥挤度三维分级（轻 ≤4 mm / 中 4–8 mm / 重 >8 mm）",
+      "display_name_en": "Dental Arch Crowding Severity Grading",
+      "aliases": ["牙列拥挤", "牙齿排不下", "拥挤度分级", "虎牙外凸"],
+      "clinical_criteria": "依据牙弓应有长度与现有长度差值分级：轻度（≤4 mm，常通过扩弓/IPR/推磨牙远移非拔牙排齐）；中度（4–8 mm，临界病例视面型决定拔牙与否）；重度（>8 mm，多需减数拔牙获取间隙避免过度唇倾致骨开裂）。",
+      "authority_source": "T/CHSA 078-2024; Proffit Contemporary Orthodontics",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_BOLTON_RATIO",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "Bolton 牙量比例指数（前牙比 78.8% / 全牙比 91.5%）",
+      "display_name_en": "Bolton Tooth-Size Discrepancy Ratio",
+      "aliases": ["Bolton指数", "波顿比", "上下牙大小不协调", "过小侧切牙评估"],
+      "clinical_criteria": "量化评估上下颌牙齿近远中径总和协调性：前牙比标准 78.8%±1.72%、全牙比 91.5%±1.51%。若偏差 >1.5–2 mm（如上颌过小侧切牙），须预先规划树脂/贴面美学加宽或对颌精细 IPR 以实现理想尖窝咬合。",
+      "authority_source": "Bolton (1958); T/CHSA 078-2024 数字化模型测量规范",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_SPEE_CURVE",
+      "domain": "错颌畸形诊断与咬合分类",
+      "display_name_zh": "下颌 Spee 曲线深度与整平间隙需求",
+      "display_name_en": "Curve of Spee Depth & Leveling Space Requirement",
+      "aliases": ["Spee曲线", "纵颌曲线", "整平曲线间隙"],
+      "clinical_criteria": "下颌牙列纵颌曲线正常深度约 1.5–2.0 mm；过深 Spee 曲线常见于深覆颌病例，每整平 1 mm 曲线深度通常需额外消耗约 1 mm 牙弓间隙，须在术前间隙分析中精准计入。",
+      "authority_source": "Proffit Contemporary Orthodontics; T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_SNA",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "头影测量 SNA 角（上颌骨矢状向位置，标准 82°±2°）",
+      "display_name_en": "Cephalometric SNA Angle (Maxillary Anteroposterior Position)",
+      "aliases": ["SNA角", "上颌前突指标", "上颌发育不足指标"],
+      "clinical_criteria": "由蝶鞍点(S)、鼻根点(N)与上齿槽座点(A)构成，中国人及国际参考均值约 82°±2°；显著增大提示骨性上颌前突，显著减小提示上颌发育不足。",
+      "authority_source": "Steiner Cephalometric Analysis; T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_SNB",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "头影测量 SNB 角（下颌骨矢状向位置，标准 80°±2°）",
+      "display_name_en": "Cephalometric SNB Angle (Mandibular Anteroposterior Position)",
+      "aliases": ["SNB角", "下颌后缩指标", "下颌前突指标"],
+      "clinical_criteria": "由蝶鞍点(S)、鼻根点(N)与下齿槽座点(B)构成，参考均值约 80°±2°；显著减小提示骨性下颌后缩（小下巴），显著增大提示下颌前突（骨性反颌）。",
+      "authority_source": "Steiner Cephalometric Analysis; T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_ANB",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "头影测量 ANB 角（上下颌骨性矢状关系金判据，标准 2°±2°）",
+      "display_name_en": "Cephalometric ANB Angle (Skeletal Sagittal Relationship)",
+      "aliases": ["ANB角", "骨性I类II类III类分界", "上下颌骨差角"],
+      "clinical_criteria": "ANB = SNA - SNB：0°–4°（中国成人常 0.7°–4.7°）为骨性 I 类；>4°–5° 提示骨性 II 类（上突/下缩）；<0° 提示骨性 III 类（下颌前突/上颌后缩），须结合 Wits 值排除颅底平面倾斜干扰。",
+      "authority_source": "Steiner Analysis; T/CHSA 078-2024《口腔正畸数字化检查和测量分析专家共识》",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_VERTICAL_FMA",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "垂直骨面型评估（FMA / MP-SN：均角、高角、低角）",
+      "display_name_en": "Vertical Facial Pattern (FMA / GoGn-SN: Normo / Hyper / Hypodivergent)",
+      "aliases": ["高角面型", "低角面型", "均角面型", "FMA角", "MP-SN角"],
+      "clinical_criteria": "MP-SN 正常约 32°±5°（FMA 约 25°–28°）。高角（MP-SN >37°）下颌易顺旋、颏部后缩且支抗易丧失，须严控磨牙伸长并积极采用支抗钉垂直控制；低角（<27°）咬肌力强、深覆颌难打开但支抗相对稳固。",
+      "authority_source": "Tweed & Steiner Analysis; T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_INCISOR_TORQUE",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "上下切牙唇倾度金指标（U1-SN / IMPA）",
+      "display_name_en": "Incisor Inclination Metrics (U1-SN & IMPA)",
+      "aliases": ["U1-SN", "IMPA角", "门牙飘度", "切牙转矩控制"],
+      "clinical_criteria": "U1-SN 均值约 105°±5°、下切牙对下颌平面角 IMPA 均值约 93°±5°；过度唇倾提示牙性嘴突及唇侧骨皮质变薄风险，内收过程须严格施加冠唇向/根舌向正转矩防止“钟摆效应”直立内扣。",
+      "authority_source": "Tweed Diagnostic Triangle; T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CEPH_ELINE",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "Ricketts E-Line 侧貌审美平面",
+      "display_name_en": "Ricketts Esthetic Plane (E-Line)",
+      "aliases": ["E线", "审美平面", "鼻尖颏前点连线", "侧貌嘴突评估"],
+      "clinical_criteria": "鼻尖至软组织颏前点连线：亚洲成人理想侧貌通常上唇位于 E 线微后（-1 至 0 mm）、下唇轻触或微前于 E 线（0 至 +2 mm）；显著超出 E 线常作为制定拔牙内收改善侧貌的重要参考。",
+      "authority_source": "Ricketts Esthetic Analysis; 中华口腔医学会正畸美学共识",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CVM_STAGE",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "颈椎骨龄分期（CVM CS1–CS6 — 生长发育高峰期判据）",
+      "display_name_en": "Cervical Vertebral Maturation Method (CVM CS1-CS6)",
+      "aliases": ["CVM骨龄", "颈椎骨龄分期", "生长发育高峰期", "CS3-CS4黄金期"],
+      "clinical_criteria": "通过头颅侧位片观察 C2–C4 颈椎形态：CS1–CS2 为青春期高峰前（上颌前方牵引佳）；CS3–CS4 为下颌生长发育高峰期（功能矫治器导下颌向前最佳窗口）；CS5–CS6 提示颅颌面生长基本完成。",
+      "authority_source": "McNamara & Franchi CVM Method (Am J Orthod Dentofacial Orthop 2018)",
+      "citation_url": "https://pubmed.ncbi.nlm.nih.gov/"
+    },
+    {
+      "code_value": "ORTHO_DIGITAL_EXAM_078",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "正畸数字化检查与 CBCT 三维测量规范（T/CHSA 078-2024）",
+      "display_name_en": "Digital Orthodontic Examination & 3D Measurement Standard",
+      "aliases": ["正畸数字化检查", "三维头影测量", "口扫+CBCT融合", "面扫融合"],
+      "clinical_criteria": "规范数字化口内扫描模型、三维面像扫描、CBCT 牙根-牙槽骨厚度评估及气道容积测量标准，强调遵循 ALARA 辐射防护原则，仅在埋伏牙、骨开裂风险、正颌或复杂骨性病例中按指征加拍 CBCT。",
+      "authority_source": "中华口腔医学会《口腔正畸数字化检查和测量分析专家共识》T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_IOTN_INDEX",
+      "domain": "头影测量与生长发育评估",
+      "display_name_zh": "正畸治疗需要指数（IOTN 牙齿健康 DHC 1–5 级）",
+      "display_name_en": "Index of Orthodontic Treatment Need (IOTN)",
+      "aliases": ["IOTN指数", "正畸适应证分级", "矫治必要性评估"],
+      "clinical_criteria": "国际通用正畸必要性分级（1 级无需治疗，2 级轻度，3 级临界，4–5 级明确医疗必需，如严重埋伏阻生牙、覆盖 >9 mm、严重反颌伴功能障碍及多颗先天缺牙）。",
+      "authority_source": "Brook & Shaw IOTN; British Orthodontic Society / AAO Reference",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_FIXED_SLB",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "直丝弓自锁托槽固定矫治技术（主动 / 被动自锁）",
+      "display_name_en": "Straight-Wire Self-Ligating Bracket System",
+      "aliases": ["金属自锁托槽", "陶瓷自锁托槽", "Damon被动自锁", "MBT直丝弓"],
+      "clinical_criteria": "通过托槽自带滑盖/弹片闭锁弓丝替代传统结扎丝，减少椅旁换丝时间与结扎摩擦，兼具对复杂转矩、严重拥挤、拔牙间隙平行关闭与埋伏牙牵引的高三维控制力；复诊周期常 4–6 周。",
+      "authority_source": "AAO Orthodontic Appliances Guide & 中华口腔医学会正畸常规",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_LINGUAL_061",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "数字化个性化舌侧固定矫治技术（T/CHSA 061-2023）",
+      "display_name_en": "Customized Digital Lingual Fixed Orthodontic Technique",
+      "aliases": ["舌侧矫正", "个性化舌侧托槽", "eBrace舌侧", "完全隐形固定矫治"],
+      "clinical_criteria": "依据数字化目标排牙 CAD/CAM 定制贴合牙冠舌面的个体化底板与托槽并配合间接粘接导板就位，实现社交完全隐形且具固定矫治生物力学优势，但对医生操作、口腔清洁及初戴舌体适应要求更高。",
+      "authority_source": "中华口腔医学会《口腔正畸数字化个性化舌侧固定矫治技术规范》T/CHSA 061-2023",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_CLEAR_ALIGNER_031",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "无托槽隐形矫治临床技术指南（T/CHSA 031-2021 / YY/T 1932-2024）",
+      "display_name_en": "Clear Aligner Orthodontic Therapy Clinical Guideline",
+      "aliases": ["隐形矫正", "隐适美", "时代天使", "膜片式无托槽矫治器"],
+      "clinical_criteria": "采用热压膜片/3D 打印高分子矫治器分步施力（每步常 0.2–0.25 mm 平移或 1–2° 旋转），严格要求每日佩戴 20–22 小时与咬胶就位；适应证覆盖轻中度拥挤、间隙、推磨牙远移及经严密过矫治设计的拔牙病例，患者依从性为成败核心。",
+      "authority_source": "中华口腔医学会 T/CHSA 031-2021; 国家药监局 YY/T 1932-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_ALIGNER_ATTACHMENTS",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "隐形矫治树脂附件生物力学体系（固位/控根/扭转/压低）",
+      "display_name_en": "Clear Aligner Composite Attachment Biomechanics",
+      "aliases": ["正畸附件", "优化附件", "控根附件", "水平矩形附件", "斜面附件"],
+      "clinical_criteria": "粘接于牙面的牙色复合树脂几何凸起，为弹性膜片提供力学施力面：垂直矩形附件抗倾斜控根（防拔牙间隙关闭过山车效应）、水平斜面附件辅助伸长/压低、固位附件增强矫治器贴合。",
+      "authority_source": "T/CHSA 031-2021《口腔正畸无托槽隐形矫治技术指南》",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_IPR_SAFETY",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "邻面去釉（IPR / 片切）安全阈值与防龋抛光规范",
+      "display_name_en": "Interproximal Enamel Reduction (IPR) Safety Thresholds",
+      "aliases": ["片切", "邻面去釉", "IPR去釉", "磨牙缝安全值"],
+      "clinical_criteria": "严格控制在釉质层厚度 50% 以内：前牙单邻面安全阈值常 ≤0.2–0.25 mm（相邻两牙总计 ≤0.4–0.5 mm），后牙单邻面 ≤0.25–0.4 mm；去釉后必须精细抛光邻面形态并涂布氟保护漆，严禁在活跃多发龋及釉质发育不全牙实施。",
+      "authority_source": "T/CHSA 031-2021; Zachrisson & Sheridan IPR Clinical Guidelines",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_DISTALIZATION",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "隐形/固定顺序推磨牙远移（Sequential Distalization）",
+      "display_name_en": "Sequential Molar Distalization",
+      "aliases": ["推磨牙向后", "磨牙远移", "非拔牙远移间隙", "V型分步远移"],
+      "clinical_criteria": "通过分步单颗向远中移动第二/第一磨牙并常配合 II 类牵引或支抗钉防前牙支抗丧失，可为轻中度拥挤或安氏 II 类临界病例提供约 2–3 mm 单侧间隙；术前须经 CBCT 核实上颌结节或下颌磨牙后垫骨量充足并常需先拔除阻生智齿。",
+      "authority_source": "T/CHSA 031-2021 & Clinical Clear Aligner Biomechanics Consensus",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_EXTRACTION_MECHANICS",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "减数拔牙矫治与防“过山车效应”生物力学控制",
+      "display_name_en": "Orthodontic Extraction Space Closure & Bowing Effect Control",
+      "aliases": ["拔牙矫正", "拔4号牙", "拔第一前磨牙", "过山车效应防控"],
+      "clinical_criteria": "针对重度拥挤或明显凸面型常对称减数第一或第二前磨牙获取约 7 mm/侧间隙；关闭间隙须严控前牙转矩与磨牙直立，隐形矫治须额外设置 G6/过矫治控根设计防止前牙内倾深覆颌与后牙近中倾倒。",
+      "authority_source": "T/CHSA 031-2021 & 中华口腔医学会正畸学临床规范",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_TAD_ANCHORAGE",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "微种植体支抗钉（TAD / MIA — 骨钉绝对支抗）",
+      "display_name_en": "Temporary Anchorage Device (TAD / Orthodontic Miniscrew)",
+      "aliases": ["骨钉", "微种植体支抗钉", "IZC颧牙槽嵴骨钉", "BSS外斜线骨钉"],
+      "clinical_criteria": "在牙槽骨根间区、上颌颧牙槽嵴（IZC）、腭中缝旁或下颌外斜线（BSS）微创植入 1.4–2.0 mm 钛合金微螺钉，提供不依赖患者配合的绝对支抗，广泛用于最大内收凸面、压低磨牙纠正开颌及全牙列远移；植入前须影像避开牙根与神经。",
+      "authority_source": "AAO Clinical Guidelines & 中华口腔医学会微种植体支抗专家共识",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_ANCHORAGE_CLASS",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "正畸支抗三维分级（强支抗 / 中支抗 / 弱支抗）",
+      "display_name_en": "Orthodontic Anchorage Classification (Maximum / Moderate / Minimum)",
+      "aliases": ["强支抗", "中支抗", "弱支抗", "支抗丧失防控"],
+      "clinical_criteria": "强支抗要求磨牙前移不超过拔牙间隙的 1/4（常需 TAD 骨钉或横腭杆/Nance 弓辅助）；中支抗允许前后牙各占约 1/2 间隙；弱支抗允许后牙前移 >1/2（用于轻度前突伴拥挤病例）。",
+      "authority_source": "Proffit Contemporary Orthodontics; T/CHSA 100-2025",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_RME_EXPANSION",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "上颌快速扩弓术（RME — 腭中缝骨性打开）",
+      "display_name_en": "Rapid Maxillary Expansion (RME)",
+      "aliases": ["快速扩弓", "RME扩弓", "打开腭中缝", "牙弓狭窄扩弓"],
+      "clinical_criteria": "适用于替牙期及青春期腭中缝尚未完全骨性融合（常 <14–15 岁）的上颌基骨横向狭窄与后牙反颌，通过螺旋扩弓器每日 0.25–0.5 mm 矫形力撑开腭中缝，稳定保持 3–6 个月待新骨钙化。",
+      "authority_source": "AAO Transverse Discrepancy Guidelines",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_MARPE",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "骨支抗上颌快速扩弓（MARPE — 青少年晚期及轻中度成人非手术骨扩）",
+      "display_name_en": "Miniscrew-Assisted Rapid Palatal Expansion (MARPE)",
+      "aliases": ["MARPE", "MSE骨性扩弓", "成人非手术骨扩弓", "种植钉辅助扩弓"],
+      "clinical_criteria": "在腭部双皮质骨植入 4 颗微种植钉直接将扩弓矫形力传导至上颌基骨，大幅减少传统牙支持扩弓导致的后牙颊倾与颊侧骨开裂，可使部分青少年晚期与年轻成人免除 SARPE 外科手术实现骨性扩弓。",
+      "authority_source": "AAO / J World Fed Orthod & Peer-Reviewed MARPE Meta-Analyses",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_INTERMAXILLARY_ELASTICS",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "正畸颌间橡皮筋牵引规范（II 类 / III 类 / 垂直精细咬合）",
+      "display_name_en": "Intermaxillary Orthodontic Elastics Protocol",
+      "aliases": ["挂皮筋", "II类牵引", "III类牵引", "颌间牵引", "精细咬合牵引"],
+      "clinical_criteria": "利用弹性牵引力调整上下颌矢状向关系、纠正中线及建立紧密尖窝咬合；常规每日佩戴 20–22 小时并每 12–24 小时更换新皮筋保持恒定轻力，严禁自行加倍挂圈防牙根吸收与颞下颌关节不适。",
+      "authority_source": "AAO Patient & Clinical Biomechanics Guidelines",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_ORTHOGNATHIC_JOINT",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "正畸-正颌外科联合治疗三阶段规范",
+      "display_name_en": "Combined Orthodontic-Orthognathic Surgery Protocol",
+      "aliases": ["正畸正颌联合", "双颌手术", "术前去代偿正畸", "严重骨性错颌手术"],
+      "clinical_criteria": "针对成年严重骨性 III 类地包天、严重骨性 II 类小下巴、重度骨性偏颌及骨性开颌：阶段 1 术前正畸去代偿（排齐牙弓、去除牙齿代偿倾斜，常 12–18 个月）；阶段 2 正颌外科（Le Fort I / BSSO / 颏成形）；阶段 3 术后精细调合（6–9 个月）。",
+      "authority_source": "AAO & AAOMS Joint Orthognathic Clinical Guidelines",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_AAO_AGE7",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "AAO 7 岁儿童首次正畸专业筛查指南",
+      "display_name_en": "AAO Age 7 Initial Orthodontic Evaluation Guideline",
+      "aliases": ["7岁首次正畸检查", "儿童正畸筛查年龄", "替牙早期评估"],
+      "clinical_criteria": "美国正畸医师协会（AAO）明确建议所有儿童不晚于 7 岁接受首次专业正畸评估（第一恒磨牙已萌出、前牙开始替换），及时识别反颌、偏颌、严重拥挤、异位萌出及口呼吸，仅在具备明确适应证时才开展一期阻断矫治，避免过度医疗。",
+      "authority_source": "American Association of Orthodontists (AAO) Age 7 Guideline",
+      "citation_url": "https://aaoinfo.org/whats-trending/why-should-my-child-see-an-orthodontist-by-age-7/"
+    },
+    {
+      "code_value": "ORTHO_UGLY_DUCKLING",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "替牙期“丑小鸭期”生理性暂态鉴别（严禁过度干预）",
+      "display_name_en": "Ugly Duckling Stage (Physiologic Mixed Dentition Spacing)",
+      "aliases": ["丑小鸭期", "替牙期门牙缝", "生理性散在间隙", "防过度早矫"],
+      "clinical_criteria": "7–11 岁替牙期因尚未萌出的恒尖牙牙胚挤压侧切牙牙根，常见上门牙间出现 1–2 mm 缝隙与轻度冠远中倾斜，属正常生理现象，待 11–12 岁尖牙萌出多可自行关闭（须拍片排除多生牙与唇系带低位附着），切忌盲目收费矫正。",
+      "authority_source": "AAO Early Treatment & 中华口腔医学会儿童早期矫治规范",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_EARLY_CLASS3",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "儿童乳牙期/替牙早期反颌（地包天）阻断矫治黄金窗口",
+      "display_name_en": "Early Interceptive Treatment of Class III Malocclusion",
+      "aliases": ["乳牙反颌早矫", "3.5-5岁矫地包天", "上颌前方牵引", "Facemask面具牵引"],
+      "clinical_criteria": "乳牙反颌宜在 3.5–5 岁患儿可配合时尽早解除锁结（常 3–6 个月）；替牙早期（8–10 岁）伴上颌骨发育不足者行 RME 联合上颌前方牵引（Facemask）可获最佳骨性矫形效果，显著降低成年正颌手术概率。",
+      "authority_source": "AAO Guidelines & Cochrane Class III Early Treatment Review",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_SILICONE_MRC_091",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "硅胶类口腔肌功能训练器（MRC/ETA）规范应用（T/CHSA 091-2024）",
+      "display_name_en": "Silicone Prefabricated Myofunctional Trainer Consensus",
+      "aliases": ["MRC肌功能矫治", "ETA早矫", "硅胶牙套早矫", "破除口呼吸吐舌习惯"],
+      "clinical_criteria": "中华口腔医学会 T/CHSA 091-2024 明确：预成硅胶类肌功能训练器主要适用于 5–10 岁伴有吐舌、咬唇、口呼吸及轻度牙列不齐的肌功能异常早期干预，不能替代专业固定/扩弓矫治器处理重度骨性或复杂错颌，且须先排除腺样体/扁桃体气道梗阻。",
+      "authority_source": "中华口腔医学会《硅胶类口腔功能训练器临床应用专家共识》T/CHSA 091-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_FUNCTIONAL_TWINBLOCK",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "青少年下颌后缩功能矫治器（Twin-Block / Herbst / MA）",
+      "display_name_en": "Functional Appliances for Mandibular Retrognathia (Class II)",
+      "aliases": ["Twin-Block功能矫治", "导下颌向前", "下巴后缩早矫", "隐适美MA"],
+      "clinical_criteria": "于青春期生长发育高峰期（CVM CS3–CS4，常 10–13 岁）引导下颌前伸、激发髁突改建并协调上下牙弓矢状关系，改善凸面型与深覆盖，常衔接二期固定或隐形精细排齐。",
+      "authority_source": "AAO Class II Guidelines & Cochrane Functional Appliances Review",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_PED_OSA_101",
+      "domain": "儿童早期矫治与气道管理",
+      "display_name_zh": "儿童睡眠呼吸障碍（OSA/腺样体面容）多学科口腔矫治（T/CHSA 101-2025）",
+      "display_name_en": "Pediatric Obstructive Sleep Apnea Orthodontic Consensus",
+      "aliases": ["腺样体面容", "儿童打鼾口呼吸", "儿童OSA正畸干预", "气道狭窄扩弓"],
+      "clinical_criteria": "T/CHSA 101-2025 强调先经耳鼻喉科（ENT）与多导睡眠监测明确腺样体/扁桃体肥大病因；合并上颌狭窄或下颌后缩患儿可通过上颌快速扩弓（RME）与功能矫治扩大鼻腔及上气道容积，实现 ENT-正畸多学科协同。",
+      "authority_source": "中华口腔医学会《儿童睡眠呼吸障碍口腔矫治专家共识》T/CHSA 101-2025",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_RISK_OIIRR",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸诱导炎性牙根外吸收（OIIRR）监测与防控",
+      "display_name_en": "Orthodontically Induced Inflammatory Root Resorption (OIIRR)",
+      "aliases": ["正畸牙根吸收", "牙根变短", "OIIRR监测"],
+      "clinical_criteria": "矫治 6–9 个月常规复查全景片/根尖片监测上颌切牙等高敏牙位；高危因素包括既往牙外伤史、异常短根/弯根、过大矫治力及牙根顶撞骨皮质。发现进行性吸收须立即暂停加力 2–3 个月（修复期）并调整为轻力方案。",
+      "authority_source": "AAO Risk Management Guidelines & Cochrane Root Resorption Review",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_RISK_WSL",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸牙釉质脱矿白斑（WSL）预防与再矿化干预",
+      "display_name_en": "White Spot Lesions (Enamel Demineralization) in Orthodontics",
+      "aliases": ["牙齿脱矿白斑", "牙套托槽周围白斑", "正畸脱矿防龋"],
+      "clinical_criteria": "固定托槽周围菌斑滞留易在 4 周内诱发早期釉质脱矿白斑。规范要求全程使用含氟牙膏（1450 ppm）、牙缝刷/冲牙器清洁并每 3–6 个月专业涂氟；轻度白斑可行 CPP-ACP 再矿化或渗透树脂（Icon）微创美学修复。",
+      "authority_source": "Cochrane Oral Health Fluorides for Preventing White Spot Lesions",
+      "citation_url": "https://www.cochranelibrary.com/"
+    },
+    {
+      "code_value": "ORTHO_RISK_DEHISCENCE",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸牙槽骨开窗与骨开裂（Fenestration / Dehiscence）安全红线",
+      "display_name_en": "Alveolar Bone Fenestration & Dehiscence Risk",
+      "aliases": ["骨开窗", "骨开裂", "正畸牙龈萎缩", "下前牙薄唇侧骨板"],
+      "clinical_criteria": "高角骨性病例与成年下前牙常存在先天极薄唇侧骨板，非拔牙过度唇向扩弓易致牙根穿出骨皮质引发不可逆牙龈退缩。术前须经 CBCT 评估牙槽骨包绕厚度，必要时改行拔牙或辅以牙周加速成骨正畸（PAOO）植骨。",
+      "authority_source": "T/CHSA 013-2023 & T/CHSA 078-2024",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_PERIO_REDLINE_013",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "牙周病患者正畸联合治疗红线规范（T/CHSA 013-2023）",
+      "display_name_en": "Orthodontic Treatment in Periodontitis Patients Guideline",
+      "aliases": ["牙周炎正畸", "先控牙周再矫正", "成人牙周正畸联合"],
+      "clinical_criteria": "T/CHSA 013-2023 铁律：活动性牙周炎（BOP 广泛阳性、深牙周袋未清创）严禁直接施加正畸力，否则将急剧加速牙槽骨垂直破坏与牙齿脱落！必须先完成系统牙周基础治疗（SRP）并稳定观察 3–6 个月，矫治全程采用极轻持续力并每 3 个月行 SPT 维护。",
+      "authority_source": "中华口腔医学会《牙周病患者正畸治疗指南》T/CHSA 013-2023; EFP Stage IV Guideline",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_BLACK_TRIANGLE",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸后牙龈“黑三角”（Open Gingival Embrasure）成因与处理",
+      "display_name_en": "Open Gingival Embrasure (Black Triangle) Management",
+      "aliases": ["正畸黑三角", "牙缝发黑三角", "龈乳头退缩"],
+      "clinical_criteria": "常见于成年三角形牙冠拥挤排齐后或既往牙槽骨吸收患者（接触点距骨嵴顶 >5 mm 时龈乳头难以完全充满）。属解剖形态暴露而非牙套直接磨坏，可通过邻面去釉（IPR）重塑邻面接触点向根方移位并配合微创树脂修形显著改善。",
+      "authority_source": "Tarnow Papilla Rule; T/CHSA 013-2023",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_OUTCOME_100",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸疗效客观量化评估体系（PAR / ABO-OGS，T/CHSA 100-2025）",
+      "display_name_en": "Orthodontic Treatment Outcome Evaluation (PAR / ABO-OGS)",
+      "aliases": ["PAR指数", "ABO-OGS评分", "正畸结束标准", "咬合精细评估"],
+      "clinical_criteria": "T/CHSA 100-2025 建立涵盖牙齿排齐、边缘嵴高度、颊舌向倾斜度、咬合接触、矢状关系、覆盖、邻面接触及牙根平行度 8 大维度的客观评价体系，同步兼顾牙周骨健康、颞下颌关节稳定与软组织侧貌协调。",
+      "authority_source": "中华口腔医学会《口腔正畸疗效评价专家共识》T/CHSA 100-2025",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_RETENTION_COCHRANE",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸保持器体系与长期防复发规范（Cochrane 2023 PMID:37219527）",
+      "display_name_en": "Orthodontic Retention Protocols (Hawley / VFR / Bonded Retainer)",
+      "aliases": ["保持器戴多久", "哈雷保持器", "透明压膜保持器", "舌侧固定保持丝", "防矫正反弹"],
+      "clinical_criteria": "Cochrane 2023 系统综述（PMID:37219527）指出各类保持器（压膜透明保持器 VFR、Hawley 哈雷保持器、舌侧固定保持丝）各具权衡：固定丝免依从但易积石且需定期查脱粘；VFR 美观贴合、Hawley 利于后牙微小咬合自然沉降。共识推荐拆牙套后第 1 年全天佩戴（或遵医嘱过渡），随后长期夜间佩戴以对抗生理性终身近中移位复发。",
+      "authority_source": "Cochrane Oral Health (Martin et al., 2023, PMID:37219527, DOI:10.1002/14651858.CD002283.pub5)",
+      "citation_url": "https://pubmed.ncbi.nlm.nih.gov/37219527/"
+    },
+    {
+      "code_value": "ORTHO_TMD_SCREENING",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸术前颞下颌关节紊乱（TMD）筛查与红线评估",
+      "display_name_en": "Pre-Orthodontic Temporomandibular Disorder (TMD) Screening",
+      "aliases": ["正畸关节弹响", "TMD术前评估", "张口受限矫正红线", "髁突吸收筛查"],
+      "clinical_criteria": "AAO 规范要求每位正畸患者术前须常规记录开口度、关节弹响、疼痛及咀嚼肌压痛；伴急性关节疼痛、绞锁或进行性特发性髁突吸收（ICR）者须先接受关节稳定合垫与多学科控制，待关节状态稳定后再审慎启动正畸。",
+      "authority_source": "AAO Clinical Practice Guidelines & 中华口腔医学会 TMD 诊疗共识",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_PAOO_CORTICOTOMY",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "牙周加速成骨正畸术（PAOO / 骨皮质切开植骨辅助正畸）",
+      "display_name_en": "Periodontally Accelerated Osteogenic Orthodontics (PAOO)",
+      "aliases": ["PAOO骨皮质切开", "植骨加速正畸", "薄骨板安全正畸增量"],
+      "clinical_criteria": "结合牙槽骨皮质切开诱导区域加速现象（RAP）与同期唇侧骨增量，用于成年薄唇侧骨板、牙根接近骨皮质或需扩宽骨边界的复杂病例，在缩短部分牙移动周期同时显著降低骨开裂与牙龈退缩风险。",
+      "authority_source": "Wilcko PAOO Protocol; T/CHSA 013-2023 牙周-正畸联合指南",
+      "citation_url": "https://www.cndent.com/"
+    },
+    {
+      "code_value": "ORTHO_IMPACTED_CANINE",
+      "domain": "矫治器技术与生物力学",
+      "display_name_zh": "埋伏阻生尖牙外科开窗助萌与正畸牵引",
+      "display_name_en": "Surgical Exposure and Orthodontic Traction of Impacted Canines",
+      "aliases": ["埋伏虎牙牵引", "阻生尖牙助萌", "外科开窗牵引"],
+      "clinical_criteria": "上颌尖牙为除智齿外最易阻生牙位；须通过 CBCT 明确唇腭侧位置及邻牙侧切牙牙根吸收风险，采用闭合式或开放式外科开窗粘接牵引扣，施加轻柔定向正畸力（常 40–60 g）将其安全导萌入牙弓。",
+      "authority_source": "AAO Impacted Teeth Guidelines & Cochrane Palatally Displaced Canines Review",
+      "citation_url": "https://aaoinfo.org/"
+    },
+    {
+      "code_value": "ORTHO_IMPLANT_ORTHO_MULTI",
+      "domain": "支抗控制、扩弓与正畸正颌",
+      "display_name_zh": "正畸-种植多学科联合序列治疗（先正畸开拓间隙/直立基牙，后种植）",
+      "display_name_en": "Interdisciplinary Orthodontic-Implant Sequence Therapy",
+      "aliases": ["先矫正后种植", "正畸竖直倾斜磨牙", "正畸开辟种植间隙", "压低伸长对颌牙"],
+      "clinical_criteria": "缺牙长期未修致邻牙倾斜或对颌牙伸长时，由于骨结合种植体无法像天然牙发生正畸移动，标准序列为先通过正畸直立倾斜邻牙、压低伸长对颌牙、精准开辟近远中 7–8 mm 间隙及平行牙根后，再开展种植植入（必要时也可利用已确定最终位点的种植体充当正畸绝对支抗）。",
+      "authority_source": "ITI Treatment Guide Vol. 11 & AAO Interdisciplinary Consensus",
+      "citation_url": "https://pubmed.ncbi.nlm.nih.gov/37750529/"
+    },
+    {
+      "code_value": "ORTHO_RELAPSE_SUCCESSION",
+      "domain": "正畸风险防控、疗效与保持",
+      "display_name_zh": "正畸轻力生物学原理（毛细血管压力阈值与防透明样变）",
+      "display_name_en": "Optimal Light Continuous Orthodontic Force Principle",
+      "aliases": ["正畸轻力原则", "牙周膜改建", "矫治力值参考", "防透明样变"],
+      "clinical_criteria": "理想正畸力以略高于牙周膜毛细血管压（约 20–26 g/cm²）实现直接骨吸收：轻度倾斜/压低常 10–25 g、整体平移约 70–120 g；过大暴力会引起牙周膜缺血玻璃样变、剧烈疼痛、延迟移动并显著增加牙根吸收风险。",
+      "authority_source": "Proffit Contemporary Orthodontics; AAO Biomechanics Reference",
+      "citation_url": "https://aaoinfo.org/"
+    }
+  ]
+}

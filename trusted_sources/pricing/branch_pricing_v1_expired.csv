@@ -1,0 +1,13 @@
+branch_id,specialty,category,item_code,item_name,brand,spec_model,standard_price,promo_price,promo_valid_until,available_stock,safety_stock_threshold,price_version,effective_date,is_active
+BRANCH_DEMO_01,DENTAL,IMPLANT,IMP-STR-BLX,瑞士士卓曼BLX亲水种植体套餐(含全瓷冠),Straumann,BLX Φ4.1x10mm SLActive,14800.00,12800.00,2025-12-31,8,3,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,IMPLANT,IMP-STR-BLT,瑞士士卓曼BLT纯钛种植体套餐(含全瓷冠),Straumann,BLT Φ4.1x10mm SLA,11800.00,9800.00,2025-12-31,10,3,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,IMPLANT,IMP-NOB-PCC,瑞典诺贝尔PCC种植体套餐(含全瓷冠),Nobel Biocare,Parallel CC Φ4.3x10mm,15800.00,13800.00,2025-12-31,6,3,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,IMPLANT,IMP-DEN-SUP,韩国登腾SuperLine种植体套餐(含全瓷冠),Dentium,SuperLine Φ4.0x10mm,6800.00,5980.00,2025-12-31,15,5,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,IMPLANT,IMP-OSS-TS3,韩国奥齿泰TSIII种植体套餐(含全瓷冠),Osstem,TSIII SA Φ4.0x10mm,7200.00,6280.00,2025-12-31,14,5,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,ORTHODONTICS,ORT-INV-COM,隐适美Invisalign全面版隐形矫正,Invisalign,Comprehensive,45000.00,39800.00,2025-12-31,10,2,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,ORTHODONTICS,ORT-ANG-DUO,时代天使冠军版(双模)隐形矫正,Angelalign,Champion Dual-Track,36000.00,31800.00,2025-12-31,8,2,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,ORTHODONTICS,ORT-ANG-STD,时代天使标准版隐形矫正,Angelalign,Standard,28000.00,24800.00,2025-12-31,12,2,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,RESTORATION,RES-RCT-MOL,后牙显微根管治疗(磨牙),院内诊疗,显微热牙胶充填,2600.00,2400.00,2025-12-31,,5,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,RESTORATION,RES-CRN-ZIR,德国威兰德全瓷冠修复,Wieland,Zenostar 二氧化锆,4200.00,3600.00,2025-12-31,20,5,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,RESTORATION,RES-CRN-LAV,美国3M Lava拉瓦全瓷冠,3M ESPE,Lava Plus 二氧化锆,6800.00,5980.00,2025-12-31,10,3,v1.0-2025,2025-01-01,false
+BRANCH_DEMO_01,DENTAL,GENERAL,GEN-EXT-IMP,下颌复杂阻生智齿微创拔除术,院内诊疗,超声骨刀微创拔除,1800.00,1580.00,2025-12-31,,5,v1.0-2025,2025-01-01,false

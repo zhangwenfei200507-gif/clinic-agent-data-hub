@@ -1,0 +1,50 @@
+# Python 虚拟环境、构建产物与缓存
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Rust 构建缓存
+/native/terms/target/
+/native/dental_core/target/
+
+# 前端与工具依赖及构建产物（含 tools/mcp-interop/node_modules）
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+**/playwright-report/
+**/test-results/
+/frontend/.env.*.local
+/clinic_frontend/.env.*.local
+
+# 本地容器持久化、隐私 Vault、证书与密钥（严禁提交）
+volumes/
+.env
+.env.*
+!.env.example
+deploy/.env*
+!deploy/.env.prod.example
+deploy/his/
+deploy/private/
+deploy/trust/
+deploy/credential/
+deploy/casdoor/app.conf
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.log
+
+# 工具临时目录与操作系统杂项
+.superpowers/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 模拟生成的虚拟患者数据产物（可由 mock_sources/generator.py 复现生成）
+mock_sources/generated/

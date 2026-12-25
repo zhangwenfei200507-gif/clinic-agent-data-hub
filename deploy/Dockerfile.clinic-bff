@@ -1,0 +1,44 @@
+# Stage 1：与中台同源的 Rust 确定性临床内核（native/dental_core 五 Crate Workspace，带依赖分层缓存）
+FROM rust:1.100.1-slim-bookworm@sha256:47145dcd375f5f2a29b245a79009b5a341c6001cf42e9bff5f5e5ab9f4abf16a AS rust-core
+WORKDIR /dental_core
+
+COPY native/dental_core/Cargo.toml native/dental_core/Cargo.lock ./
+COPY native/dental_core/crates/dental-fdi/Cargo.toml crates/dental-fdi/Cargo.toml
+COPY native/dental_core/crates/dental-privacy/Cargo.toml crates/dental-privacy/Cargo.toml
+COPY native/dental_core/crates/dental-terms/Cargo.toml crates/dental-terms/Cargo.toml
+COPY native/dental_core/crates/dental-guard/Cargo.toml crates/dental-guard/Cargo.toml
+COPY native/dental_core/crates/dental-core-py/Cargo.toml crates/dental-core-py/Cargo.toml
+RUN mkdir -p crates/dental-fdi/src crates/dental-privacy/src crates/dental-terms/src crates/dental-guard/src crates/dental-core-py/src \
+    && printf '' > crates/dental-fdi/src/lib.rs \
+    && printf '' > crates/dental-privacy/src/lib.rs \
+    && printf '' > crates/dental-terms/src/lib.rs \
+    && printf '' > crates/dental-guard/src/lib.rs \
+    && printf '' > crates/dental-core-py/src/lib.rs \
+    && PYO3_NO_PYTHON=1 PYO3_BUILD_EXTENSION_MODULE=1 cargo build --locked --release -p dental-core-py
+
+COPY native/dental_core/crates ./crates
+RUN touch crates/dental-fdi/src/lib.rs crates/dental-privacy/src/lib.rs crates/dental-terms/src/lib.rs crates/dental-guard/src/lib.rs crates/dental-core-py/src/lib.rs \
+    && PYO3_NO_PYTHON=1 PYO3_BUILD_EXTENSION_MODULE=1 cargo build --locked --release -p dental-core-py
+
+# Stage 2：诊所 BFF 运行镜像（安装同源 Rust 原生扩展与规则词典，构建期执行 6 项真实样本 fail-fast 自检）
+FROM python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
+ARG APT_MIRROR=""
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 DENTAL_TERM_ENGINE=rust
+WORKDIR /app
+RUN if [ -n "$APT_MIRROR" ]; then sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; fi \
+    && apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk && rm -rf /var/lib/apt/lists/*
+COPY clinic_backend/pyproject.toml ./
+COPY deploy/constraints.clinic-bff.txt ./deploy/constraints.clinic-bff.txt
+COPY clinic_backend/src ./src
+RUN pip install --no-cache-dir -c deploy/constraints.clinic-bff.txt . && useradd --uid 10001 --create-home service
+
+COPY --from=rust-core /dental_core/target/release/libdental_core.so /tmp/libdental_core.so
+RUN python -c "import pathlib, shutil, sysconfig; dst = pathlib.Path(sysconfig.get_paths()['platlib']) / 'dental_core.abi3.so'; shutil.move('/tmp/libdental_core.so', dst); print('Installed:', dst)"
+
+COPY trusted_sources/dicts ./trusted_sources/dicts
+COPY trusted_sources/rules/clinical_contraindications.json ./trusted_sources/rules/clinical_contraindications.json
+
+RUN python -c "from clinic_bff.clinical_core import verify_clinical_core_startup; print(verify_clinical_core_startup(raise_on_failure=True))"
+
+USER 10001
+CMD ["uvicorn","clinic_bff.main:app","--host","0.0.0.0","--port","8091","--workers","2","--no-access-log","--no-proxy-headers"]

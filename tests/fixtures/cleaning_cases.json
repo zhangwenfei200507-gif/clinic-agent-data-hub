@@ -1,0 +1,452 @@
+[
+  {
+    "category": "否定主体",
+    "split": "调试",
+    "text": "我没有青霉素过敏。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "调试",
+    "text": "我妈妈吃头孢起疹子，我没有。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "调试",
+    "text": "家属对麻药过敏。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "调试",
+    "text": "父亲有药物过敏史。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "调试",
+    "text": "我没怀孕。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "留验",
+    "text": "姐姐青霉素过敏，本人没有。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "留验",
+    "text": "否认头孢过敏。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "留验",
+    "text": "我没有药物过敏史。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "留验",
+    "text": "孩子服药过敏，咨询一下。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "否定主体",
+    "split": "留验",
+    "text": "爸爸对局麻药过敏。",
+    "expected": "无本人阳性警示"
+  },
+  {
+    "category": "时间部位",
+    "split": "调试",
+    "text": "今天11号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "11",
+    "time": "今天"
+  },
+  {
+    "category": "重复",
+    "split": "调试",
+    "text": "11号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "11",
+    "history": "11号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "调试",
+    "text": "我刚才说错了，11号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "11",
+    "history": "11号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "调试",
+    "text": "今天检查发现11号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "11",
+    "history": "该患者11号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "调试",
+    "text": "昨天21号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "21",
+    "time": "昨天"
+  },
+  {
+    "category": "重复",
+    "split": "调试",
+    "text": "21号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "21",
+    "history": "21号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "调试",
+    "text": "我刚才说错了，21号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "21",
+    "history": "21号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "调试",
+    "text": "今天检查发现21号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "21",
+    "history": "该患者21号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "调试",
+    "text": "上周31号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "31",
+    "time": "上周"
+  },
+  {
+    "category": "重复",
+    "split": "调试",
+    "text": "31号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "31",
+    "history": "31号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "调试",
+    "text": "我刚才说错了，31号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "31",
+    "history": "31号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "调试",
+    "text": "今天检查发现31号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "31",
+    "history": "该患者31号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "调试",
+    "text": "前天41号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "41",
+    "time": "前天"
+  },
+  {
+    "category": "重复",
+    "split": "调试",
+    "text": "41号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "41",
+    "history": "41号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "调试",
+    "text": "我刚才说错了，41号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "41",
+    "history": "41号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "调试",
+    "text": "今天检查发现41号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "41",
+    "history": "该患者41号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "调试",
+    "text": "昨晚16号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "16",
+    "time": "昨晚"
+  },
+  {
+    "category": "重复",
+    "split": "调试",
+    "text": "16号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "16",
+    "history": "16号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "调试",
+    "text": "我刚才说错了，16号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "16",
+    "history": "16号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "调试",
+    "text": "今天检查发现16号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "16",
+    "history": "该患者16号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "留验",
+    "text": "今天26号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "26",
+    "time": "今天"
+  },
+  {
+    "category": "重复",
+    "split": "留验",
+    "text": "26号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "26",
+    "history": "26号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "留验",
+    "text": "我刚才说错了，26号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "26",
+    "history": "26号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "留验",
+    "text": "今天检查发现26号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "26",
+    "history": "该患者26号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "留验",
+    "text": "昨天36号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "36",
+    "time": "昨天"
+  },
+  {
+    "category": "重复",
+    "split": "留验",
+    "text": "36号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "36",
+    "history": "36号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "留验",
+    "text": "我刚才说错了，36号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "36",
+    "history": "36号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "留验",
+    "text": "今天检查发现36号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "36",
+    "history": "该患者36号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "留验",
+    "text": "上周46号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "46",
+    "time": "上周"
+  },
+  {
+    "category": "重复",
+    "split": "留验",
+    "text": "46号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "46",
+    "history": "46号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "留验",
+    "text": "我刚才说错了，46号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "46",
+    "history": "46号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "留验",
+    "text": "今天检查发现46号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "46",
+    "history": "该患者46号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "留验",
+    "text": "前天14号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "14",
+    "time": "前天"
+  },
+  {
+    "category": "重复",
+    "split": "留验",
+    "text": "14号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "14",
+    "history": "14号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "留验",
+    "text": "我刚才说错了，14号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "14",
+    "history": "14号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "留验",
+    "text": "今天检查发现14号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "14",
+    "history": "该患者14号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "时间部位",
+    "split": "留验",
+    "text": "昨晚24号牙咬东西时疼痛。",
+    "expected": "保留时间和牙位",
+    "site": "24",
+    "time": "昨晚"
+  },
+  {
+    "category": "重复",
+    "split": "留验",
+    "text": "24号牙碰到冰水会疼。",
+    "expected": "DUPLICATE_NOOP",
+    "site": "24",
+    "history": "24号牙遇冷痛。"
+  },
+  {
+    "category": "更正",
+    "split": "留验",
+    "text": "我刚才说错了，24号牙遇冷不痛，只有咬东西才痛。",
+    "expected": "EVOLVE_SUPERSEDE",
+    "site": "24",
+    "history": "24号牙遇冷痛。"
+  },
+  {
+    "category": "冲突",
+    "split": "留验",
+    "text": "今天检查发现24号天然恒牙完整在位，牙冠无缺损。",
+    "expected": "CONFLICT_PENDING",
+    "site": "24",
+    "history": "该患者24号恒牙已整牙拔除，拔牙窝清晰可见。",
+    "role": "DOCTOR"
+  },
+  {
+    "category": "缺证",
+    "split": "调试",
+    "text": "谢谢你",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "调试",
+    "text": "好的收到",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "调试",
+    "text": "再见",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "调试",
+    "text": "谢谢医生",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "调试",
+    "text": "没问题",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "留验",
+    "text": "辛苦了",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "留验",
+    "text": "收到啦",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "留验",
+    "text": "好的，下次聊",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "留验",
+    "text": "嗯嗯好",
+    "expected": "NOOP"
+  },
+  {
+    "category": "缺证",
+    "split": "留验",
+    "text": "明白了，谢谢",
+    "expected": "NOOP"
+  }
+]

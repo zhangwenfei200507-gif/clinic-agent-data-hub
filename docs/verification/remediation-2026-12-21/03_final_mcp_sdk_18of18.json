@@ -1,0 +1,317 @@
+{
+  "utc_time": "2026-12-22T06:38:19.683078+00:00",
+  "sdk_version": "2.6.0",
+  "app_id": "TEST_SDK_0c88be288",
+  "expected_branch_id": "BRANCH_DEMO_01",
+  "expected_scaling_price": 198.0,
+  "node_returncode": 0,
+  "node_stderr": "",
+  "client_result": {
+    "sdk_package": "@modelcontextprotocol/client@2.6.0",
+    "expected_protocol_version": "2026-07-28",
+    "raw_http_discover": {
+      "ok": true,
+      "http_status": 200,
+      "resultType": "complete",
+      "protocolVersion": "2026-07-28",
+      "ttlMs": 0,
+      "cacheScope": "private"
+    },
+    "transports": {
+      "http": {
+        "mode": "http",
+        "passed": 9,
+        "total": 9,
+        "actions": {
+          "discover": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "protocolVersion": "2026-07-28"
+            },
+            "error": null
+          },
+          "tools": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "tools": [
+                "query_verified_pricing_and_inventory",
+                "search_grounded_medical_sop"
+              ],
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "templates": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 5,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "resources": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 0,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "pricingResource": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "contents_count": 1,
+              "branch_id": "BRANCH_DEMO_01",
+              "version_hash": "132cdd977318777c",
+              "scaling_price": 198,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "prompts": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 1,
+              "names": [
+                "clinic_patient_triage"
+              ],
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "prompt": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "messages_count": 1,
+              "roles": [
+                "user"
+              ],
+              "text_len": 86
+            },
+            "error": null
+          },
+          "price": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "status": "success",
+              "item_count": 1,
+              "unit_price": 198
+            },
+            "error": null
+          },
+          "search": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "status": "success",
+              "engine": "rust",
+              "has_proc_root_canal": true,
+              "items_count": 5,
+              "traceable_all": true,
+              "first_chunk_id": "2903a49c-5943-4e57-8b5e-0533c2c70acf"
+            },
+            "error": null
+          }
+        }
+      },
+      "stdio": {
+        "mode": "stdio",
+        "passed": 9,
+        "total": 9,
+        "actions": {
+          "discover": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "protocolVersion": "2026-07-28"
+            },
+            "error": null
+          },
+          "tools": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "tools": [
+                "query_verified_pricing_and_inventory",
+                "search_grounded_medical_sop"
+              ],
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "templates": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 5,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "resources": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 0,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "pricingResource": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "contents_count": 1,
+              "branch_id": "BRANCH_DEMO_01",
+              "version_hash": "132cdd977318777c",
+              "scaling_price": 198,
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "prompts": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "count": 1,
+              "names": [
+                "clinic_patient_triage"
+              ],
+              "ttlMs": 0,
+              "cacheScope": "private"
+            },
+            "error": null
+          },
+          "prompt": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "messages_count": 1,
+              "roles": [
+                "user"
+              ],
+              "text_len": 86
+            },
+            "error": null
+          },
+          "price": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "status": "success",
+              "item_count": 1,
+              "unit_price": 198
+            },
+            "error": null
+          },
+          "search": {
+            "ok": true,
+            "client_parse_failed": false,
+            "detail": {
+              "status": "success",
+              "engine": "rust",
+              "has_proc_root_canal": true,
+              "items_count": 5,
+              "traceable_all": true,
+              "first_chunk_id": "2903a49c-5943-4e57-8b5e-0533c2c70acf"
+            },
+            "error": null
+          }
+        }
+      }
+    },
+    "total_passed": 18,
+    "total_actions": 18
+  },
+  "server_audit_traces": [
+    {
+      "transport": "mcp_stdio",
+      "mcp_method": "tools/call",
+      "tool_name": "search_grounded_medical_sop",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 421
+    },
+    {
+      "transport": "mcp_stdio",
+      "mcp_method": "tools/call",
+      "tool_name": "query_verified_pricing_and_inventory",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 134
+    },
+    {
+      "transport": "mcp_stdio",
+      "mcp_method": "prompts/get",
+      "tool_name": "prompt:clinic_patient_triage",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 67
+    },
+    {
+      "transport": "mcp_stdio",
+      "mcp_method": "resources/read",
+      "tool_name": "resource:pricing_active",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 6759
+    },
+    {
+      "transport": "mcp_http",
+      "mcp_method": "tools/call",
+      "tool_name": "search_grounded_medical_sop",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 477
+    },
+    {
+      "transport": "mcp_http",
+      "mcp_method": "tools/call",
+      "tool_name": "query_verified_pricing_and_inventory",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 137
+    },
+    {
+      "transport": "mcp_http",
+      "mcp_method": "prompts/get",
+      "tool_name": "prompt:clinic_patient_triage",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 62
+    },
+    {
+      "transport": "mcp_http",
+      "mcp_method": "resources/read",
+      "tool_name": "resource:pricing_active",
+      "version_source": "request",
+      "validation_outcome": "accepted",
+      "native_engine": "rust_core",
+      "native_duration_us": 120
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+﻿{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": {
+    "executable": "D:\\PersonalProject\\数据中台\\.venv\\Scripts\\python.exe",
+    "version": "3.11.9",
+    "packages": {
+      "fastapi": "0.168.3",
+      "uvicorn": "0.58.0",
+      "psycopg": "3.3.10",
+      "redis": "8.2.1",
+      "pydantic": "2.14.4",
+      "pydantic-settings": "2.16.4",
+      "httpx": "0.29.0",
+      "cryptography": "50.0.2",
+      "PyYAML": "6.0.5",
+      "numpy": "2.4.6",
+      "pillow": "13.0.0",
+      "alibabacloud-dysmsapi20170525": "5.1.0",
+      "pgvector": "0.5.1",
+      "PyJWT": "2.15.1",
+      "pydicom": "3.0.2",
+      "anyio": "4.16.0",
+      "pytest": "9.2.0",
+      "ruff": "0.17.8",
+      "dental-core-py": "0.2.0"
+    }
+  },
+  "toolchains": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "node": "v20.19.0",
+    "npm": "10.8.2",
+    "docker": "Docker version 29.5.3, build d1c06ef"
+  },
+  "native_core": {
+    "installed": true,
+    "file": "D:\\PersonalProject\\数据中台\\.venv\\Lib\\site-packages\\dental_core\\__init__.py",
+    "manifest": {
+      "engine": "rust_core",
+      "version": "0.2.0",
+      "assertion_schema_version": 1,
+      "snapshot_version": 1,
+      "total_terms": 361,
+      "rules": 26,
+      "systems": [
+        "ALLERGEN_RISK",
+        "CLINICAL_SIGN",
+        "DENTAL_PROC",
+        "FDI",
+        "ICD-10",
+        "TOOTH_SURFACE"
+      ]
+    },
+    "engine_methods": [
+      "check_contraindications",
+      "desensitize_text",
+      "engine_manifest",
+      "extract_fdi_codes",
+      "extract_mentioned_prices",
+      "format_for_audience",
+      "hot_reload_dictionaries",
+      "is_valid_fdi",
+      "judge_bitemporal_conflict",
+      "local_description_for_site",
+      "lookup_terms",
+      "named_drug_mentions",
+      "normalize_fdi_token",
+      "parse_clinical_text",
+      "rank_system",
+      "reconcile_dental_twin",
+      "redact_memory_for_role",
+      "rrf_fuse",
+      "sanitize_json_str",
+      "verify_prices_and_citations"
+    ]
+  },
+  "rules_digest": {
+    "fdi_tooth_codes.json": "f94a7e7418949b5c",
+    "tooth_surfaces_and_signs.json": "cb523b128243b67f",
+    "clinical_contraindications.json": "933dd4ccb1c97081",
+    "combined": "b57d4fff675efcf2"
+  },
+  "lock_digests": {
+    "uv.lock": "0724a13cce6f2d0a",
+    "clinic_backend/uv.lock": "9840af17f718d8e2",
+    "deploy/constraints.hub.txt": "dd52fc1575aea0e8",
+    "deploy/constraints.clinic-bff.txt": "523dd272c9a441a7",
+    "native/dental_core/Cargo.lock": "abeecc4ae6573461",
+    "frontend/package-lock.json": "be42daf49d788eca",
+    "clinic_frontend/package-lock.json": "e6a1d125afba0dbd"
+  },
+  "frontends": {
+    "frontend": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "tailwindcss": "4.3.5",
+      "vite": "8.4.5",
+      "typescript": "7.1.2",
+      "three": "0.188.0",
+      "@types/three": "0.187.0",
+      "@types/react": "19.3.4",
+      "lucide-react": "1.94.0",
+      "recharts": "3.11.3",
+      "vitest": "4.1.12",
+      "@playwright/test": "1.66.1",
+      "@axe-core/playwright": "4.13.0"
+    },
+    "clinic_frontend": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "tailwindcss": "4.3.5",
+      "vite": "8.4.5",
+      "typescript": "7.1.2",
+      "three": "0.188.0",
+      "@types/three": "0.187.0",
+      "@types/react": "19.3.4",
+      "lucide-react": "1.94.0",
+      "recharts": null,
+      "vitest": "4.1.12",
+      "@playwright/test": "1.66.1",
+      "@axe-core/playwright": "4.13.0"
+    }
+  }
+}

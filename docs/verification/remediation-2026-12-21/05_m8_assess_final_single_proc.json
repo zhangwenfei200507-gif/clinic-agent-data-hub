@@ -1,0 +1,131 @@
+{
+  "schema_valid": true,
+  "schema_errors": [],
+  "budget_ms": 10.0,
+  "zero_errors_passed": true,
+  "equivalence_passed": true,
+  "budget_passed": false,
+  "overall_passed": false,
+  "tiers": {
+    "1": {
+      "valid": true,
+      "rounds_count": 5,
+      "orders_observed": [
+        "http_first",
+        "inproc_first"
+      ],
+      "raw_inprocess_p95_ms": [
+        8.369,
+        8.308,
+        8.359,
+        8.545,
+        8.295
+      ],
+      "raw_mcp_http_p95_ms": [
+        11.848,
+        11.812,
+        11.699,
+        11.956,
+        11.802
+      ],
+      "raw_extra_p95_ms": [
+        3.479,
+        3.504,
+        3.34,
+        3.411,
+        3.507
+      ],
+      "median_extra_p95_ms": 3.479,
+      "max_extra_p95_ms": 3.507,
+      "min_extra_p95_ms": 3.34,
+      "spread_ms": 0.167,
+      "stdev_ms": 0.072,
+      "inprocess_errors": 0,
+      "http_errors": 0,
+      "zero_errors_passed": true,
+      "equivalence_passed": true,
+      "budget_passed": true,
+      "verdict": "达标"
+    },
+    "8": {
+      "valid": true,
+      "rounds_count": 5,
+      "orders_observed": [
+        "http_first",
+        "inproc_first"
+      ],
+      "raw_inprocess_p95_ms": [
+        14.283,
+        13.57,
+        11.922,
+        12.486,
+        14.267
+      ],
+      "raw_mcp_http_p95_ms": [
+        29.361,
+        24.082,
+        24.732,
+        25.72,
+        25.035
+      ],
+      "raw_extra_p95_ms": [
+        15.078,
+        10.512,
+        12.81,
+        13.234,
+        10.768
+      ],
+      "median_extra_p95_ms": 12.81,
+      "max_extra_p95_ms": 15.078,
+      "min_extra_p95_ms": 10.512,
+      "spread_ms": 4.566,
+      "stdev_ms": 1.886,
+      "inprocess_errors": 0,
+      "http_errors": 0,
+      "zero_errors_passed": true,
+      "equivalence_passed": true,
+      "budget_passed": false,
+      "verdict": "超标"
+    },
+    "32": {
+      "valid": true,
+      "rounds_count": 5,
+      "orders_observed": [
+        "http_first",
+        "inproc_first"
+      ],
+      "raw_inprocess_p95_ms": [
+        61.572,
+        51.758,
+        54.845,
+        52.207,
+        51.967
+      ],
+      "raw_mcp_http_p95_ms": [
+        106.897,
+        118.861,
+        94.014,
+        105.565,
+        101.22
+      ],
+      "raw_extra_p95_ms": [
+        45.325,
+        67.103,
+        39.169,
+        53.358,
+        49.253
+      ],
+      "median_extra_p95_ms": 49.253,
+      "max_extra_p95_ms": 67.103,
+      "min_extra_p95_ms": 39.169,
+      "spread_ms": 27.934,
+      "stdev_ms": 10.488,
+      "inprocess_errors": 0,
+      "http_errors": 0,
+      "zero_errors_passed": true,
+      "equivalence_passed": true,
+      "budget_passed": false,
+      "verdict": "超标"
+    }
+  }
+}

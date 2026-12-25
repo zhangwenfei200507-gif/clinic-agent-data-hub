@@ -1,0 +1,218 @@
+name: dental-clinic
+x-hub: &hub
+  APP_ENV: production
+  DEFAULT_TENANT_ID: ${TENANT_ID:?需配置机构}
+  DEFAULT_BRANCH_ID: ${BRANCH_ID:?需配置门店}
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: dental_clinic
+  POSTGRES_APP_USER: agent_app_role
+  POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?需配置强密钥}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?需配置强密钥}
+  GATEWAY_AUTH_REQUIRED: "true"
+  STAFF_MFA_ENFORCED: "false"
+  STAFF_DEMO_PASSWORD_LOGIN: "false"
+  STAFF_DEMO_DOCTOR_PASSWORD_LOGIN: "false"
+  STAFF_DEMO_IMAGING_PASSWORD_LOGIN: "false"
+  STAFF_PUBLIC_ORIGIN: https://${HUB_DOMAIN}${EDGE_URL_PORT:-}
+  ENFORCE_HTTPS: "true"
+  STAFF_COOKIE_SECURE: "true"
+  STAFF_SEED_DEFAULT_ACCOUNTS: "false"
+  IS_SYNTHETIC_MODE: "false"
+  DENTAL_TERM_ENGINE: "rust"
+  INCREMENTAL_SCHEDULER_ENABLED: "false"
+  PUBLIC_MCP_BASE_URL: https://${HUB_DOMAIN}${EDGE_URL_PORT:-}/api/mcp
+  CLEANER_LLM_ENABLED: ${CLEANER_LLM_ENABLED:-false}
+  CLEANER_LLM_BASE_URL: ${CLEANER_LLM_BASE_URL:-}
+  CLEANER_LLM_API_KEY: ${CLEANER_LLM_API_KEY:-}
+  CLEANER_FAST_MODEL: ${CLEANER_FAST_MODEL:-gpt-4.1-mini}
+  CLEANER_JUDGE_MODEL: ${CLEANER_JUDGE_MODEL:-gpt-4.1}
+  EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+  EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+  EMBEDDING_API_MODEL: ${EMBEDDING_API_MODEL:-text-embedding-3-small}
+  EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+  DIAGNOSTICS_ENABLED: "false"
+  DIAGNOSTICS_ALLOW_SCENARIO_MUTATIONS: "false"
+  STAFF_OIDC_ENABLED: "false"
+  GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:?需配置强密钥}
+  LOCAL_VAULT_SALT: ${LOCAL_VAULT_SALT:?需配置强密钥}
+  LOCAL_VAULT_AES_KEY: ${LOCAL_VAULT_AES_KEY:?需配置独立密钥}
+  STAFF_MFA_ENCRYPTION_KEY: ${STAFF_MFA_ENCRYPTION_KEY:-}
+  LOCAL_VAULT_DB_PATH: /app/volumes/vault/local_vault.db
+  HIS_SCHEDULE_DB_PATH: /his/schedule.db
+  CLINIC_PILOT_MAX_FRESH_MINUTES: ${CLINIC_PILOT_MAX_FRESH_MINUTES:-120}
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg19@sha256:89879f41d564f67b0c1462a491d16fcbc6de39ac10db17e7a4bba2138a5e0ba5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dental_clinic
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERPASSWORD:?需配置强密钥}
+    volumes: [pg19data:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, dental_clinic]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?需配置强密钥}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    volumes: [redis8data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+  init:
+    image: dental-clinic-hub:local
+    build: {context: .., dockerfile: deploy/Dockerfile.hub}
+    user: "0:0"
+    command: [python, deploy/bootstrap_gateway.py]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      <<: *hub
+      POSTGRES_SUPERPASSWORD: ${POSTGRES_SUPERPASSWORD}
+      CLINIC_DB_PASSWORD: ${CLINIC_DB_PASSWORD:?需配置强密钥}
+    volumes: [vault:/app/volumes/vault, credential:/credential, private:/private, trust:/trust]
+  dental-hub:
+    image: dental-clinic-hub:local
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment: &hub-runtime
+      <<: *hub
+      SIM_LLM_API_KEY: ${SIM_LLM_API_KEY:-}
+      SIM_LLM_BASE_URL: ${SIM_LLM_BASE_URL:-https://api.openai.com/v1}
+      SIM_FRONT_DESK_MODEL: ${SIM_FRONT_DESK_MODEL:-gpt-4.1-mini}
+      SIM_DOCTOR_MODEL: ${SIM_DOCTOR_MODEL:-gpt-4.1}
+    volumes: [vault:/app/volumes/vault, objects:/app/volumes/object_store, private:/private:ro, trust:/trust:ro, "${HIS_SOURCE_DIR:-./his}:/his:ro"]
+    healthcheck:
+      test: [CMD, python, -c, "import ssl,urllib.request;urllib.request.urlopen('https://localhost:8090/health',context=ssl.create_default_context(cafile='/trust/hub.pem'),timeout=4)"]
+      interval: 8s
+      timeout: 6s
+      retries: 16
+  clinic-feedback-worker:
+    image: dental-clinic-hub:local
+    command: [python, -m, dental_hub.pipelines.clinic_feedback_worker]
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment: *hub-runtime
+    volumes: [vault:/app/volumes/vault]
+  dental-scheduler:
+    image: dental-clinic-hub:local
+    command: [python, -m, dental_hub.pipelines.incremental_scheduler, --daemon]
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment: *hub-runtime
+    volumes: [vault:/app/volumes/vault, objects:/app/volumes/object_store]
+  clinic-bff:
+    image: dental-clinic-bff:local
+    build: {context: .., dockerfile: deploy/Dockerfile.clinic-bff}
+    restart: unless-stopped
+    depends_on:
+      dental-hub: {condition: service_healthy}
+    environment:
+      APP_ENV: production
+      CLINIC_NAME: ${CLINIC_NAME:-口腔诊所}
+      CLINIC_TENANT_ID: ${TENANT_ID}
+      CLINIC_BRANCH_ID: ${BRANCH_ID}
+      CLINIC_ORIGIN: https://${CLINIC_DOMAIN}${EDGE_URL_PORT:-}
+      CLINIC_DB_DSN: postgresql://clinic_bff_login:${CLINIC_DB_PASSWORD}@postgres:5432/dental_clinic
+      CLINIC_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CLINIC_HUB_URL: https://dental-hub:8090
+      CLINIC_HUB_KEY_FILE: /credential/hub-key
+      CLINIC_HUB_CA_FILE: /trust/hub.pem
+      CLINIC_PHONE_SECRET: ${CLINIC_PHONE_SECRET:?需配置强密钥}
+      CLINIC_PILOT_HIS_DB_PATH: ${CLINIC_PILOT_HIS_DB_PATH:-}
+      CLINIC_PILOT_MAX_FRESH_MINUTES: ${CLINIC_PILOT_MAX_FRESH_MINUTES:-120}
+      CLINIC_COOKIE_SECURE: "true"
+      ENFORCE_HTTPS: "true"
+      CLINIC_TRUST_PROXY_HEADERS: "true"
+      CLINIC_TRUSTED_PROXY_IPS: "127.0.0.1,::1,${CLINIC_EDGE_PROXY_IP:-172.29.249.2}"
+      CLINIC_PATIENT_DEMO_LOGIN: "false"
+      CLINIC_SMS_TEST_MODE: "false"
+      CLINIC_SMS_PROVIDER: ${CLINIC_SMS_PROVIDER:-}
+      CLINIC_SMS_SIGN: ${CLINIC_SMS_SIGN:-}
+      CLINIC_SMS_TEMPLATE: ${CLINIC_SMS_TEMPLATE:-}
+      CLINIC_SMS_ACCESS_KEY: ${CLINIC_SMS_ACCESS_KEY:-}
+      CLINIC_SMS_SECRET: ${CLINIC_SMS_SECRET:-}
+      CLINIC_WECHAT_ENABLED: ${CLINIC_WECHAT_ENABLED:-false}
+      CLINIC_ALIPAY_ENABLED: ${CLINIC_ALIPAY_ENABLED:-false}
+      CLINIC_OIDC_ISSUER: ${CLINIC_OIDC_ISSUER:-}
+      CLINIC_OIDC_PUBLIC_KEY: ${CLINIC_OIDC_PUBLIC_KEY:-}
+      CLINIC_WECHAT_CLIENT_ID: ${CLINIC_WECHAT_CLIENT_ID:-}
+      CLINIC_WECHAT_CLIENT_SECRET: ${CLINIC_WECHAT_CLIENT_SECRET:-}
+      CLINIC_ALIPAY_CLIENT_ID: ${CLINIC_ALIPAY_CLIENT_ID:-}
+      CLINIC_ALIPAY_CLIENT_SECRET: ${CLINIC_ALIPAY_CLIENT_SECRET:-}
+    volumes: [trust:/trust:ro, credential:/credential:ro, "${HIS_SOURCE_DIR:-./his}:/his:ro"]
+    networks:
+      default: {}
+      clinic-edge:
+        aliases: [clinic-bff-edge]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request;urllib.request.urlopen(urllib.request.Request('http://localhost:8091/api/clinic/health',headers={'X-Forwarded-Proto':'https'}),timeout=5)"]
+      interval: 8s
+      timeout: 7s
+      retries: 16
+  hub-web:
+    image: dental-clinic-hub-web:local
+    build: {context: .., dockerfile: deploy/Dockerfile.web, args: {WEB_PROJECT: frontend}}
+    restart: unless-stopped
+    healthcheck: &webcheck
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/]
+      interval: 8s
+      timeout: 3s
+      retries: 15
+  clinic-web:
+    image: dental-clinic-web:local
+    build: {context: .., dockerfile: deploy/Dockerfile.web, args: {WEB_PROJECT: clinic_frontend}}
+    restart: unless-stopped
+    healthcheck: *webcheck
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN:?需配置中台域名}
+      CLINIC_DOMAIN: ${CLINIC_DOMAIN:?需配置诊所域名}
+      EDGE_TLS: ${EDGE_TLS:-}
+      EDGE_URL_PORT: ${EDGE_URL_PORT:-}
+    ports: ["${EDGE_BIND:-127.0.0.1}:${EDGE_HTTP_PORT:-80}:80","${EDGE_BIND:-127.0.0.1}:${EDGE_HTTPS_PORT:-443}:443"]
+    depends_on:
+      clinic-bff: {condition: service_healthy}
+      hub-web: {condition: service_healthy}
+      clinic-web: {condition: service_healthy}
+    networks:
+      default: {}
+      clinic-edge:
+        ipv4_address: ${CLINIC_EDGE_PROXY_IP:-172.29.249.2}
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data, caddyconfig:/config, trust:/trust:ro]
+  casdoor:
+    profiles: [identity]
+    image: casbin/casdoor@sha256:7c7113de5b67a69cdb3cd2986219eb7fa603678ef52d0dc85818759395cf3720
+    restart: unless-stopped
+    volumes: ["${CASDOOR_CONFIG_FILE:-./casdoor/app.conf}:/conf/app.conf:ro"]
+networks:
+  clinic-edge:
+    internal: true
+    ipam:
+      config: [{subnet: "${CLINIC_EDGE_SUBNET:-172.29.249.0/28}"}]
+volumes:
+  pg19data: {}
+  redis8data: {}
+  vault: {}
+  objects: {}
+  credential: {}
+  private: {}
+  trust: {}
+  caddydata: {}
+  caddyconfig: {}

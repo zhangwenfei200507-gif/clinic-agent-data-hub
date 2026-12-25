@@ -1,0 +1,61 @@
+import { useState, type ReactNode } from 'react'
+import { LogOut } from 'lucide-react'
+import { api } from '../lib/api'
+
+export function StaffHeader({ name, title, links = [] }: { name: string; title: string; links?: { href: string; title: string }[] }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function logout() {
+    setError('')
+    setBusy(true)
+    try {
+      await api('doctor/auth/logout', 'POST')
+      location.replace('/staff/login')
+    } catch (reason) {
+      setError((reason as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return <header className="staff-masthead">
+    <div className="staff-brand">
+      <span className="staff-brand-mark"><ToothMark size={28}/></span>
+      <div><span>诊所服务平台</span><h1>{title}</h1></div>
+    </div>
+    {name && <div className="staff-account">
+      {links.map(link => <a key={link.href} className="button staff-logout" href={link.href}>{link.title}</a>)}
+      <span className="staff-avatar" aria-hidden="true">{Array.from(name)[0]}</span>
+      <span className="staff-name" title={name}>{name}</span>
+      <button className="staff-logout" disabled={busy} onClick={() => void logout()}>
+        <LogOut size={16} aria-hidden="true"/>{busy ? '正在退出' : '退出'}
+      </button>
+    </div>}
+    {error && <p className="staff-header-error" role="alert">{error}</p>}
+  </header>
+}
+
+export function WorkEmpty({ icon, title, children }: {
+  icon: ReactNode; title: string; children?: ReactNode
+}) {
+  return <div className="work-empty">
+    <span className="work-empty-icon" aria-hidden="true">{icon}</span>
+    <strong>{title}</strong>
+    {children && <p>{children}</p>}
+  </div>
+}
+
+const workClock = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+})
+
+export function WorkTime({ value }: { value: string }) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return <time dateTime={date.toISOString()}>{workClock.format(date)}</time>
+}
+
+
+export function ToothMark({size=34}:{size?:number}){
+ return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 9C17 7 14 3 8 7C2 12 6 24 9 32C12 43 15 46 18 37C22 25 26 25 30 37C33 46 36 42 39 31C42 21 46 10 39 6C32 2 29 9 24 9Z" stroke="currentColor" strokeWidth="3.6" strokeLinejoin="round"/><path d="M17 40C20 27 28 24 41 22" stroke="#30bbac" strokeWidth="3.4" strokeLinecap="round"/></svg>
+}

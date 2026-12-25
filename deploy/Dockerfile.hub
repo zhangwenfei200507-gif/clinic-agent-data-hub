@@ -1,0 +1,49 @@
+# Stage 1：Rust 确定性临床内核（native/dental_core 五 Crate Workspace，带第三方依赖分层缓存）
+FROM rust:1.100.1-slim-bookworm@sha256:47145dcd375f5f2a29b245a79009b5a341c6001cf42e9bff5f5e5ab9f4abf16a AS rust-core
+WORKDIR /dental_core
+
+# 1a. 先仅复制根清单、唯一锁文件与各 Crate Cargo.toml + 占位空 lib.rs 预编译第三方依赖层
+COPY native/dental_core/Cargo.toml native/dental_core/Cargo.lock ./
+COPY native/dental_core/crates/dental-fdi/Cargo.toml crates/dental-fdi/Cargo.toml
+COPY native/dental_core/crates/dental-privacy/Cargo.toml crates/dental-privacy/Cargo.toml
+COPY native/dental_core/crates/dental-terms/Cargo.toml crates/dental-terms/Cargo.toml
+COPY native/dental_core/crates/dental-guard/Cargo.toml crates/dental-guard/Cargo.toml
+COPY native/dental_core/crates/dental-core-py/Cargo.toml crates/dental-core-py/Cargo.toml
+RUN mkdir -p crates/dental-fdi/src crates/dental-privacy/src crates/dental-terms/src crates/dental-guard/src crates/dental-core-py/src \
+    && printf '' > crates/dental-fdi/src/lib.rs \
+    && printf '' > crates/dental-privacy/src/lib.rs \
+    && printf '' > crates/dental-terms/src/lib.rs \
+    && printf '' > crates/dental-guard/src/lib.rs \
+    && printf '' > crates/dental-core-py/src/lib.rs \
+    && PYO3_NO_PYTHON=1 PYO3_BUILD_EXTENSION_MODULE=1 cargo build --locked --release -p dental-core-py
+
+# 1b. 再复制真实 Rust 业务源码增量编译（改业务代码重编仅 ~20s）
+COPY native/dental_core/crates ./crates
+RUN touch crates/dental-fdi/src/lib.rs crates/dental-privacy/src/lib.rs crates/dental-terms/src/lib.rs crates/dental-guard/src/lib.rs crates/dental-core-py/src/lib.rs \
+    && PYO3_NO_PYTHON=1 PYO3_BUILD_EXTENSION_MODULE=1 cargo build --locked --release -p dental-core-py
+
+# Stage 2：Python 3.11 生产运行镜像（动态定位 platlib + 构建期 fail-fast 冒烟校验）
+FROM python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app/src DENTAL_TERM_ENGINE=rust
+WORKDIR /app
+
+COPY pyproject.toml ./
+COPY deploy/constraints.hub.txt ./deploy/constraints.hub.txt
+COPY src ./src
+RUN pip install --no-cache-dir -c deploy/constraints.hub.txt . && useradd --uid 10001 --create-home service
+
+# 动态定位当前 Python platlib 目录，不再硬编码 site-packages 路径
+COPY --from=rust-core /dental_core/target/release/libdental_core.so /tmp/libdental_core.so
+RUN python -c "import pathlib, shutil, sysconfig; dst = pathlib.Path(sysconfig.get_paths()['platlib']) / 'dental_core.abi3.so'; shutil.move('/tmp/libdental_core.so', dst); print('Installed:', dst)"
+
+COPY trusted_sources ./trusted_sources
+COPY sql ./sql
+COPY scripts/bootstrap_clinic_hub_app.py scripts/apply_schema_migrations.py ./scripts/
+COPY deploy/bootstrap_gateway.py ./deploy/
+
+# 构建期强制 fail-fast 冒烟：验证 dental_core 原生扩展、噪声防误标、否定、计划与隐私脱敏样本
+RUN DENTAL_TERM_ENGINE=rust python -c "import dental_core; eng = dental_core.DentalCoreEngine('trusted_sources/dicts', 'trusted_sources/rules/clinical_contraindications.json'); print(eng.engine_manifest()); assert eng.parse_clinical_text('报价38元要补牙', False)['fdi_codes'] == []; assert eng.parse_clinical_text('12月18日补牙', False)['fdi_codes'] == []; assert eng.parse_clinical_text('36号牙缺牙', False)['fdi_codes'] == ['36']; neg = eng.parse_clinical_text('47未见龋坏', False)['findings']; assert neg and neg[0]['is_negated']; pln = eng.parse_clinical_text('计划48拔除', False)['findings']; assert pln and pln[0]['is_plan_only']; assert '13800138000' not in eng.desensitize_text('电话13800138000')['cleaned_text']"
+
+RUN mkdir -p /app/volumes/vault /app/volumes/object_store && chown -R 10001:10001 /app/volumes
+USER 10001
+CMD ["uvicorn","dental_hub.mcp_server.app:app","--host","0.0.0.0","--port","8090","--workers","2","--no-access-log","--ssl-certfile","/trust/hub.pem","--ssl-keyfile","/private/hub.key"]

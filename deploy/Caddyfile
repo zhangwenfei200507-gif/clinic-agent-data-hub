@@ -1,0 +1,39 @@
+{
+    auto_https disable_redirects
+}
+http://{$CLINIC_DOMAIN}, http://{$HUB_DOMAIN} {
+    redir https://{host}{$EDGE_URL_PORT}{uri} 308
+}
+{$CLINIC_DOMAIN} {
+    {$EDGE_TLS}
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    header X-Content-Type-Options nosniff
+    @api path /api/clinic/* /api/doctor/* /api/staff/* /api/desk/* /api/pilot/* /api/imaging/*
+    handle @api {
+        reverse_proxy clinic-bff-edge:8091 {
+            header_up X-Forwarded-Proto https
+            flush_interval -1
+        }
+    }
+    handle /api/* {
+        respond "接口不存在" 404
+    }
+    handle {
+        reverse_proxy clinic-web:80
+    }
+}
+{$HUB_DOMAIN} {
+    {$EDGE_TLS}
+    header Strict-Transport-Security "max-age=31536000"
+    handle_path /api/* {
+        reverse_proxy https://dental-hub:8090 {
+            transport http {
+                tls_trust_pool file /trust/hub.pem
+            }
+            flush_interval -1
+        }
+    }
+    handle {
+        reverse_proxy hub-web:80
+    }
+}
