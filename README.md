@@ -1,4 +1,4 @@
-# 口腔医疗 Agent 数据中台 & 智慧诊所双端平台
+# Clinic Agent Data Hub — 口腔医疗 Agent 数据中台 & 智慧诊所双端平台
 
 > 基于 **Rust 确定性临床内核（`dental_core`）**、**严格单一协议 MCP `2026-07-28` 控制面** 与 **交互式 3D 32 颗口腔牙位数字孪生** 的本地可信口腔医疗数据中台与诊所一体化开源参考工程。
 
@@ -66,25 +66,31 @@ flowchart TB
 
 ## 双端界面预览
 
+> 完整 15 张全链路高清截图（含暗夜/亮白双主题、3D 32 颗牙位数字孪生、AI 客服首页、黄金词典与 390px 移动端适配）请查看 **[`ui/` UI 界面截图集](ui/README.md)**。
+
 ### 数据中台控制台（`http://127.0.0.1:5173`）
 
 | 主控工作台与多智能体拓扑（暗夜中控模式） | 全自动清洗三栏解剖台（Rust 内核 + 原文锚点） |
 | :---: | :---: |
-| ![数据中台主控工作台](docs/assets/hub-workbench.png) | ![自动清洗记录解剖台](docs/assets/hub-cleaning-review.png) |
+| ![数据中台主控工作台](ui/01_hub_workbench_dark.png) | ![自动清洗记录解剖台](ui/04_hub_cleaning_workbench_dark.png) |
 
-| 权威中文医学知识库、拒答护栏与黄金词典 | MCP 链路透视与双层 JSON-RPC 审计抽屉 |
+| 暗夜全息 3D 32 颗 FDI 牙位数字孪生（真实缺牙空槽） | MCP 链路透视与双层 JSON-RPC 审计抽屉 |
 | :---: | :---: |
-| ![权威医学知识库与检索](docs/assets/hub-knowledge-search.png) | ![MCP 链路透视抽屉](docs/verification/2026-12-23-rust-mcp/real-1440.png) |
+| ![3D 32 颗牙位数字孪生](ui/06_hub_3d_dental_twin_dark.png) | ![MCP 链路透视抽屉](ui/02_hub_mcp_trace_drawer_1440.png) |
+
+| 权威中文医学知识库、拒答护栏与黄金词典 | 清洗逐项预演与诊断测试沙箱 |
+| :---: | :---: |
+| ![权威医学知识库与检索](ui/08_hub_knowledge_search_dark.png) | ![中台清洗逐项预演](ui/05_hub_cleaning_preview_sandbox.png) |
 
 ### 智慧口腔诊所平台（`http://127.0.0.1:5174`）
 
-| 患者与员工统一入口（免复杂验证码沙箱体验） | 患者口腔健康档案与 3D 32 颗牙位视图 |
+| 患者与员工统一入口（免复杂验证码沙箱体验） | 患者端首页与 AI 口腔客服主视觉 |
 | :---: | :---: |
-| ![诊所患者与员工统一入口](docs/assets/clinic-patient-login.png) | ![患者口腔健康档案](docs/assets/clinic-patient-records.png) |
+| ![诊所患者与员工统一入口](ui/11_clinic_patient_login.png) | ![患者端首页 AI 口腔客服](ui/12_clinic_patient_home_ai_hero.png) |
 
-| 主治医师接诊工作台（病历 · AI 影像 · 3D 牙位 · 收费） | 清洗逐项预演与诊断校验 |
+| 患者口腔健康档案与已核验就诊时间轴 | 诊所端医生签发 3D 32 颗全口牙位图 |
 | :---: | :---: |
-| ![主治医师工作台](docs/assets/clinic-doctor-workspace.png) | ![中台清洗逐项预演](docs/verification/2026-12-23-rust-mcp/preview-ui.png) |
+| ![患者口腔健康档案](ui/13_clinic_patient_records.png) | ![诊所端 3D 牙位图](ui/15_clinic_doctor_3d_twin_light.png) |
 
 ---
 
@@ -129,7 +135,8 @@ flowchart TB
 ├── scripts/                   # 迁移、规则门禁、隔离测试 runner、成本评估与本地启动脚本
 ├── tools/                     # 原版 MCP SDK 互通校验 (mcp-interop) 与权威数据源采集工具
 ├── tests/                     # 后端离线/集成/破坏性/在线评测套件及黄金标注数据集
-└── docs/                      # 架构说明、界面预览图与独立复验报告归档
+├── docs/                      # 架构说明、辅助静态图与独立复验报告归档
+└── ui/                        # 双端全链路 UI 界面高清截图集（15 张，附导览 README）
 ```
 
 ---
@@ -247,6 +254,7 @@ npm --prefix clinic_frontend run build; npm --prefix clinic_frontend test
 
 ## 文档导航
 
+- [全链路双端 UI 界面截图集（ui/README.md）](ui/README.md)
 - [系统架构与核心引擎说明（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
 - [业务术语表（GLOSSARY.md）](GLOSSARY.md)
 - [容器化与生产部署手册（deploy/README.md）](deploy/README.md)
