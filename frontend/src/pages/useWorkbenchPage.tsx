@@ -1,12 +1,19 @@
-import { ArrowRight,Bot,MessageSquareText } from 'lucide-react'
-import { useEffect,useMemo,useRef,useState } from 'react'
+import { ArrowRight, Bot, MessageSquareText } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ROLE_LABELS } from '../../../shared/clinicalDict'
-import { StatusBadge,getVerificationBadgeProps } from '../components/StatusBadge'
-import { ApiError,api,classifyApiError,isAbortError,type RequestErrorInfo } from '../lib/api'
-import { cn,formatShortId,formatTimeAgo } from '../lib/utils'
-import type { AgentCallsResponse,AgentInteractionItem,CleaningFeedItem,OperatorRole } from '../types/api'
-import { PREVIEW_AGENT_LIMIT,PREVIEW_FEED_LIMIT,formatClinicalCodeLabel,type WorkbenchPageProps } from './WorkbenchFormat'
+import { useI18n } from '../../../shared/i18n'
+import {
+  localizeAgentName,
+  localizeAgentRole,
+  localizeClinicalText,
+  localizeOutcomeLabel,
+  localizeToolLabel,
+} from '../../../shared/i18nData'
+import { StatusBadge, getVerificationBadgeProps } from '../components/StatusBadge'
+import { ApiError, api, classifyApiError, isAbortError, type RequestErrorInfo } from '../lib/api'
+import { cn, formatShortId, formatTimeAgo } from '../lib/utils'
+import type { AgentCallsResponse, AgentInteractionItem, CleaningFeedItem, OperatorRole } from '../types/api'
+import { PREVIEW_AGENT_LIMIT, PREVIEW_FEED_LIMIT, formatClinicalCodeLabel, type WorkbenchPageProps } from './WorkbenchFormat'
 
 export function useWorkbenchPage({
   session,
@@ -29,15 +36,23 @@ export function useWorkbenchPage({
   onNavigate,
   onRefreshAll,
 }: WorkbenchPageProps) {
+  const { locale, isEn, bi } = useI18n()
   const [outpatient, setOutpatient] = useState<Record<string, number | null | string> | null>(null)
   useEffect(() => {
     if (session.operatorRole !== 'ADMIN' && session.operatorRole !== 'DOCTOR') return
     const controller = new AbortController()
-    api.getOutpatientMetrics(session, controller.signal).then(result => setOutpatient(result.metrics)).catch(() => {
-      if (!controller.signal.aborted) setOutpatient(null)
-    })
-    return () => { controller.abort(); setOutpatient(null) }
-  }, [session,overviewUpdatedAt])
+    api
+      .getOutpatientMetrics(session, controller.signal)
+      .then((result) => setOutpatient(result.metrics))
+      .catch(() => {
+        if (!controller.signal.aborted) setOutpatient(null)
+      })
+    return () => {
+      controller.abort()
+      setOutpatient(null)
+    }
+  }, [session, overviewUpdatedAt])
+
   // === 1. 全量 Agent 调用画像浮动窗口 ===
   const [agentsModalOpen, setAgentsModalOpen] = useState(false)
   const [agentSearch, setAgentSearch] = useState('')
@@ -128,7 +143,7 @@ export function useWorkbenchPage({
         }
       } catch (err) {
         if (!isAbortError(err) && seq === traceSeqRef.current) {
-          setTraceError(classifyApiError(err, '加载 Agent 对话与链路记录失败'))
+          setTraceError(classifyApiError(err, bi('加载 Agent 对话与链路记录失败', 'Failed to load Agent interaction traces')))
         }
       } finally {
         if (seq === traceSeqRef.current) setLoadingTraces(false)
@@ -138,6 +153,7 @@ export function useWorkbenchPage({
       controller.abort()
       window.clearTimeout(timer)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traceDrawerOpen, selectedAgentKey, guardrailOnly, interactionKeyword, interactionPage, interactionPageSize, traceReloadKey, session])
 
   // 加载全量清洗流浮动窗口
@@ -166,7 +182,7 @@ export function useWorkbenchPage({
         }
       } catch (err) {
         if (!isAbortError(err) && seq === feedSeqRef.current) {
-          setFeedModalError(classifyApiError(err, '加载清洗变更流失败'))
+          setFeedModalError(classifyApiError(err, bi('加载清洗变更流失败', 'Failed to load cleaning event feed')))
         }
       } finally {
         if (seq === feedSeqRef.current) setLoadingFeedModal(false)
@@ -176,6 +192,7 @@ export function useWorkbenchPage({
       controller.abort()
       window.clearTimeout(timer)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedModalOpen, feedStatusFilter, feedKeyword, feedPage, feedPageSize, feedModalReloadKey, session])
 
   const allAgents = agentCalls?.agents || []
@@ -214,16 +231,16 @@ export function useWorkbenchPage({
   const handleCopy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast.success(`已复制${label}`)
+      toast.success(bi(`已复制${label}`, `Copied ${label}`))
     } catch {
-      toast.error('剪贴板复制失败，请手动选中复制')
+      toast.error(bi('剪贴板复制失败，请手动选中复制', 'Failed to copy to clipboard. Please copy manually.'))
     }
   }
 
   const handleCreateApp = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newAppId.trim() || !newAppName.trim() || newAppRoles.length === 0) {
-      toast.error('请填写应用 ID、名称并至少选择一个允许角色')
+      toast.error(bi('请填写应用 ID、名称并至少选择一个允许角色', 'Please enter App ID, App Name, and at least one allowed role'))
       return
     }
     setCreatingApp(true)
@@ -238,17 +255,26 @@ export function useWorkbenchPage({
       setNewAppId('')
       setNewAppName('')
       setNewAppRpm(120)
-      toast.success(`已成功接入应用 ${res.app.app_id}`)
+      toast.success(bi(`已成功接入应用 ${res.app.app_id}`, `Registered application ${res.app.app_id}`))
       if (res.app.api_key) {
         setSecretModal({
-          title: `应用 ${res.app.app_id} 一次性 API Key`,
-          subtitle: '该明文密钥仅展示一次（后端仅保存 SHA-256 哈希），请立即复制保存。',
+          title: bi(`应用 ${res.app.app_id} 一次性 API Key`, `One-Time API Key for ${res.app.app_id}`),
+          subtitle: bi(
+            '该明文密钥仅展示一次（后端仅保存 SHA-256 哈希），请立即复制保存。',
+            'This plaintext secret is shown only once (only a SHA-256 hash is stored). Copy and save it now.',
+          ),
           secret: res.app.api_key,
         })
       }
       onRefreshAll()
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '创建应用失败')
+      toast.error(
+        err instanceof ApiError
+          ? isEn
+            ? localizeClinicalText(err.message, 'en')
+            : err.message
+          : bi('创建应用失败', 'Failed to register application'),
+      )
     } finally {
       setCreatingApp(false)
     }
@@ -257,24 +283,49 @@ export function useWorkbenchPage({
   const handleIssueJwt = async (appId: string) => {
     try {
       const res = await api.issueAppToken(session, appId, 3600)
+      const mins = Math.round(res.expires_in / 60)
       setSecretModal({
-        title: `应用 ${appId} 短期 HS256 JWT`,
-        subtitle: `有效期 ${Math.round(res.expires_in / 60)} 分钟，可在请求头 Authorization: Bearer <token> 中使用。`,
+        title: bi(`应用 ${appId} 短期 HS256 JWT`, `Short-Lived HS256 JWT for ${appId}`),
+        subtitle: bi(
+          `有效期 ${mins} 分钟，可在请求头 Authorization: Bearer <token> 中使用。`,
+          `Valid for ${mins} minutes. Pass via header Authorization: Bearer <token>.`,
+        ),
         secret: res.access_token,
       })
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '签发 JWT 失败')
+      toast.error(
+        err instanceof ApiError
+          ? isEn
+            ? localizeClinicalText(err.message, 'en')
+            : err.message
+          : bi('签发 JWT 失败', 'Failed to issue JWT'),
+      )
     }
   }
 
   const handleRevokeApp = async (appId: string) => {
-    if (!window.confirm(`确定立即吊销应用 "${appId}"？吊销后其 API Key 与已签发 JWT 将立即返回 401。`)) return
+    if (
+      !window.confirm(
+        bi(
+          `确定立即吊销应用 "${appId}"？吊销后其 API Key 与已签发 JWT 将立即返回 401。`,
+          `Revoke application "${appId}" immediately? Its API Key and issued JWTs will immediately return HTTP 401.`,
+        ),
+      )
+    ) {
+      return
+    }
     try {
       await api.revokeApp(session, appId)
-      toast.success(`已即时吊销应用 ${appId}`)
+      toast.success(bi(`已即时吊销应用 ${appId}`, `Revoked application ${appId}`))
       onRefreshAll()
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '吊销应用失败')
+      toast.error(
+        err instanceof ApiError
+          ? isEn
+            ? localizeClinicalText(err.message, 'en')
+            : err.message
+          : bi('吊销应用失败', 'Failed to revoke application'),
+      )
     }
   }
 
@@ -298,8 +349,8 @@ export function useWorkbenchPage({
   const totalFeedCount = cleaningFeed?.total ?? autoSummary?.total_events ?? previewFeed.length
 
   const renderAgentRow = (ag: AgentCallsResponse['agents'][number]) => {
-    const displayName = ag.agent_name_zh || ag.agent_id
-    const roleLabel = ROLE_LABELS[ag.primary_role || ''] || ag.primary_role || '智能体'
+    const displayName = localizeAgentName(ag.agent_id, ag.agent_name_zh || ag.agent_id, locale)
+    const roleLabel = ag.primary_role ? localizeAgentRole(ag.agent_id, ag.primary_role, locale) : bi('智能体', 'Agent')
     return (
       <div
         key={ag.agent_id}
@@ -316,13 +367,29 @@ export function useWorkbenchPage({
                 <StatusBadge tone="info" label={roleLabel} compact />
               </div>
               <div className="mt-0.5 text-[13px] text-slate-600 tabular-nums">
-                累计执行 <strong>{ag.calls_24h}</strong> 次 · 护栏触发{' '}
-                <strong className={ag.blocked_24h > 0 ? 'text-[#DC2626]' : 'text-slate-900'}>{ag.blocked_24h}</strong> 次
-                {ag.p95_ms > 0 ? (
+                {isEn ? (
                   <>
-                    {' '}· 响应 <strong>{Math.round(ag.p95_ms)} ms</strong>
+                    <strong>{ag.calls_24h}</strong> runs · Guardrails{' '}
+                    <strong className={ag.blocked_24h > 0 ? 'text-[#DC2626]' : 'text-slate-900'}>{ag.blocked_24h}</strong>
+                    {ag.p95_ms > 0 ? (
+                      <>
+                        {' '}
+                        · P95 <strong>{Math.round(ag.p95_ms)} ms</strong>
+                      </>
+                    ) : null}
                   </>
-                ) : null}
+                ) : (
+                  <>
+                    累计执行 <strong>{ag.calls_24h}</strong> 次 · 护栏触发{' '}
+                    <strong className={ag.blocked_24h > 0 ? 'text-[#DC2626]' : 'text-slate-900'}>{ag.blocked_24h}</strong> 次
+                    {ag.p95_ms > 0 ? (
+                      <>
+                        {' '}
+                        · 响应 <strong>{Math.round(ag.p95_ms)} ms</strong>
+                      </>
+                    ) : null}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -332,7 +399,7 @@ export function useWorkbenchPage({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 hover:border-[#0D9488] hover:text-[#0F766E] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <MessageSquareText className="h-3.5 w-3.5 text-[#0D9488]" />
-            <span>查看回复与记录</span>
+            <span>{bi('查看回复与记录', 'Inspect Replies & Trace')}</span>
           </button>
         </div>
         {ag.top_tools.length > 0 && (
@@ -342,7 +409,7 @@ export function useWorkbenchPage({
                 key={`${ag.agent_id}-${t.tool_name}-${t.tool_label_zh || ''}`}
                 className="max-w-full rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[12px] font-medium text-slate-700"
               >
-                {t.tool_label_zh || t.tool_name} ({t.count})
+                {localizeToolLabel(t.tool_name, t.tool_label_zh, locale)} ({t.count})
               </span>
             ))}
           </div>
@@ -353,7 +420,15 @@ export function useWorkbenchPage({
 
   const renderFeedRow = (item: CleaningFeedItem, fromModal = false) => {
     const badge = getVerificationBadgeProps(item.cleaning_outcome)
+    const badgeLabel =
+      isEn && /[\u4e00-\u9fff]/.test(badge.label)
+        ? localizeOutcomeLabel(item.cleaning_outcome, 'en') || localizeClinicalText(badge.label, 'en')
+        : badge.label
     const hasEvidence = item.event_type !== 'CLEANING_NOOP'
+    const siteLabel =
+      item.anatomical_site === 'ALL'
+        ? bi('牙位 全口', 'Full Mouth')
+        : bi(`牙位 ${item.anatomical_site}`, `Tooth #${item.anatomical_site}`)
     return (
       <div
         key={item.event_id}
@@ -367,23 +442,25 @@ export function useWorkbenchPage({
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <StatusBadge tone={badge.tone} label={badge.label} compact />
-          <span className="text-[12px] text-slate-600 tabular-nums shrink-0">{formatTimeAgo(item.updated_at)}</span>
+          <StatusBadge tone={badge.tone} label={badgeLabel} compact />
+          <span className="text-[12px] text-slate-600 tabular-nums shrink-0">{formatTimeAgo(item.updated_at, locale)}</span>
         </div>
         <p className="mt-2 text-[14px] font-medium text-slate-900 leading-snug line-clamp-2 break-words">
-          {item.raw_description}
+          {isEn ? localizeClinicalText(item.raw_description, 'en') : item.raw_description}
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-600">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {item.anatomical_site && (
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-800">牙位 {item.anatomical_site}</span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-800">{siteLabel}</span>
             )}
             {item.standard_code && (
               <span className="rounded bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 font-medium text-[#0F766E]">
-                {formatClinicalCodeLabel(item.standard_code)}
+                {formatClinicalCodeLabel(item.standard_code, locale)}
               </span>
             )}
-            <span className="font-mono">患者 {formatShortId(item.patient_uuid, 8)}</span>
+            <span className="font-mono">
+              {bi('患者', 'Patient')} {formatShortId(item.patient_uuid, 8)}
+            </span>
           </div>
           {hasEvidence && (
             <button
@@ -394,7 +471,7 @@ export function useWorkbenchPage({
               }}
               className="inline-flex items-center gap-1 font-semibold text-[#0F766E] hover:underline cursor-pointer shrink-0"
             >
-              <span>查看证据</span>
+              <span>{bi('查看证据', 'View Evidence')}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}

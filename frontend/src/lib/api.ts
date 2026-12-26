@@ -1,4 +1,5 @@
 import type { DentalTwinData, ToothCondition } from '../components/dental3d/types'
+import { bi } from '../../../shared/i18n'
 import { MCP_HEADERS, MCP_META_PREFIX, MCP_PROTOCOL_VERSION } from '../../../shared/mcpContract'
 import type { AgentCallsResponse, AgentInteractionsResponse, CleaningFeedResponse, ConflictItem, DictionaryItem, DictionarySystemOption, HealthResponse, KnowledgeCategoryOption, KnowledgeChunkItem, KnowledgeIngestResponse, KnowledgeVersionSummary, MetricsOverview, OperatorSession, PatientDetailResponse, PatientDirectoryResponse, RateLimitInfo, RegisteredApp } from '../types/api'
 import type { DiagnosticCaseInfo, DiagnosticChatResponse, DiagnosticCleaningPreviewResponse, DiagnosticMcpConfigResponse, DiagnosticMcpProbeResponse, DiagnosticRunResult, DiagnosticsCapabilities, DiagnosticSyntheticPatient } from '../types/api'
@@ -168,7 +169,7 @@ async function request<T>(
     })
   } catch (err) {
     if (isAbortError(err)) throw err
-    throw new ApiError(0, '无法连接到数据中台网关，请确认本地后端服务已启动或网络畅通', 'NETWORK_ERROR')
+    throw new ApiError(0, bi('无法连接到数据中台网关，请确认本地后端服务已启动或网络畅通', 'Unable to connect to the Data Hub gateway. Please verify the local backend service is running.'), 'NETWORK_ERROR')
   }
 
   const rlLimit = res.headers.get('X-RateLimit-Limit')
@@ -198,7 +199,7 @@ async function request<T>(
           finalFrame = frame
         }
       } catch {
-        throw new ApiError(502, 'SSE 响应帧解析失败', 'INVALID_SSE_FRAME')
+        throw new ApiError(502, bi('SSE 响应帧解析失败', 'Failed to parse SSE response frame'), 'INVALID_SSE_FRAME')
       }
     }
     data = finalFrame
@@ -221,10 +222,13 @@ async function request<T>(
         : detail && typeof detail === 'object' && typeof detail.message === 'string'
           ? detail.message
           : res.status === 503
-            ? '服务暂时不可用 (HTTP 503)，请稍后重试'
+            ? bi('服务暂时不可用 (HTTP 503)，请稍后重试', 'Service temporarily unavailable (HTTP 503). Please try again later.')
             : res.status === 429
-              ? `请求触发限流 (HTTP 429)${parsedRetryAfter ? `，请在 ${parsedRetryAfter} 秒后重试` : ''}`
-              : `请求失败 (HTTP ${res.status})`
+              ? bi(
+                  `请求触发限流 (HTTP 429)${parsedRetryAfter ? `，请在 ${parsedRetryAfter} 秒后重试` : ''}`,
+                  `Rate limit exceeded (HTTP 429)${parsedRetryAfter ? `. Retry after ${parsedRetryAfter}s` : ''}`,
+                )
+              : bi(`请求失败 (HTTP ${res.status})`, `Request failed (HTTP ${res.status})`)
     const code =
       detail && typeof detail === 'object' && typeof detail.error_code === 'string'
         ? detail.error_code
@@ -268,51 +272,51 @@ export function decodeMcpReply<T = Record<string, unknown>>(body: unknown, expec
   resultType: 'complete'
 } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw new ApiError(502, 'MCP 回执信封结构非法', 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi('MCP 回执信封结构非法', 'Invalid MCP response envelope'), 'INVALID_MCP_RESULT')
   }
   const obj = body as Record<string, unknown>
   if (obj.jsonrpc !== '2.0') {
-    throw new ApiError(502, 'MCP 回执缺少 JSON-RPC 2.0 声明', 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi('MCP 回执缺少 JSON-RPC 2.0 声明', 'MCP response missing JSON-RPC 2.0 declaration'), 'INVALID_MCP_RESULT')
   }
   const hasResult = Object.prototype.hasOwnProperty.call(obj, 'result') && obj.result !== undefined
   const hasError = Object.prototype.hasOwnProperty.call(obj, 'error') && obj.error !== undefined
   if (hasResult === hasError) {
-    throw new ApiError(502, 'MCP 回执必须且仅能包含 result 或 error 之一', 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi('MCP 回执必须且仅能包含 result 或 error 之一', 'MCP response must contain exactly one of result or error'), 'INVALID_MCP_RESULT')
   }
   if (typeof obj.id === 'boolean' || obj.id !== expected.requestId) {
-    throw new ApiError(502, 'MCP 回执编号与请求不匹配', 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi('MCP 回执编号与请求不匹配', 'MCP response ID mismatch'), 'INVALID_MCP_RESULT')
   }
   if (hasError) {
     const err = obj.error as Record<string, unknown>
-    const msg = typeof err?.message === 'string' ? err.message : 'MCP 请求被服务端拒绝'
+    const msg = typeof err?.message === 'string' ? err.message : bi('MCP 请求被服务端拒绝', 'MCP request rejected by server')
     throw new ApiError(502, msg, 'MCP_RPC_ERROR', err)
   }
   const result = obj.result as Record<string, unknown>
   if (!result || typeof result !== 'object' || Array.isArray(result)) {
-    throw new ApiError(502, 'MCP result 必须为对象', 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi('MCP result 必须为对象', 'MCP result must be an object'), 'INVALID_MCP_RESULT')
   }
   const rawRt = result.resultType
   if (rawRt === 'input_required') {
-    throw new ApiError(409, 'MCP 请求尚需补充信息（input_required）', 'MCP_INPUT_REQUIRED', result)
+    throw new ApiError(409, bi('MCP 请求尚需补充信息（input_required）', 'MCP request requires additional input (input_required)'), 'MCP_INPUT_REQUIRED', result)
   }
   if (rawRt !== undefined && rawRt !== null && rawRt !== 'complete') {
-    throw new ApiError(502, `不支持的 MCP resultType: ${String(rawRt)}`, 'INVALID_MCP_RESULT')
+    throw new ApiError(502, bi(`不支持的 MCP resultType: ${String(rawRt)}`, `Unsupported MCP resultType: ${String(rawRt)}`), 'INVALID_MCP_RESULT')
   }
 
   if (expected.method === 'tools/call') {
     if (result.isError !== undefined && typeof result.isError !== 'boolean') {
-      throw new ApiError(502, 'MCP isError 字段类型非法', 'INVALID_MCP_RESULT')
+      throw new ApiError(502, bi('MCP isError 字段类型非法', 'Invalid MCP isError field type'), 'INVALID_MCP_RESULT')
     }
     const sc = result.structuredContent as Record<string, unknown> | undefined
     if (expected.requireProjectTrace !== false) {
       if (!sc || typeof sc !== 'object' || Array.isArray(sc)) {
-        throw new ApiError(502, 'MCP 工具缺少 structuredContent 载荷', 'INVALID_MCP_RESULT')
+        throw new ApiError(502, bi('MCP 工具缺少 structuredContent 载荷', 'MCP tool missing structuredContent payload'), 'INVALID_MCP_RESULT')
       }
       if (expected.target && sc.tool_name !== expected.target) {
-        throw new ApiError(502, 'MCP 工具名回执不一致', 'INVALID_MCP_RESULT')
+        throw new ApiError(502, bi('MCP 工具名回执不一致', 'MCP tool name mismatch'), 'INVALID_MCP_RESULT')
       }
       if (expected.traceId && sc.trace_id !== expected.traceId) {
-        throw new ApiError(502, 'MCP 追踪编号不一致', 'INVALID_MCP_RESULT')
+        throw new ApiError(502, bi('MCP 追踪编号不一致', 'MCP trace ID mismatch'), 'INVALID_MCP_RESULT')
       }
     }
     return {
@@ -326,12 +330,12 @@ export function decodeMcpReply<T = Record<string, unknown>>(body: unknown, expec
   if (expected.method === 'resources/read') {
     const contents = result.contents
     if (!Array.isArray(contents) || contents.length === 0) {
-      throw new ApiError(502, 'MCP 资源回执为空', 'INVALID_MCP_RESULT')
+      throw new ApiError(502, bi('MCP 资源回执为空', 'MCP resource response is empty'), 'INVALID_MCP_RESULT')
     }
     for (const item of contents) {
       const rec = item as Record<string, unknown>
       if (!rec || typeof rec !== 'object' || typeof rec.uri !== 'string' || (expected.target && rec.uri !== expected.target)) {
-        throw new ApiError(502, 'MCP 资源 URI 回执不匹配', 'INVALID_MCP_RESULT')
+        throw new ApiError(502, bi('MCP 资源 URI 回执不匹配', 'MCP resource URI mismatch'), 'INVALID_MCP_RESULT')
       }
     }
   }
@@ -563,7 +567,7 @@ export const api = {
     })
     const result = decoded.structuredContent
     if (decoded.isError || !result || result.status !== 'success') {
-      throw new ApiError(502, '检索回执校验失败，请稍后重试', 'INVALID_MCP_RESULT')
+      throw new ApiError(502, bi('检索回执校验失败，请稍后重试', 'Search response validation failed. Please retry.'), 'INVALID_MCP_RESULT')
     }
     return result
   },
@@ -1002,7 +1006,8 @@ export interface RequestErrorInfo {
   occurredAt: string
 }
 
-export function classifyApiError(err: unknown, fallbackMessage = '请求失败，请稍后重试'): RequestErrorInfo {
+export function classifyApiError(err: unknown, fallbackMessage?: string): RequestErrorInfo {
+  const defaultFallback = fallbackMessage || bi('请求失败，请稍后重试', 'Request failed. Please try again later.')
   const occurredAt = new Date().toISOString()
   if (err instanceof ApiError) {
     if (err.status === 403) {
@@ -1010,7 +1015,7 @@ export function classifyApiError(err: unknown, fallbackMessage = '请求失败�
         phase: 'forbidden',
         httpStatus: 403,
         errorCode: err.errorCode,
-        message: err.message || '当前操作角色无权访问该资源（RBAC 受限）',
+        message: err.message || bi('当前操作角色无权访问该资源（RBAC 受限）', 'Your role is not authorized to access this resource (RBAC restricted).'),
         retryAfter: null,
         occurredAt,
       }
@@ -1020,7 +1025,7 @@ export function classifyApiError(err: unknown, fallbackMessage = '请求失败�
         phase: 'rate_limited',
         httpStatus: 429,
         errorCode: err.errorCode,
-        message: err.message || '请求过于频繁，已触发配额限流',
+        message: err.message || bi('请求过于频繁，已触发配额限流', 'Too many requests; rate limit exceeded.'),
         retryAfter: err.retryAfter,
         occurredAt,
       }
@@ -1029,7 +1034,7 @@ export function classifyApiError(err: unknown, fallbackMessage = '请求失败�
       phase: 'error',
       httpStatus: err.status,
       errorCode: err.errorCode,
-      message: err.message || fallbackMessage,
+      message: err.message || defaultFallback,
       retryAfter: err.retryAfter,
       occurredAt,
     }
@@ -1038,7 +1043,7 @@ export function classifyApiError(err: unknown, fallbackMessage = '请求失败�
     phase: 'error',
     httpStatus: 0,
     errorCode: 'UNKNOWN_ERROR',
-    message: err instanceof Error ? err.message : fallbackMessage,
+    message: err instanceof Error ? err.message : defaultFallback,
     retryAfter: null,
     occurredAt,
   }

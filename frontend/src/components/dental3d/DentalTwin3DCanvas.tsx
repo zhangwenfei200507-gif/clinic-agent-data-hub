@@ -3,8 +3,10 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { Eye, Layers, Palette, RotateCcw, ScanLine, Sparkles } from 'lucide-react'
+import { useI18n, type Locale } from '../../../../shared/i18n'
+import { localizeToothName } from '../../../../shared/i18nData'
 import { loadRealDentalAnatomy, type RealDentalAnatomyBundle, type RealToothAsset } from './realAnatomyLoader'
-import { LOWER_ARCH_FDI_ORDER, TOOTH_CONDITION_META, UPPER_ARCH_FDI_ORDER, type ToothRecord } from './types'
+import { getToothConditionMeta, LOWER_ARCH_FDI_ORDER, TOOTH_CONDITION_META, UPPER_ARCH_FDI_ORDER, type ToothRecord } from './types'
 
 export interface DentalTwin3DCanvasProps {
   teeth: ToothRecord[]
@@ -46,7 +48,8 @@ function hasSpecialState(t: ToothRecord): boolean {
   return t.condition !== 'HEALTHY' || t.has_conflict || t.has_patient_reported
 }
 
-function pickPriorityCallouts(teeth: ToothRecord[], selectedFdi: string | null): CalloutSpec[] {
+function pickPriorityCallouts(teeth: ToothRecord[], selectedFdi: string | null, locale: Locale): CalloutSpec[] {
+  const isEn = locale === 'en'
   const byFdi = new Map(teeth.map((t) => [t.fdi, t]))
   const picked: CalloutSpec[] = []
   const used = new Set<string>()
@@ -61,30 +64,36 @@ function pickPriorityCallouts(teeth: ToothRecord[], selectedFdi: string | null):
     const sel = byFdi.get(selectedFdi)!
     const selSub =
       sel.is_missing || sel.condition === 'MISSING'
-        ? '当前选择 · 真实缺牙'
+        ? isEn
+          ? 'Selected · Missing'
+          : '当前选择 · 真实缺牙'
         : sel.has_conflict
-          ? '当前选择 · 冲突隔离'
-          : '当前选择'
+          ? isEn
+            ? 'Selected · Conflict'
+            : '当前选择 · 冲突隔离'
+          : isEn
+            ? 'Selected'
+            : '当前选择'
     pushSpec(sel.fdi, selSub, 'selected')
   }
 
   for (const t of teeth) {
-    if (t.has_conflict) pushSpec(t.fdi, '异常: 冲突自动隔离', 'danger')
-    else if (t.condition === 'IMPACTED') pushSpec(t.fdi, '异常: 阻生智齿', 'danger')
+    if (t.has_conflict) pushSpec(t.fdi, isEn ? 'Alert: Conflict Isolated' : '异常: 冲突自动隔离', 'danger')
+    else if (t.condition === 'IMPACTED') pushSpec(t.fdi, isEn ? 'Alert: Impacted' : '异常: 阻生智齿', 'danger')
   }
   for (const t of teeth) {
-    if (t.is_missing || t.condition === 'MISSING') pushSpec(t.fdi, '真实缺牙空槽', 'missing')
+    if (t.is_missing || t.condition === 'MISSING') pushSpec(t.fdi, isEn ? 'Missing Socket' : '真实缺牙空槽', 'missing')
   }
   for (const t of teeth) {
-    if (t.condition === 'IMPLANT') pushSpec(t.fdi, '植体记录', 'teal')
-    else if (t.condition === 'ROOT_CANAL') pushSpec(t.fdi, '根管已治', 'teal')
-    else if (t.condition === 'CROWN') pushSpec(t.fdi, '全瓷冠修复', 'teal')
-    else if (t.condition === 'FILLING') pushSpec(t.fdi, '树脂充填', 'teal')
+    if (t.condition === 'IMPLANT') pushSpec(t.fdi, isEn ? 'Implant' : '植体记录', 'teal')
+    else if (t.condition === 'ROOT_CANAL') pushSpec(t.fdi, isEn ? 'Root Canal' : '根管已治', 'teal')
+    else if (t.condition === 'CROWN') pushSpec(t.fdi, isEn ? 'Ceramic Crown' : '全瓷冠修复', 'teal')
+    else if (t.condition === 'FILLING') pushSpec(t.fdi, isEn ? 'Composite Filling' : '树脂充填', 'teal')
   }
   for (const t of teeth) {
-    if (t.condition === 'CARIES') pushSpec(t.fdi, '龋坏待治', 'amber')
-    else if (t.condition === 'PERIO') pushSpec(t.fdi, '牙周关注', 'amber')
-    else if (t.has_patient_reported) pushSpec(t.fdi, '患者自述 0.60', 'amber')
+    if (t.condition === 'CARIES') pushSpec(t.fdi, isEn ? 'Caries' : '龋坏待治', 'amber')
+    else if (t.condition === 'PERIO') pushSpec(t.fdi, isEn ? 'Perio Alert' : '牙周关注', 'amber')
+    else if (t.has_patient_reported) pushSpec(t.fdi, isEn ? 'Reported 0.60' : '患者自述 0.60', 'amber')
   }
 
   if (picked.length < 3) pushSpec('21', '', 'neutral')
@@ -492,6 +501,7 @@ export function DentalTwin3DCanvas({
   heightClass = 'h-[450px] sm:h-[520px]',
   showQuickMatrix = true,
 }: DentalTwin3DCanvasProps) {
+  const { locale, bi } = useI18n()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [preset, setPreset] = useState<ViewPreset>('FULL')
   const [gumStyle, setGumStyle] = useState<GumStyle>('FROSTED')
@@ -505,7 +515,7 @@ export function DentalTwin3DCanvas({
     return map
   }, [teeth])
 
-  const calloutSpecs = useMemo(() => pickPriorityCallouts(teeth, selectedFdi), [teeth, selectedFdi])
+  const calloutSpecs = useMemo(() => pickPriorityCallouts(teeth, selectedFdi, locale), [teeth, selectedFdi, locale])
   const calloutSpecsRef = useRef<CalloutSpec[]>(calloutSpecs)
   calloutSpecsRef.current = calloutSpecs
 
@@ -1008,7 +1018,7 @@ export function DentalTwin3DCanvas({
             }`}
           >
             <Sparkles className="h-3 w-3 shrink-0" />
-            <span className="truncate">真实人体解剖 3D · 拖拽 360° · 点击任意牙位</span>
+            <span className="truncate">{bi('真实人体解剖 3D · 拖拽 360° · 点击任意牙位', '3D Human Dental Anatomy · Drag 360° · Click Any Tooth')}</span>
           </span>
           <button
             type="button"
@@ -1018,10 +1028,10 @@ export function DentalTwin3DCanvas({
                 ? '!bg-slate-900/80 !text-slate-200 !border-slate-700 hover:!border-teal-400'
                 : '!bg-white/90 !text-slate-700 !border-slate-200 hover:!border-teal-500'
             }`}
-            title="切换半透明全息磨砂牙龈或临床拟真牙龈"
+            title={bi('切换半透明全息磨砂牙龈或临床拟真牙龈', 'Switch between frosted glass gingiva and realistic clinical gingiva')}
           >
             <Palette className="h-3 w-3 text-teal-400 shrink-0" />
-            <span>{gumStyle === 'FROSTED' ? '全息磨砂龈' : '临床拟真龈'}</span>
+            <span>{gumStyle === 'FROSTED' ? bi('全息磨砂龈', 'Frosted Gum') : bi('临床拟真龈', 'Clinical Gum')}</span>
           </button>
         </div>
 
@@ -1035,19 +1045,19 @@ export function DentalTwin3DCanvas({
         >
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full border border-dashed border-sky-400 bg-transparent" />
-            真实缺牙空槽
+            {bi('真实缺牙空槽', 'Missing Socket')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-teal-400" />
-            种植 / 冠 / 根管 / 补牙
+            {bi('种植 / 冠 / 根管 / 补牙', 'Implant / Crown / RCT / Filling')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-            当前选中 / 龋齿 / 自述
+            {bi('当前选中 / 龋齿 / 自述', 'Selected / Caries / Reported')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-            阻生 / 冲突自动隔离
+            {bi('阻生 / 冲突自动隔离', 'Impacted / Conflict Isolated')}
           </span>
         </div>
 
@@ -1055,12 +1065,12 @@ export function DentalTwin3DCanvas({
         {loadFailed ? (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center">
             <p className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              3D 解剖模型暂未就绪，可使用下方 32 颗 FDI 交互牙位矩阵查看全部单牙档案。
+              {bi('3D 解剖模型暂未就绪，可使用下方 32 颗 FDI 交互牙位矩阵查看全部单牙档案。', '3D anatomy model is unavailable. Use the 32-tooth FDI matrix below to inspect every tooth.')}
             </p>
           </div>
         ) : (
           <>
-            <div ref={containerRef} className="h-full w-full" aria-label="3D 32颗FDI真实解剖牙位数字孪生画布" />
+            <div ref={containerRef} className="h-full w-full" aria-label={bi('3D 32颗FDI真实解剖牙位数字孪生画布', 'Interactive 3D 32-Tooth FDI Dental Twin Canvas')} />
             {modelLoading && (
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
                 <div
@@ -1070,7 +1080,7 @@ export function DentalTwin3DCanvas({
                       : 'bg-white/90 text-teal-800 border-teal-200'
                   }`}
                 >
-                  正在载入真实人体解剖 32 颗牙位 3D 模型…
+                  {bi('正在载入真实人体解剖 32 颗牙位 3D 模型…', 'Loading 3D 32-tooth dental anatomy model…')}
                 </div>
               </div>
             )}
@@ -1164,12 +1174,12 @@ export function DentalTwin3DCanvas({
           >
             <div className="flex items-center gap-2 font-bold">
               <span className="font-mono text-teal-400">#{hoveredTooth.tooth.fdi}</span>
-              <span>{hoveredTooth.tooth.name_zh}</span>
+              <span>{localizeToothName(hoveredTooth.tooth.fdi, hoveredTooth.tooth.name_zh, locale)}</span>
             </div>
             <div className={`text-[11px] mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              {hoveredTooth.tooth.condition_label}
-              {hoveredTooth.tooth.has_conflict ? ' · 冲突已隔离' : ''}
-              {hoveredTooth.tooth.has_patient_reported ? ' · 含患者自述' : ''}
+              {getToothConditionMeta(hoveredTooth.tooth.condition, locale).label}
+              {hoveredTooth.tooth.has_conflict ? bi(' · 冲突已隔离', ' · Conflict Isolated') : ''}
+              {hoveredTooth.tooth.has_patient_reported ? bi(' · 含患者自述', ' · Patient Reported') : ''}
             </div>
           </div>
         )}
@@ -1186,10 +1196,10 @@ export function DentalTwin3DCanvas({
           >
             {(
               [
-                ['FULL', '全口视角', RotateCcw],
-                ['OPEN_JAW', '上下颌展开', Layers],
-                ['XRAY', 'X光透视', ScanLine],
-                ['ANOMALIES', '仅看异常牙位', Eye],
+                ['FULL', bi('全口视角', 'Full Arch'), RotateCcw],
+                ['OPEN_JAW', bi('上下颌展开', 'Open Jaw'), Layers],
+                ['XRAY', bi('X光透视', 'X-Ray View'), ScanLine],
+                ['ANOMALIES', bi('仅看异常牙位', 'Anomalies Only'), Eye],
               ] as const
             ).map(([key, label, Icon]) => {
               const active = preset === key
@@ -1221,17 +1231,17 @@ export function DentalTwin3DCanvas({
           className={`rounded-2xl border p-3 space-y-2 ${
             isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'
           }`}
-          aria-label="32颗FDI牙位快选矩阵"
+          aria-label={bi('32颗FDI牙位快选矩阵', '32-Tooth FDI Quick Selector Matrix')}
         >
           {(
             [
-              ['上颌 (18–28)', UPPER_ARCH_FDI_ORDER],
-              ['下颌 (48–38)', LOWER_ARCH_FDI_ORDER],
+              [bi('上颌 (18–28)', 'Upper (18–28)'), UPPER_ARCH_FDI_ORDER],
+              [bi('下颌 (48–38)', 'Lower (48–38)'), LOWER_ARCH_FDI_ORDER],
             ] as const
           ).map(([rowLabel, order]) => (
             <div key={rowLabel} className="flex items-center gap-2">
               <span
-                className={`w-[74px] shrink-0 text-[11px] font-semibold ${
+                className={`w-[86px] shrink-0 text-[11px] font-semibold ${
                   isDark ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
@@ -1245,12 +1255,13 @@ export function DentalTwin3DCanvas({
                   const hasConflict = Boolean(t?.has_conflict)
                   const hasReported = Boolean(t?.has_patient_reported)
                   const abnormal = t ? hasSpecialState(t) : false
+                  const condMeta = getToothConditionMeta(t?.condition ?? 'HEALTHY', locale)
                   return (
                     <button
                       key={fdi}
                       type="button"
                       onClick={() => onSelectTooth(fdi)}
-                      title={`${fdi} ${t?.name_zh ?? ''} · ${t?.condition_label ?? '健康正常'}`}
+                      title={`#${fdi} ${localizeToothName(fdi, t?.name_zh, locale)} · ${condMeta.label}`}
                       aria-pressed={selected}
                       className={`dental-3d-btn relative flex flex-col items-center justify-center rounded-lg py-1 px-0.5 text-[11px] font-mono font-bold transition-all cursor-pointer border ${
                         selected
@@ -1274,7 +1285,7 @@ export function DentalTwin3DCanvas({
                     >
                       <span>{fdi}</span>
                       <span className="text-[9px] font-sans font-medium leading-tight opacity-85">
-                        {isMissing ? '缺牙' : t ? TOOTH_CONDITION_META[t.condition].shortLabel : '健康'}
+                        {isMissing ? bi('缺牙', 'Miss') : condMeta.shortLabel}
                       </span>
                       {(hasConflict || hasReported) && !selected && (
                         <span

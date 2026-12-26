@@ -1,5 +1,12 @@
+import { getLocale, type Locale } from '../../../shared/i18n'
+import {
+  localizeCategoryLabel,
+  localizeClinicalText,
+  localizeDictionaryItem,
+  localizeDictSystemLabel,
+} from '../../../shared/i18nData'
 import type { KnowledgeTab } from '../components/FloatingShell'
-import type { DictionaryItem,OperatorSession } from '../types/api'
+import type { DictionaryItem, OperatorSession } from '../types/api'
 
 export interface KnowledgeAssetsPageProps {
   session: OperatorSession
@@ -86,7 +93,47 @@ export const SOURCE_TYPE_ZH: Record<string, string> = {
   PRICE_POLICY: '院内公示价目',
 }
 
-/** 黄金词典全中文体系名称与配色（严禁在主界面直接裸露英文编码体系名） */
+export const SOURCE_TYPE_EN: Record<string, string> = {
+  GUIDELINE: 'Clinical Guideline',
+  SOP: 'Clinic Standard SOP',
+  CONTRAINDICATION: 'Contraindication Guardrail',
+  PUBMED_GUIDELINE: 'PubMed Evidence',
+  FDA_DRUG_LABEL: 'FDA Drug Label',
+  FDA_DEVICE_RECALL: 'FDA Device Safety Alert',
+  PRICE_POLICY: 'Clinic Pricing Policy',
+}
+
+/** 确保英文文本绝对不含汉字 */
+export function ensurePureEn(text: string | null | undefined): string {
+  if (!text) return ''
+  return /[\u4e00-\u9fff]/.test(text) ? localizeClinicalText(text, 'en') : text
+}
+
+export function getCategoryLabel(
+  code: string,
+  fallbackZh?: string | null,
+  locale: Locale = getLocale(),
+): string {
+  if (locale === 'en') {
+    const label = localizeCategoryLabel(code, fallbackZh || CATEGORY_META[code]?.label, 'en')
+    return ensurePureEn(label)
+  }
+  return fallbackZh || CATEGORY_META[code]?.label || code
+}
+
+export function getSourceTypeLabel(
+  docType: string,
+  locale: Locale = getLocale(),
+  fallbackZh = '临床知识',
+  fallbackEn = 'Clinical Knowledge',
+): string {
+  if (locale === 'en') {
+    return SOURCE_TYPE_EN[docType] || fallbackEn
+  }
+  return SOURCE_TYPE_ZH[docType] || fallbackZh
+}
+
+/** 黄金词典全中文体系名称与配色 */
 export const DICT_SYSTEM_META: Record<string, { label: string; badgeClass: string }> = {
   IMPLANT_ITI_EFP: { label: '口腔种植词典', badgeClass: 'bg-teal-50 text-[#0F766E] border-teal-200' },
   ORTHO_AAO_CHSA: { label: '牙齿矫正词典', badgeClass: 'bg-sky-50 text-[#0369A1] border-sky-200' },
@@ -104,9 +151,21 @@ export const DICT_SYSTEM_META: Record<string, { label: string; badgeClass: strin
   CSA_STANDARD: { label: '中华口腔团体标准', badgeClass: 'bg-teal-50 text-[#0F766E] border-teal-200' },
 }
 
-export function getDictSystemLabel(rowOrCode: string | DictionaryItem): string {
+export function getDictSystemLabel(rowOrCode: string | DictionaryItem, locale: Locale = getLocale()): string {
   if (typeof rowOrCode === 'string') {
+    if (locale === 'en') {
+      return ensurePureEn(localizeDictSystemLabel(rowOrCode, DICT_SYSTEM_META[rowOrCode]?.label, 'en'))
+    }
     return DICT_SYSTEM_META[rowOrCode]?.label || rowOrCode
+  }
+  if (locale === 'en') {
+    return ensurePureEn(
+      localizeDictSystemLabel(
+        rowOrCode.code_system,
+        rowOrCode.code_system_label || DICT_SYSTEM_META[rowOrCode.code_system]?.label,
+        'en',
+      ),
+    )
   }
   return rowOrCode.code_system_label || DICT_SYSTEM_META[rowOrCode.code_system]?.label || rowOrCode.code_system
 }
@@ -115,16 +174,55 @@ export function getDictSystemBadgeClass(codeSystem: string): string {
   return DICT_SYSTEM_META[codeSystem]?.badgeClass || 'bg-slate-100 text-slate-700 border-slate-200'
 }
 
-/** 优先展示对临床阅读友好的中文别名，避免把纯系统编号塞满主表格 */
-export function getDisplayAliases(aliases: string[]): string[] {
+/** 优先展示对临床阅读友好的别名，英文模式自动切换英文别名 */
+export function getDisplayAliases(aliases: string[], locale: Locale = getLocale()): string[] {
   const cleaned = aliases.map((a) => a.trim()).filter(Boolean)
+  if (locale === 'en') {
+    const out: string[] = []
+    for (const a of cleaned) {
+      if (/^[A-Z0-9_.:-]+$/.test(a)) continue
+      const candidate = ensurePureEn(a)
+      if (candidate && !/[\u4e00-\u9fff]/.test(candidate) && !out.includes(candidate)) {
+        out.push(candidate)
+      }
+    }
+    return out.slice(0, 6)
+  }
   const zhFirst = cleaned.filter((a) => /[\u4e00-\u9fff]/.test(a))
   if (zhFirst.length > 0) return zhFirst
   return cleaned.filter((a) => !/^[A-Z0-9_.:-]+$/.test(a)).slice(0, 4)
 }
 
-export function extractClinicalDetail(item: DictionaryItem): string {
+export function extractClinicalDetail(item: DictionaryItem, locale: Locale = getLocale()): string {
   const s = item.attribute_schema || {}
+  if (locale === 'en') {
+    const enCandidates = [
+      s.clinical_criteria_en,
+      s.clinical_guidance_en,
+      s.clinical_note_en,
+      s.definition_en,
+      s.definition,
+      s.indications_en,
+      s.contraindications_en,
+    ]
+    for (const c of enCandidates) {
+      if (typeof c === 'string' && c.trim()) return ensurePureEn(c.trim())
+    }
+    const localized = localizeDictionaryItem(item, 'en')
+    if (localized.definition) return ensurePureEn(localized.definition)
+    const zhFallback = [
+      s.clinical_criteria,
+      s.clinical_guidance,
+      s.clinical_note,
+      s.criteria,
+      s.definition_zh,
+      s.contraindications_zh,
+    ]
+    for (const c of zhFallback) {
+      if (typeof c === 'string' && c.trim()) return localizeClinicalText(c.trim(), 'en')
+    }
+    return ''
+  }
   const candidates = [
     s.clinical_criteria,
     s.clinical_guidance,
@@ -139,8 +237,17 @@ export function extractClinicalDetail(item: DictionaryItem): string {
   return ''
 }
 
-export function extractDictDomain(item: DictionaryItem): string {
+export function extractDictDomain(item: DictionaryItem, locale: Locale = getLocale()): string {
   const s = item.attribute_schema || {}
+  if (locale === 'en') {
+    const enDomain =
+      s.domain_en || s.specialty_en || s.category_en || s.dental_drug_class_en || s.domain || s.group
+    if (typeof enDomain === 'string' && enDomain.trim()) {
+      return ensurePureEn(enDomain.trim())
+    }
+    const zhDomain = s.specialty_zh || s.category_zh || s.dental_drug_class_zh
+    return typeof zhDomain === 'string' && zhDomain.trim() ? localizeClinicalText(zhDomain.trim(), 'en') : ''
+  }
   const d = s.domain || s.specialty_zh || s.category_zh || s.dental_drug_class_zh || s.group
   return typeof d === 'string' ? d.trim() : ''
 }
@@ -149,6 +256,119 @@ export function extractDictUrl(item: DictionaryItem): string | null {
   const s = item.attribute_schema || {}
   const u = s.citation_url || s.source_url
   return typeof u === 'string' && u.startsWith('http') ? u : null
+}
+
+const SCHEMA_SKIP_KEYS = new Set([
+  'clinical_criteria',
+  'clinical_criteria_en',
+  'clinical_guidance',
+  'clinical_guidance_en',
+  'clinical_note',
+  'clinical_note_en',
+  'criteria',
+  'definition',
+  'definition_en',
+  'definition_zh',
+  'contraindications_zh',
+  'contraindications_en',
+  'indications_en',
+  'domain',
+  'domain_en',
+  'specialty_zh',
+  'specialty_en',
+  'category_zh',
+  'category_en',
+  'dental_drug_class_zh',
+  'dental_drug_class_en',
+  'group',
+  'citation_url',
+  'source_url',
+  'authority_source',
+  'display_name_en',
+  'label_en',
+  'device_name',
+  'generic_name_en',
+])
+
+const SCHEMA_KEY_LABELS: Record<string, [string, string]> = {
+  severity: ['严重度', 'Severity'],
+  risk_level: ['风险等级', 'Risk Level'],
+  max_dose: ['最大剂量', 'Max Dose'],
+  dosage: ['用法用量', 'Dosage'],
+  route: ['给药途径', 'Route'],
+  fda_class: ['FDA 器械分级', 'FDA Device Class'],
+  device_class: ['器械分级', 'Device Class'],
+  regulation_number: ['法规号', 'Regulation No.'],
+  product_code: ['产品代码', 'Product Code'],
+  icd_block: ['ICD 分组', 'ICD Block'],
+  quadrant: ['象限', 'Quadrant'],
+  arch: ['牙弓', 'Arch'],
+  dentition: ['牙列', 'Dentition'],
+  tooth_type: ['牙型', 'Tooth Type'],
+  surface_count: ['牙面数', 'Surface Count'],
+  contraindication_type: ['禁忌类型', 'Contraindication Type'],
+  action_required: ['要求处置', 'Required Action'],
+  grade: ['分级', 'Grade'],
+  unit: ['单位', 'Unit'],
+}
+
+export function extractSchemaAttributes(
+  item: DictionaryItem,
+  locale: Locale = getLocale(),
+): Array<{ key: string; label: string; value: string }> {
+  const schema = item.attribute_schema || {}
+  const entries: Array<{ key: string; label: string; value: string }> = []
+  for (const [rawKey, rawVal] of Object.entries(schema)) {
+    if (SCHEMA_SKIP_KEYS.has(rawKey)) continue
+    if (rawVal === null || rawVal === undefined || rawVal === '') continue
+    if (locale === 'en' && rawKey.endsWith('_zh')) {
+      const enTwin = `${rawKey.slice(0, -3)}_en`
+      if (schema[enTwin]) continue
+    }
+    if (locale !== 'en' && rawKey.endsWith('_en')) {
+      const zhTwin = `${rawKey.slice(0, -3)}_zh`
+      if (schema[zhTwin]) continue
+    }
+
+    let formattedVal = ''
+    if (typeof rawVal === 'string') {
+      formattedVal = rawVal.trim()
+    } else if (typeof rawVal === 'number') {
+      formattedVal = String(rawVal)
+    } else if (typeof rawVal === 'boolean') {
+      formattedVal = locale === 'en' ? (rawVal ? 'Yes' : 'No') : rawVal ? '是' : '否'
+    } else if (Array.isArray(rawVal)) {
+      const items = rawVal
+        .map((v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : ''))
+        .filter(Boolean)
+      if (items.length === 0) continue
+      formattedVal = items.join(locale === 'en' ? ', ' : '、')
+    } else {
+      continue
+    }
+    if (!formattedVal || formattedVal.length > 220) continue
+
+    const mapped = SCHEMA_KEY_LABELS[rawKey]
+    const label = mapped
+      ? locale === 'en'
+        ? mapped[1]
+        : mapped[0]
+      : locale === 'en'
+        ? ensurePureEn(
+            rawKey
+              .replace(/_zh$|_en$/, '')
+              .replace(/_/g, ' ')
+              .replace(/\b\w/g, (c) => c.toUpperCase()),
+          )
+        : rawKey.replace(/_zh$|_en$/, '')
+
+    const value = locale === 'en' ? localizeClinicalText(formattedVal, 'en') : formattedVal
+    if (value) {
+      entries.push({ key: rawKey, label, value })
+    }
+    if (entries.length >= 8) break
+  }
+  return entries
 }
 
 export function estimateOnlineChunks(content: string): number {
@@ -162,4 +382,3 @@ export function estimateOnlineChunks(content: string): number {
   }
   return Math.max(1, Math.ceil(trimmed.length / 700))
 }
-

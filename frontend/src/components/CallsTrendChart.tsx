@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useI18n } from '../../../shared/i18n'
 import type { HourlyCallPoint } from '../types/api'
 
 interface CallsTrendChartProps {
@@ -14,6 +15,7 @@ interface CallsTrendChartProps {
 }
 
 export default function CallsTrendChart({ data }: CallsTrendChartProps) {
+  const { isEn } = useI18n()
   return (
     <div className="h-[220px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -41,10 +43,18 @@ export default function CallsTrendChart({ data }: CallsTrendChartProps) {
               color: '#0F172A',
             }}
             formatter={(val, name) => [
-              `${Array.isArray(val) ? val.join(' / ') : (val ?? 0)} 次`,
-              name === 'total_calls' ? '总调用' : '护栏拦截',
+              isEn
+                ? `${Array.isArray(val) ? val.join(' / ') : (val ?? 0)} calls`
+                : `${Array.isArray(val) ? val.join(' / ') : (val ?? 0)} 次`,
+              name === 'total_calls'
+                ? isEn
+                  ? 'Total Calls'
+                  : '总调用'
+                : isEn
+                  ? 'Guardrail Blocks'
+                  : '护栏拦截',
             ]}
-            labelFormatter={(label) => `时段 ${label}（北京时间）`}
+            labelFormatter={(label) => (isEn ? `Hour ${label} (CST)` : `时段 ${label}（北京时间）`)}
           />
           <Area type="monotone" dataKey="total_calls" stroke="#0D9488" strokeWidth={2.2} fill="url(#callsGrad)" />
           <Area type="monotone" dataKey="blocked_calls" stroke="#DC2626" strokeWidth={2} fill="url(#blockedGrad)" />

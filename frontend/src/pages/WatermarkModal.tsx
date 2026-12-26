@@ -1,28 +1,28 @@
 import { Copy } from 'lucide-react'
+import { useI18n } from '../../../shared/i18n'
 import { FloatingModal } from '../components/FloatingModal'
 import type { useWorkbenchPage } from './useWorkbenchPage'
 
-
-export function WatermarkModal({state}: {state: ReturnType<typeof useWorkbenchPage>}) {
-  const {
-    handleCopy, watermarkDetail, setWatermarkDetail
-  } = state
-  return <>
+export function WatermarkModal({ state }: { state: ReturnType<typeof useWorkbenchPage> }) {
+  const { bi } = useI18n()
+  const { handleCopy, watermarkDetail, setWatermarkDetail } = state
+  return (
+    <>
       <FloatingModal
         open={Boolean(watermarkDetail)}
         onClose={() => setWatermarkDetail(null)}
-        title={`水位线原值详情 · ${watermarkDetail?.key || ''}`}
+        title={bi(`水位线原值详情 · ${watermarkDetail?.key || ''}`, `Watermark Raw Value · ${watermarkDetail?.key || ''}`)}
         maxWidthClass="max-w-[600px]"
         footer={
           <div className="flex justify-end gap-2">
             {watermarkDetail && (
               <button
                 type="button"
-                onClick={() => void handleCopy(watermarkDetail.raw, '水位线原值')}
+                onClick={() => void handleCopy(watermarkDetail.raw, bi('水位线原值', 'Watermark Raw Value'))}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0F766E] cursor-pointer"
               >
                 <Copy className="h-4 w-4" />
-                <span>复制原值</span>
+                <span>{bi('复制原值', 'Copy Raw Value')}</span>
               </button>
             )}
             <button
@@ -30,7 +30,7 @@ export function WatermarkModal({state}: {state: ReturnType<typeof useWorkbenchPa
               onClick={() => setWatermarkDetail(null)}
               className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 cursor-pointer"
             >
-              关闭
+              {bi('关闭', 'Close')}
             </button>
           </div>
         }
@@ -39,5 +39,6 @@ export function WatermarkModal({state}: {state: ReturnType<typeof useWorkbenchPa
           {watermarkDetail?.raw}
         </pre>
       </FloatingModal>
-  </>
+    </>
+  )
 }

@@ -1,64 +1,147 @@
 import { Bot, ChevronDown, ChevronUp, Code2, Copy, Search, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { Drawer } from 'vaul'
+import { bi as biStatic, getLocale, useI18n, type Locale } from '../../../shared/i18n'
+import {
+  localizeAgentName,
+  localizeClinicalText,
+  localizeGuardrailFlag,
+  localizePersonName,
+  localizeToolLabel,
+  localizeTransportLabel,
+} from '../../../shared/i18nData'
 import { Pagination } from '../components/Pagination'
 import { ServiceStateBanner, StatusBadge } from '../components/StatusBadge'
 import { cn, formatDateTime, formatShortId } from '../lib/utils'
 import type { AgentInteractionStep } from '../types/api'
 import type { useWorkbenchPage } from './useWorkbenchPage'
 
-function formatNativeDuration(us?: number | null, invoked?: boolean | null): string {
-  if (invoked === false) return '未调用'
-  if (us == null) return '未采集'
+function formatNativeDuration(us?: number | null, invoked?: boolean | null, locale: Locale = getLocale()): string {
+  if (invoked === false) return biStatic('未调用', 'Not Invoked', locale)
+  if (us == null) return biStatic('未采集', 'N/A', locale)
   return us < 1000 ? `${us} μs` : `${(us / 1000).toFixed(2)} ms`
 }
 
-function engineLabel(engine?: string | null): string {
+function engineLabel(engine?: string | null, locale: Locale = getLocale()): string {
   if (engine === 'rust_core' || engine === 'rust') return 'Rust'
   if (engine === 'python_fallback' || engine === 'python') return 'Python'
-  return engine === 'not_invoked' ? '未调用' : '未采集'
+  return engine === 'not_invoked' ? biStatic('未调用', 'Not Invoked', locale) : biStatic('未采集', 'N/A', locale)
+}
+
+function formatPatientLabel(raw: string, locale: Locale): string {
+  if (locale !== 'en') return raw
+  const trimmed = raw.trim()
+  if (!trimmed) return 'Unlinked Patient'
+  if (/未关联|无患者/.test(trimmed)) return 'Unlinked Patient'
+  if (/^[\u4e00-\u9fff]\*+[\u4e00-\u9fff]?$/.test(trimmed) || /^[\u4e00-\u9fff]{2,4}$/.test(trimmed)) {
+    return localizePersonName(trimmed, 'en')
+  }
+  return localizeClinicalText(trimmed, 'en')
+}
+
+function formatIoLabel(label: string, locale: Locale): string {
+  if (locale !== 'en') return label
+  const map: Record<string, string> = {
+    患者提问: 'Patient Inquiry',
+    医生提问: 'Doctor Inquiry',
+    用户提问: 'User Inquiry',
+    拍片医嘱: 'Imaging Order',
+    医嘱指令: 'Clinical Order',
+    清洗输入: 'Cleaning Input',
+    原始临床文本: 'Raw Clinical Input',
+    'AI 回复': 'AI Reply',
+    脱敏回复: 'De-Identified Reply',
+    护栏拦截回复: 'Guardrail-Blocked Reply',
+    影像生成结果: 'Imaging Result',
+    清洗结论: 'Cleaning Outcome',
+    智能体回复: 'Agent Reply',
+  }
+  const trimmed = label.trim()
+  return map[trimmed] || localizeClinicalText(trimmed, 'en')
+}
+
+function localizeJsonForDisplay(value: unknown, isEn: boolean): unknown {
+  if (!isEn) return value
+  if (typeof value === 'string') {
+    return /[\u4e00-\u9fff]/.test(value) ? localizeClinicalText(value, 'en') : value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => localizeJsonForDisplay(item, isEn))
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = localizeJsonForDisplay(v, isEn)
+    }
+    return out
+  }
+  return value
 }
 
 function StepLatencyWaterfall({ step }: { step: AgentInteractionStep }) {
+  const { locale, bi } = useI18n()
   const business = step.native_business_us
   const db = step.db_duration_ms
   const llm = step.llm_duration_ms
   const total = step.latency_ms
   const metric = ['search_grounded_medical_sop', 'query_verified_pricing_and_inventory'].includes(step.tool_name)
-    ? '词典查询'
+    ? bi('词典查询', 'Dict Lookup')
     : ['verify_agent_response', 'create_emr_draft', 'create_followup_draft'].includes(step.tool_name)
-      ? '禁忌检查'
-      : '业务计算'
-  const engine = step.native_business_engine ? `${engineLabel(step.native_business_engine)} · ` : ''
+      ? bi('禁忌检查', 'Contra Check')
+      : bi('业务计算', 'Core Compute')
+  const engine = step.native_business_engine ? `${engineLabel(step.native_business_engine, locale)} · ` : ''
   const parts = [
-    { label: `${engine}${metric} ${formatNativeDuration(business, step.native_business_invoked)}`, ms: business == null ? null : business / 1000, color: 'bg-[#0D9488]' },
-    { label: `数据库 ${db == null ? '未采集' : db + ' ms'}`, ms: db, color: 'bg-[#0284C7]' },
-    { label: `模型 ${llm == null ? '未采集' : llm.toLocaleString() + ' ms'}`, ms: llm, color: 'bg-slate-600' },
+    {
+      label: `${engine}${metric} ${formatNativeDuration(business, step.native_business_invoked, locale)}`,
+      ms: business == null ? null : business / 1000,
+      color: 'bg-[#0D9488]',
+    },
+    {
+      label: `${bi('数据库', 'DB')} ${db == null ? bi('未采集', 'N/A') : `${db} ms`}`,
+      ms: db,
+      color: 'bg-[#0284C7]',
+    },
+    {
+      label: `${bi('模型', 'LLM')} ${llm == null ? bi('未采集', 'N/A') : `${llm.toLocaleString()} ms`}`,
+      ms: llm,
+      color: 'bg-slate-600',
+    },
   ]
   // 调用结束后单独计量审计脱敏。分项有重叠或计时精度不足时，仅显示读数。
   const measured = parts.reduce((sum, part) => sum + (part.ms ?? 0), 0)
   return (
-    <div className="pl-7 space-y-1.5" aria-label="调用分项耗时">
+    <div className="pl-7 space-y-1.5" aria-label={bi('调用分项耗时', 'Step latency breakdown')}>
       {measured > 0 && measured <= total && (
-        <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100" title="灰色为未分项计时的部分">
-          {parts.map(part => part.ms != null && part.ms > 0 && (
-            <div key={part.label} style={{ width: `${part.ms / total * 100}%` }} className={part.color} title={part.label} />
-          ))}
+        <div
+          className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100"
+          title={bi('灰色为未分项计时的部分', 'Gray represents unattributed overhead')}
+        >
+          {parts.map(
+            (part) =>
+              part.ms != null &&
+              part.ms > 0 && (
+                <div key={part.label} style={{ width: `${(part.ms / total) * 100}%` }} className={part.color} title={part.label} />
+              ),
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-600 tabular-nums">
-        {parts.map(part => (
+        {parts.map((part) => (
           <span key={part.label} className="inline-flex items-center gap-1">
             <span className={`h-2 w-2 rounded-full ${part.color}`} />
             {part.label}
           </span>
         ))}
-        <span>审计脱敏 {formatNativeDuration(step.native_audit_scrub_us, step.native_audit_scrub_invoked)}（另计）</span>
+        <span>
+          {bi('审计脱敏', 'Audit Scrub')} {formatNativeDuration(step.native_audit_scrub_us, step.native_audit_scrub_invoked, locale)}
+          {bi('（另计）', ' (separate)')}
+        </span>
       </div>
     </div>
   )
 }
 
 export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof useWorkbenchPage> }) {
+  const { locale, isEn, bi } = useI18n()
   const {
     handleCopy, selectedAgentKey, interactionKeyword, guardrailOnly, traceDrawerOpen,
     interactionPage, interactionPageSize, interactionTotal, interactionTotalPages, interactionCountsByAgent,
@@ -66,6 +149,13 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
     setSelectedAgentKey, setInteractionKeyword, setGuardrailOnly, setTraceDrawerOpen, setInteractionPage,
     setInteractionPageSize, setExpandedInteractionId, setShowRawStepKey, setTraceReloadKey, onClearTraceFilter,
   } = state
+
+  const agentTabs = [
+    { key: 'ALL', label: bi('全部智能体', 'All Agents') },
+    { key: 'CLINIC_CS_AGENT', label: localizeAgentName('CLINIC_CS_AGENT', '诊所 AI 智能客服', locale) },
+    { key: 'IMAGING_AI_AGENT', label: localizeAgentName('IMAGING_AI_AGENT', '影像 AI 拍片 Agent', locale) },
+    { key: 'AUTO_CLEANING_AGENT', label: localizeAgentName('AUTO_CLEANING_AGENT', '中台自动清洗 Agent', locale) },
+  ]
 
   return (
     <Drawer.Root
@@ -83,17 +173,20 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
             <div className="min-w-0">
               <Drawer.Title className="text-[17px] font-bold text-slate-900 truncate flex items-center gap-2">
                 <Sparkles className="h-4.5 w-4.5 text-[#0D9488] shrink-0" />
-                <span>Agent 对话回复与 MCP 链路透视</span>
+                <span>{bi('Agent 对话回复与 MCP 链路透视', 'Agent Conversations & MCP Trace Inspector')}</span>
               </Drawer.Title>
               <Drawer.Description className="text-[13px] text-slate-600 mt-0.5">
-                展开查看调用树、分项耗时和根据脱敏审计快照重建的 JSON-RPC。
+                {bi(
+                  '展开查看调用树、分项耗时和根据脱敏审计快照重建的 JSON-RPC。',
+                  'Expand to inspect call trees, latency breakdown, and JSON-RPC reconstructed from de-identified audit snapshots.',
+                )}
               </Drawer.Description>
             </div>
             <button
               type="button"
               onClick={() => setTraceDrawerOpen(false)}
               className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0"
-              aria-label="关闭对话透视抽屉"
+              aria-label={bi('关闭对话透视抽屉', 'Close trace inspector drawer')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -102,12 +195,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
           {/* 顶部智能体切换标签与搜索过滤 */}
           <div className="border-b border-slate-200 px-6 py-3 bg-slate-50/80 space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                { key: 'ALL', label: '全部智能体' },
-                { key: 'CLINIC_CS_AGENT', label: '诊所 AI 智能客服' },
-                { key: 'IMAGING_AI_AGENT', label: '影像 AI 拍片 Agent' },
-                { key: 'AUTO_CLEANING_AGENT', label: '中台自动清洗 Agent' },
-              ].map((tab) => {
+              {agentTabs.map((tab) => {
                 const active = selectedAgentKey === tab.key
                 const cnt = tab.key === 'ALL' ? undefined : interactionCountsByAgent[tab.key]
                 return (
@@ -145,7 +233,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                 )}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span>仅看护栏拦截</span>
+                <span>{bi('仅看护栏拦截', 'Guardrail Blocks Only')}</span>
               </button>
             </div>
 
@@ -158,7 +246,10 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                   setInteractionKeyword(e.target.value)
                   setInteractionPage(1)
                 }}
-                placeholder="搜索提问内容、AI 回复关键词、链路编号或脱敏患者编号…"
+                placeholder={bi(
+                  '搜索提问内容、AI 回复关键词、链路编号或脱敏患者编号…',
+                  'Search prompts, AI replies, trace IDs, or de-identified patient codes…',
+                )}
                 className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-[13px] text-slate-900"
               />
             </div>
@@ -173,11 +264,20 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                 retrying={loadingTraces}
               />
             ) : loadingTraces ? (
-              <p className="text-[14px] text-slate-600 py-10 text-center">正在加载 Agent 对话与 MCP 审计链路…</p>
+              <p className="text-[14px] text-slate-600 py-10 text-center">
+                {bi('正在加载 Agent 对话与 MCP 审计链路…', 'Loading Agent conversations and MCP audit traces…')}
+              </p>
             ) : interactions.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center space-y-1.5">
-                <p className="text-[14px] font-semibold text-slate-800">暂无匹配的交互记录</p>
-                <p className="text-[13px] text-slate-500">可切换其他智能体分类或取消「仅看护栏拦截」筛选。</p>
+                <p className="text-[14px] font-semibold text-slate-800">
+                  {bi('暂无匹配的交互记录', 'No matching interaction records')}
+                </p>
+                <p className="text-[13px] text-slate-500">
+                  {bi(
+                    '可切换其他智能体分类或取消「仅看护栏拦截」筛选。',
+                    'Try switching Agent categories or clearing the "Guardrail Blocks Only" filter.',
+                  )}
+                </p>
               </div>
             ) : (
               interactions.map((item) => {
@@ -196,7 +296,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                           : 'border-slate-200 bg-white hover:border-slate-300',
                     )}
                   >
-                    {/* 第一层：默认可见的直观中文对话卡片 */}
+                    {/* 第一层：默认可见的直观对话卡片 */}
                     <button
                       type="button"
                       onClick={() =>
@@ -208,27 +308,35 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[12px] font-bold text-[#0F766E]">
                             <Bot className="h-3.5 w-3.5" />
-                            {item.agent_name_zh}
+                            {localizeAgentName(item.agent_key, item.agent_name_zh, locale)}
                           </span>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-medium text-slate-700">
-                            {item.patient_label}
+                            {formatPatientLabel(item.patient_label, locale)}
                           </span>
                           <StatusBadge
                             tone={isBlocked ? 'conflict' : isWarning ? 'pending' : 'verified'}
-                            label={isBlocked ? '护栏已拦截' : isWarning ? '临床提醒' : '安全放行'}
+                            label={
+                              isBlocked
+                                ? bi('护栏已拦截', 'Blocked')
+                                : isWarning
+                                  ? bi('临床提醒', 'Clinical Alert')
+                                  : bi('安全放行', 'Passed')
+                            }
                             compact
                           />
                         </div>
                         <span className="text-[12px] text-slate-500 tabular-nums shrink-0">
-                          {formatDateTime(item.created_at)}
+                          {formatDateTime(item.created_at, locale)}
                           {item.total_latency_ms > 0 ? ` · ${item.total_latency_ms} ms` : ''}
                         </span>
                       </div>
 
                       <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5">
-                        <div className="text-[11px] font-semibold text-slate-500 mb-1">{item.input_label}</div>
+                        <div className="text-[11px] font-semibold text-slate-500 mb-1">
+                          {formatIoLabel(item.input_label, locale)}
+                        </div>
                         <p className="text-[13px] text-slate-800 leading-relaxed whitespace-pre-wrap break-words line-clamp-3">
-                          {item.input_text}
+                          {isEn ? localizeClinicalText(item.input_text, 'en') : item.input_text}
                         </p>
                       </div>
 
@@ -240,9 +348,11 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className={cn('text-[11px] font-bold', isBlocked ? 'text-rose-700' : 'text-[#0F766E]')}>
-                            {item.output_label}
+                            {formatIoLabel(item.output_label, locale)}
                           </span>
-                          <span className="text-[11px] text-slate-500">{item.guardrail_summary}</span>
+                          <span className="text-[11px] text-slate-500">
+                            {isEn ? localizeClinicalText(item.guardrail_summary, 'en') : item.guardrail_summary}
+                          </span>
                         </div>
                         <p
                           className={cn(
@@ -250,7 +360,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                             !isExpanded && 'line-clamp-4',
                           )}
                         >
-                          {item.output_text}
+                          {isEn ? localizeClinicalText(item.output_text, 'en') : item.output_text}
                         </p>
                       </div>
 
@@ -261,17 +371,17 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                               key={tag}
                               className="rounded-md bg-slate-100 border border-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-700"
                             >
-                              {tag}
+                              {isEn ? localizeClinicalText(tag, 'en') : tag}
                             </span>
                           ))}
                         </div>
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F766E] shrink-0">
                           <span>
                             {isExpanded
-                              ? '收起 MCP 调用树'
+                              ? bi('收起 MCP 调用树', 'Collapse MCP Call Tree')
                               : item.steps.length > 0
-                                ? `点击查看 ${item.steps.length} 步 MCP 调用明细`
-                                : '查看追踪编号'}
+                                ? bi(`点击查看 ${item.steps.length} 步 MCP 调用明细`, `Inspect ${item.steps.length} MCP step(s)`)
+                                : bi('查看追踪编号', 'View Trace ID')}
                           </span>
                           {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                         </span>
@@ -284,11 +394,16 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
                             <ShieldCheck className="h-4 w-4 text-[#0D9488]" />
-                            <span>MCP 底层调用树（共 {item.steps.length} 个实测节点）</span>
+                            <span>
+                              {bi(
+                                `MCP 底层调用树（共 ${item.steps.length} 个实测节点）`,
+                                `MCP Call Tree (${item.steps.length} Measured Span(s))`,
+                              )}
+                            </span>
                           </div>
                           <button
                             type="button"
-                            onClick={() => void handleCopy(item.trace_id, '链路编号')}
+                            onClick={() => void handleCopy(item.trace_id, bi('链路编号', 'Trace ID'))}
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-mono text-slate-600 hover:border-[#0D9488] cursor-pointer"
                           >
                             <span>Trace {formatShortId(item.trace_id, 10)}</span>
@@ -298,7 +413,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
 
                         {item.steps.length === 0 ? (
                           <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-[12px] text-slate-500">
-                            暂无可关联的工具调用明细。
+                            {bi('暂无可关联的工具调用明细。', 'No linked tool call details available.')}
                           </div>
                         ) : (
                           <ol className="space-y-2.5">
@@ -306,9 +421,21 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                               const rawKey = `${item.interaction_id}-${step.span_id || step.seq_no}`
                               const rawOpen = Boolean(showRawStepKey[rawKey])
                               const kindBadge = step.primitive_kind || 'Tool'
-                              const transportBadge = step.transport_label_zh || step.transport || '通道未采集'
+                              const transportBadge =
+                                step.transport || step.transport_label_zh
+                                  ? localizeTransportLabel(step.transport, step.transport_label_zh, locale)
+                                  : bi('通道未采集', 'Transport N/A')
                               const version = step.negotiated_protocol_version || step.mcp_protocol_version
-                              const protoBadge = !version ? '协议未采集' : step.version_source === 'internal_contract' ? `内部约定 ${version}` : `MCP ${version}`
+                              const protoBadge = !version
+                                ? bi('协议未采集', 'Protocol N/A')
+                                : step.version_source === 'internal_contract'
+                                  ? bi(`内部约定 ${version}`, `Internal ${version}`)
+                                  : `MCP ${version}`
+                              const displayFlags = isEn
+                                ? (step.guardrail_flags.length > 0 ? step.guardrail_flags : step.guardrail_flags_zh).map((f) =>
+                                    localizeGuardrailFlag(f, 'en'),
+                                  )
+                                : step.guardrail_flags_zh
                               return (
                                 <li
                                   key={rawKey}
@@ -341,7 +468,7 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                                         {protoBadge}
                                       </span>
                                       <span className="text-[13px] font-bold text-slate-900">
-                                        {step.tool_label_zh}
+                                        {localizeToolLabel(step.tool_name, step.tool_label_zh, locale)}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
@@ -357,7 +484,11 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                                         className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:border-[#0D9488] hover:text-[#0F766E] cursor-pointer"
                                       >
                                         <Code2 className="h-3 w-3" />
-                                        <span>{rawOpen ? '隐藏 JSON-RPC' : '查看重建 JSON-RPC'}</span>
+                                        <span>
+                                          {rawOpen
+                                            ? bi('隐藏 JSON-RPC', 'Hide JSON-RPC')
+                                            : bi('查看重建 JSON-RPC', 'Inspect JSON-RPC')}
+                                        </span>
                                       </button>
                                     </div>
                                   </div>
@@ -369,15 +500,15 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                                   )}
 
                                   <p className="text-[13px] text-slate-700 leading-relaxed pl-7">
-                                    {step.summary_zh}
+                                    {isEn ? localizeClinicalText(step.summary_zh, 'en') : step.summary_zh}
                                   </p>
 
                                   {/* 分项计时 */}
                                   <StepLatencyWaterfall step={step} />
 
-                                  {step.guardrail_flags_zh.length > 0 && (
+                                  {displayFlags.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5 pl-7">
-                                      {step.guardrail_flags_zh.map((gz) => (
+                                      {displayFlags.map((gz) => (
                                         <span
                                           key={gz}
                                           className="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-semibold text-rose-700"
@@ -391,21 +522,47 @@ export function InteractionTraceDrawer({ state }: { state: ReturnType<typeof use
                                   {rawOpen && (
                                     <div className="mt-2 sm:ml-7 space-y-2 break-words">
                                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
-                                        <p className="w-full">按脱敏审计快照重建 JSON-RPC，ID 取自 span_id 或 trace_id。此视图不代表原始 HTTP 报文。</p>
-                                        {step.trace_id && <p className="w-full break-all">本步调用 {step.trace_id}</p>}
-                                        {step.parent_trace_id && <p className="w-full break-all">关联上级 {step.parent_trace_id}</p>}
+                                        <p className="w-full">
+                                          {bi(
+                                            '按脱敏审计快照重建 JSON-RPC，ID 取自 span_id 或 trace_id。此视图不代表原始 HTTP 报文。',
+                                            'JSON-RPC reconstructed from de-identified audit snapshot (ID from span_id or trace_id). Not raw HTTP wire payload.',
+                                          )}
+                                        </p>
+                                        {step.trace_id && (
+                                          <p className="w-full break-all">
+                                            {bi('本步调用', 'Step Trace')} {step.trace_id}
+                                          </p>
+                                        )}
+                                        {step.parent_trace_id && (
+                                          <p className="w-full break-all">
+                                            {bi('关联上级', 'Parent Trace')} {step.parent_trace_id}
+                                          </p>
+                                        )}
                                         <span>{protoBadge}</span>
                                         <span>·</span>
-                                        <span>方法：{step.mcp_method || '未采集'}</span>
+                                        <span>
+                                          {bi('方法：', 'Method: ')}
+                                          {step.mcp_method || bi('未采集', 'N/A')}
+                                        </span>
                                         <span>·</span>
-                                        <span>引擎：{engineLabel(step.actual_native_engine || step.native_engine)}</span>
+                                        <span>
+                                          {bi('引擎：', 'Engine: ')}
+                                          {engineLabel(step.actual_native_engine || step.native_engine, locale)}
+                                        </span>
                                       </div>
-                                      <pre tabIndex={0} aria-label="脱敏重建报文" className="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100 font-mono leading-relaxed max-h-[240px]">
+                                      <pre
+                                        tabIndex={0}
+                                        aria-label={bi('脱敏重建报文', 'De-identified reconstructed payload')}
+                                        className="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100 font-mono leading-relaxed max-h-[240px]"
+                                      >
                                         {JSON.stringify(
-                                          {
-                                            request: step.jsonrpc_request ?? step.raw_input,
-                                            response: step.jsonrpc_response ?? step.raw_output,
-                                          },
+                                          localizeJsonForDisplay(
+                                            {
+                                              request: step.jsonrpc_request ?? step.raw_input,
+                                              response: step.jsonrpc_response ?? step.raw_output,
+                                            },
+                                            isEn,
+                                          ),
                                           null,
                                           2,
                                         )}

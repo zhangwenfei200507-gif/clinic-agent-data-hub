@@ -1,10 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { LogOut } from 'lucide-react'
+import { useI18n, useLocale } from '../../../shared/i18n'
+import { localizeClinicalText, localizePersonName } from '../../../shared/i18nData'
+import { LanguageSwitch } from '../../../shared/LanguageSwitch'
 import { api } from '../lib/api'
 
 export function StaffHeader({ name, title, links = [] }: { name: string; title: string; links?: { href: string; title: string }[] }) {
+  const { locale, bi } = useI18n()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const displayName = name ? localizePersonName(name, locale) : ''
 
   async function logout() {
     setError('')
@@ -21,17 +26,20 @@ export function StaffHeader({ name, title, links = [] }: { name: string; title: 
   return <header className="staff-masthead">
     <div className="staff-brand">
       <span className="staff-brand-mark"><ToothMark size={28}/></span>
-      <div><span>诊所服务平台</span><h1>{title}</h1></div>
+      <div><span>{bi('诊所服务平台', 'Dental Clinic Platform')}</span><h1>{title}</h1></div>
     </div>
-    {name && <div className="staff-account">
-      {links.map(link => <a key={link.href} className="button staff-logout" href={link.href}>{link.title}</a>)}
-      <span className="staff-avatar" aria-hidden="true">{Array.from(name)[0]}</span>
-      <span className="staff-name" title={name}>{name}</span>
-      <button className="staff-logout" disabled={busy} onClick={() => void logout()}>
-        <LogOut size={16} aria-hidden="true"/>{busy ? '正在退出' : '退出'}
-      </button>
-    </div>}
-    {error && <p className="staff-header-error" role="alert">{error}</p>}
+    <div className="staff-account">
+      {name && links.map(link => <a key={link.href} className="button staff-logout" href={link.href}>{link.title}</a>)}
+      <LanguageSwitch variant="staff-header" />
+      {name && <>
+        <span className="staff-avatar" aria-hidden="true">{Array.from(displayName)[0]}</span>
+        <span className="staff-name" title={displayName}>{displayName}</span>
+        <button className="staff-logout" disabled={busy} onClick={() => void logout()}>
+          <LogOut size={16} aria-hidden="true"/>{busy ? bi('正在退出', 'Signing out') : bi('退出', 'Sign out')}
+        </button>
+      </>}
+    </div>
+    {error && <p className="staff-header-error" role="alert">{localizeClinicalText(error, locale)}</p>}
   </header>
 }
 
@@ -45,14 +53,19 @@ export function WorkEmpty({ icon, title, children }: {
   </div>
 }
 
-const workClock = new Intl.DateTimeFormat('zh-CN', {
+const workClockZh = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
+const workClockEn = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+})
+
 export function WorkTime({ value }: { value: string }) {
+  const locale = useLocale()
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return <time dateTime={date.toISOString()}>{workClock.format(date)}</time>
+  return <time dateTime={date.toISOString()}>{(locale === 'en' ? workClockEn : workClockZh).format(date)}</time>
 }
 
 

@@ -1,17 +1,34 @@
-import { ChevronRight,Search } from 'lucide-react'
+import { ChevronRight, Search } from 'lucide-react'
+import { useI18n } from '../../../shared/i18n'
+import {
+  localizeDictionaryItem,
+  localizeDictSystemLabel,
+  localizeDictSystemSource,
+} from '../../../shared/i18nData'
 import { Pagination } from '../components/Pagination'
 import { ServiceStateBanner } from '../components/StatusBadge'
 import { cn } from '../lib/utils'
-import { extractClinicalDetail,extractDictDomain,getDictSystemBadgeClass,getDictSystemLabel,getDisplayAliases } from './KnowledgeAssetsFormat'
+import {
+  ensurePureEn,
+  extractClinicalDetail,
+  extractDictDomain,
+  getDictSystemBadgeClass,
+  getDictSystemLabel,
+  getDisplayAliases,
+} from './KnowledgeAssetsFormat'
 import type { useKnowledgeAssetsPage } from './useKnowledgeAssetsPage'
 
-export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowledgeAssetsPage>}) {
+export function GoldenDictionaryTab({ state }: { state: ReturnType<typeof useKnowledgeAssetsPage> }) {
+  const { locale, isEn, bi } = useI18n()
   const {
     dictSystem, dictKeyword, dictPage, dictPageSize, dictFilteredTotal,
     dictTotalPages, dictSystemOptions, dictTotal, dictItems, loadingDict,
     dictError, setDictSystem, setDictKeyword, setDictPage, setDictPageSize,
     setSelectedDictItem, setDictReloadKey, activeTab
   } = state
+
+  const localizedDictError = dictError && isEn ? { ...dictError, message: ensurePureEn(dictError.message) } : dictError
+
   return <>
       {activeTab === 'dictionaries' && (
         <section className="mac-card p-5 space-y-4 min-w-0">
@@ -25,17 +42,26 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                   setDictKeyword(e.target.value)
                   setDictPage(1)
                 }}
-                aria-label="检索黄金医学词典" placeholder="检索术语、症状或别名…"
+                aria-label={bi('检索黄金医学词典', 'Search Golden Medical Dictionary')}
+                placeholder={bi('检索术语、症状或别名…', 'Search terms, symptoms, or aliases…')}
                 className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-[14px] text-slate-900"
               />
             </div>
             <span className="text-[13px] font-medium text-slate-600 tabular-nums">
-              全库激活 <strong>{dictTotal}</strong> 条 · 当前筛选匹配 <strong>{dictFilteredTotal}</strong> 条
+              {isEn ? (
+                <>
+                  <strong>{dictTotal}</strong> active terms · <strong>{dictFilteredTotal}</strong> matched
+                </>
+              ) : (
+                <>
+                  全库激活 <strong>{dictTotal}</strong> 条 · 当前筛选匹配 <strong>{dictFilteredTotal}</strong> 条
+                </>
+              )}
             </span>
           </div>
 
-          {/* 100% 中文体系筛选标签（口腔种植词典 / 牙齿矫正词典优先排前） */}
-          <div className="flex flex-wrap gap-2" role="group" aria-label="黄金医学词典分类筛选">
+          {/* 14 大词典体系筛选标签 */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={bi('黄金医学词典分类筛选', 'Filter by Golden Dictionary System')}>
             <button
               type="button"
               onClick={() => {
@@ -49,7 +75,7 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50',
               )}
             >
-              <span>全部词典</span>
+              <span>{bi('全部词典', 'All Dictionaries')}</span>
               <span
                 className={cn(
                   'rounded-full px-1.5 text-[11px] font-bold tabular-nums',
@@ -62,7 +88,7 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
 
             {dictSystemOptions.map((opt) => {
               const active = dictSystem === opt.code
-              const label = opt.label || getDictSystemLabel(opt.code)
+              const label = localizeDictSystemLabel(opt.code, opt.label || getDictSystemLabel(opt.code, 'zh'), locale)
               return (
                 <button
                   key={opt.code}
@@ -78,7 +104,7 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                       : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50',
                   )}
                 >
-                  <span>{label}</span>
+                  <span>{isEn ? ensurePureEn(label) : label}</span>
                   <span
                     className={cn(
                       'rounded-full px-1.5 text-[11px] font-bold tabular-nums',
@@ -92,10 +118,10 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
             })}
           </div>
 
-          {dictError ? (
+          {localizedDictError ? (
             <ServiceStateBanner
-              error={dictError}
-              title="黄金医学词典加载失败"
+              error={localizedDictError}
+              title={bi('黄金医学词典加载失败', 'Failed to Load Golden Medical Dictionary')}
               onRetry={() => setDictReloadKey((k) => k + 1)}
               retrying={loadingDict}
             />
@@ -105,33 +131,44 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[13px] font-semibold text-slate-700">
-                      <th className="py-3 px-4 whitespace-nowrap">所属词典</th>
-                      <th className="py-3 px-4">标准中文名称</th>
-                      <th className="py-3 px-4">临床口语别名</th>
-                      <th className="py-3 px-4">权威出处与临床说明</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{bi('所属词典', 'Dictionary System')}</th>
+                      <th className="py-3 px-4">{bi('标准中文名称', 'Standard Term')}</th>
+                      <th className="py-3 px-4">{bi('临床口语别名', 'Clinical Aliases')}</th>
+                      <th className="py-3 px-4">{bi('权威出处与临床说明', 'Authoritative Source & Clinical Notes')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-[14px]">
                     {loadingDict ? (
                       <tr>
                         <td colSpan={4} className="py-8 text-center text-slate-600">
-                          正在检索黄金医学词典…
+                          {bi('正在检索黄金医学词典…', 'Searching golden medical dictionary…')}
                         </td>
                       </tr>
                     ) : dictItems.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-8 text-center text-slate-600">
-                          未找到匹配词条
+                          {bi('未找到匹配词条', 'No matching dictionary entries found')}
                         </td>
                       </tr>
                     ) : (
                       dictItems.map((row) => {
-                        const sysLabel = getDictSystemLabel(row)
+                        const localized = localizeDictionaryItem(row, locale)
+                        const sysLabel = localizeDictSystemLabel(
+                          row.code_system,
+                          row.code_system_label || getDictSystemLabel(row, 'zh'),
+                          locale,
+                        )
                         const badgeClass = getDictSystemBadgeClass(row.code_system)
-                        const displayAliases = getDisplayAliases(row.aliases || [])
-                        const domain = extractDictDomain(row)
-                        const detail = extractClinicalDetail(row)
-                        const authority = row.authority_source || '口腔临床标准词典'
+                        const displayName = isEn ? ensurePureEn(localized.name) : row.display_name_zh
+                        const displayAliases = isEn
+                          ? localized.aliases.map((a) => ensurePureEn(a)).filter(Boolean)
+                          : getDisplayAliases(row.aliases || [], 'zh')
+                        const domain = extractDictDomain(row, locale)
+                        const detail = extractClinicalDetail(row, locale)
+                        const rawAuthority =
+                          localizeDictSystemSource(row.code_system, row.authority_source, locale) ||
+                          bi('口腔临床标准词典', 'Standard Dental Dictionary')
+                        const authority = isEn ? ensurePureEn(rawAuthority) : rawAuthority
                         return (
                           <tr
                             key={`${row.code_system}-${row.code_value}`}
@@ -142,19 +179,21 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                               <span
                                 className={cn(
                                   'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-bold',
-                                  badgeClass, 'dictionary-badge',
+                                  badgeClass,
+                                  'dictionary-badge',
                                 )}
                               >
-                                {sysLabel}
+                                {isEn ? ensurePureEn(sysLabel) : sysLabel}
                               </span>
                             </td>
                             <td className="py-3.5 px-4 align-top min-w-[210px]">
                               <div className="dictionary-name font-semibold">
-                                {row.display_name_zh}
+                                {displayName}
                               </div>
                               {domain && (
                                 <div className="mt-0.5 text-[12px] text-slate-500">
-                                  临床子域：{domain}
+                                  {bi('临床子域：', 'Subdomain: ')}
+                                  {domain}
                                 </div>
                               )}
                             </td>
@@ -177,7 +216,9 @@ export function GoldenDictionaryTab({state}: {state: ReturnType<typeof useKnowle
                                     )}
                                   </>
                                 ) : (
-                                  <span className="text-[12px] text-slate-400">标准单一术语</span>
+                                  <span className="text-[12px] text-slate-400">
+                                    {bi('标准单一术语', 'Canonical single term')}
+                                  </span>
                                 )}
                               </div>
                             </td>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useI18n } from '../../../shared/i18n'
 import { cn } from '../lib/utils'
 
 interface FloatingModalProps {
@@ -31,6 +32,7 @@ export function FloatingModal({
   maxWidthClass = 'max-w-[920px]',
   children,
 }: FloatingModalProps) {
+  const { bi } = useI18n()
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
@@ -125,7 +127,7 @@ export function FloatingModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭浮动窗口"
+            aria-label={bi('关闭浮动窗口', 'Close dialog')}
             className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />

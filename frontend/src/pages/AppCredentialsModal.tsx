@@ -1,31 +1,40 @@
-import { Copy,ShieldAlert } from 'lucide-react'
+import { Copy, ShieldAlert } from 'lucide-react'
+import { getRoleLabel } from '../../../shared/clinicalDict'
+import { useI18n } from '../../../shared/i18n'
 import { FloatingModal } from '../components/FloatingModal'
 import { cn } from '../lib/utils'
 import type { OperatorRole } from '../types/api'
 import type { useWorkbenchPage } from './useWorkbenchPage'
 
-
-export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbenchPage>}) {
+export function AppCredentialsModal({ state }: { state: ReturnType<typeof useWorkbenchPage> }) {
+  const { locale, bi } = useI18n()
   const {
     handleCopy, handleCreateApp, toggleRole, createOpen, newAppId,
     newAppName, newAppRpm, newAppRoles, creatingApp, secretModal,
-    setCreateOpen, setNewAppId, setNewAppName, setNewAppRpm, setSecretModal
+    setCreateOpen, setNewAppId, setNewAppName, setNewAppRpm, setSecretModal,
   } = state
-  return <>
+
+  return (
+    <>
       <FloatingModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="接入新的 Agent 应用"
-        subtitle="注册外部客服或医生端应用并签发带 Redis 限流的专属 API Key"
+        title={bi('接入新的 Agent 应用', 'Register New Agent Application')}
+        subtitle={bi(
+          '注册外部客服或医生端应用并签发带 Redis 限流的专属 API Key',
+          'Register an external concierge or clinician app and issue a Redis rate-limited API Key',
+        )}
         maxWidthClass="max-w-[500px]"
       >
         <form onSubmit={handleCreateApp} className="space-y-4">
           <label className="block">
-            <span className="text-[14px] font-medium text-slate-800">应用唯一标识 (app_id)</span>
+            <span className="text-[14px] font-medium text-slate-800">
+              {bi('应用唯一标识 (app_id)', 'Application ID (app_id)')}
+            </span>
             <input
               type="text"
               required
-              placeholder="如 DENTAL_CS_AGENT_01"
+              placeholder={bi('如 DENTAL_CS_AGENT_01', 'e.g., DENTAL_CS_AGENT_01')}
               value={newAppId}
               onChange={(e) => setNewAppId(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-[14px] font-mono text-slate-900"
@@ -33,11 +42,11 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
           </label>
 
           <label className="block">
-            <span className="text-[14px] font-medium text-slate-800">应用名称</span>
+            <span className="text-[14px] font-medium text-slate-800">{bi('应用名称', 'Application Name')}</span>
             <input
               type="text"
               required
-              placeholder="如 口腔平台患者客服 Agent"
+              placeholder={bi('如 口腔平台患者客服 Agent', 'e.g., Dental Patient Concierge Agent')}
               value={newAppName}
               onChange={(e) => setNewAppName(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-[14px] text-slate-900"
@@ -45,7 +54,9 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
           </label>
 
           <div>
-            <span className="text-[14px] font-medium text-slate-800">允许使用的最小权限角色（防提权锁定）</span>
+            <span className="text-[14px] font-medium text-slate-800">
+              {bi('允许使用的最小权限角色（防提权锁定）', 'Allowed Least-Privilege Roles (Privilege Lock)')}
+            </span>
             <div className="mt-2 flex flex-wrap gap-2">
               {(['FRONT_DESK', 'CONSULTANT', 'NURSE', 'DOCTOR', 'ADMIN'] as OperatorRole[]).map((role) => {
                 const selected = newAppRoles.includes(role)
@@ -61,7 +72,7 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
                     )}
                   >
-                    {role}
+                    {getRoleLabel(role, locale)}
                   </button>
                 )
               })}
@@ -69,7 +80,9 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
           </div>
 
           <label className="block">
-            <span className="text-[14px] font-medium text-slate-800">Redis 每分钟限流配额（次/分钟）</span>
+            <span className="text-[14px] font-medium text-slate-800">
+              {bi('Redis 每分钟限流配额（次/分钟）', 'Redis Rate Limit Quota (req/min)')}
+            </span>
             <input
               type="number"
               min={1}
@@ -86,14 +99,14 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
               onClick={() => setCreateOpen(false)}
               className="rounded-xl border border-slate-300 px-4 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              取消
+              {bi('取消', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={creatingApp}
               className="rounded-xl bg-[#0D9488] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#0F766E] disabled:opacity-50 cursor-pointer"
             >
-              {creatingApp ? '签发中…' : '创建并签发 API Key'}
+              {creatingApp ? bi('签发中…', 'Issuing…') : bi('创建并签发 API Key', 'Create & Issue API Key')}
             </button>
           </div>
         </form>
@@ -111,11 +124,11 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
             {secretModal && (
               <button
                 type="button"
-                onClick={() => void handleCopy(secretModal.secret, '凭证')}
+                onClick={() => void handleCopy(secretModal.secret, bi('凭证', 'Credential'))}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#0F766E] cursor-pointer"
               >
                 <Copy className="h-4 w-4" />
-                <span>一键复制</span>
+                <span>{bi('一键复制', 'Copy Secret')}</span>
               </button>
             )}
             <button
@@ -123,18 +136,24 @@ export function AppCredentialsModal({state}: {state: ReturnType<typeof useWorkbe
               onClick={() => setSecretModal(null)}
               className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              我已保存
+              {bi('我已保存', 'I Have Saved It')}
             </button>
           </div>
         }
       >
         <div className="flex items-start gap-2.5 mb-3 text-[13px] text-[#B45309] bg-[#FFFBEB] border border-[#F59E0B] rounded-xl p-3">
           <ShieldAlert className="h-4.5 w-4.5 shrink-0 mt-0.5" />
-          <span>请妥善保管该凭证，关闭窗口后明文将不再显示。</span>
+          <span>
+            {bi(
+              '请妥善保管该凭证，关闭窗口后明文将不再显示。',
+              'Store this credential securely. Plaintext will not be displayed again after closing.',
+            )}
+          </span>
         </div>
         <div className="rounded-xl bg-slate-900 p-4 font-mono text-[13px] text-emerald-300 break-all select-all">
           {secretModal?.secret}
         </div>
       </FloatingModal>
-  </>
+    </>
+  )
 }

@@ -1,13 +1,12 @@
-import { factLabels } from '../../lib/cleaningLabels'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertOctagon, ChevronDown, FileText, Info, MessageSquare, Play, ShieldCheck, Sparkles } from 'lucide-react'
-import { api, isAbortError } from '../../lib/api'
-import { classifyApiError, type RequestErrorInfo } from '../../lib/api'
-import { cn, formatDateTime } from '../../lib/utils'
-import type { OperatorSession } from '../../types/api'
-import type { DiagnosticCleaningPreviewResponse, DiagnosticSyntheticPatient } from '../../types/api'
-import { ServiceStateBanner } from '../StatusBadge'
-import { StatusBadge } from '../StatusBadge'
+import { formatLocalizedDateTime, useI18n, type Locale } from '../../../../shared/i18n'
+import { localizeClinicalText, localizeOutcomeLabel, localizeToothName } from '../../../../shared/i18nData'
+import { api, classifyApiError, isAbortError, type RequestErrorInfo } from '../../lib/api'
+import { factLabels, getFactLabel } from '../../lib/cleaningLabels'
+import { cn } from '../../lib/utils'
+import type { DiagnosticCleaningPreviewResponse, DiagnosticSyntheticPatient, OperatorSession } from '../../types/api'
+import { ServiceStateBanner, StatusBadge } from '../StatusBadge'
 
 interface CleaningPreviewPanelProps {
   session: OperatorSession
@@ -15,35 +14,71 @@ interface CleaningPreviewPanelProps {
   patientsError: RequestErrorInfo | null
 }
 
-const SYNTHETIC_EXAMPLES: {
+function getSyntheticExamples(locale: Locale): {
   label: string
   speaker: 'PATIENT' | 'DOCTOR' | 'CLINIC_STAFF'
   text: string
-}[] = [
-  {
-    label: '患者自述（26 咬合痛）',
-    speaker: 'PATIENT',
-    text: '昨晚开始，26号牙咬合时疼痛，而且我最近在吃阿司匹林。',
-  },
-  {
-    label: '医生记录（PII 脱敏 + 左下6）',
-    speaker: 'DOCTOR',
-    text: '患者张三（手机13812345678，住朝阳区建国路88号）今日复诊，左下6远中邻面深龋近髓，已行根管预备及氢氧化钙封药。',
-  },
-  {
-    label: '否定语境（否认过敏）',
-    speaker: 'DOCTOR',
-    text: '术前询问病史：患者明确否认青霉素及利多卡因过敏史，无高血压及糖尿病史，今日拟行右上8阻生智齿微创拔除术。',
-  },
-]
+}[] {
+  if (locale === 'en') {
+    return [
+      {
+        label: 'Patient Report (Tooth #26 Occlusal Pain)',
+        speaker: 'PATIENT',
+        text: 'Since last night, tooth #26 hurts when biting, and I have recently been taking aspirin.',
+      },
+      {
+        label: 'Physician Note (PII Redaction + #36)',
+        speaker: 'DOCTOR',
+        text: 'Patient Alex Zhang (phone 13812345678, 88 Jianguo Rd) returned today; tooth #36 distal deep caries near pulp, root canal preparation and calcium hydroxide dressing completed.',
+      },
+      {
+        label: 'Negation Context (Denies Allergies)',
+        speaker: 'DOCTOR',
+        text: 'Pre-op history: patient explicitly denies penicillin and lidocaine allergies, no history of hypertension or diabetes; scheduled for minimally invasive extraction of impacted tooth #18 today.',
+      },
+    ]
+  }
+  return [
+    {
+      label: '患者自述（26 咬合痛）',
+      speaker: 'PATIENT',
+      text: '昨晚开始，26号牙咬合时疼痛，而且我最近在吃阿司匹林。',
+    },
+    {
+      label: '医生记录（PII 脱敏 + 左下6）',
+      speaker: 'DOCTOR',
+      text: '患者张三（手机13812345678，住朝阳区建国路88号）今日复诊，左下6远中邻面深龋近髓，已行根管预备及氢氧化钙封药。',
+    },
+    {
+      label: '否定语境（否认过敏）',
+      speaker: 'DOCTOR',
+      text: '术前询问病史：患者明确否认青霉素及利多卡因过敏史，无高血压及糖尿病史，今日拟行右上8阻生智齿微创拔除术。',
+    },
+  ]
+}
 
-const SPEAKER_LABELS: Record<'DOCTOR' | 'PATIENT' | 'CLINIC_STAFF', string> = {
-  PATIENT: '患者自述',
-  DOCTOR: '医生记录',
-  CLINIC_STAFF: '护士 / 客服记录',
+function getSpeakerLabel(role: 'DOCTOR' | 'PATIENT' | 'CLINIC_STAFF', locale: Locale): string {
+  if (locale === 'en') {
+    if (role === 'PATIENT') return 'Patient Reported'
+    if (role === 'DOCTOR') return 'Physician Note'
+    return 'Nurse / Concierge Note'
+  }
+  if (role === 'PATIENT') return '患者自述'
+  if (role === 'DOCTOR') return '医生记录'
+  return '护士 / 客服记录'
+}
+
+function formatSiteToken(site: string, locale: Locale): string {
+  if (locale !== 'en') return site
+  if (site === 'ALL') return 'Full Mouth'
+  if (/^[1-8][1-8]$|^00$/.test(site.trim())) {
+    return `#${site.trim()} (${localizeToothName(site, site, 'en')})`
+  }
+  return localizeClinicalText(site, 'en')
 }
 
 export function CleaningPreviewPanel({ session, patients, patientsError }: CleaningPreviewPanelProps) {
+  const { locale, isEn, bi } = useI18n()
   const sessionKey = `${session.tenantId}|${session.branchId}|${session.operatorId}|${session.operatorRole}|${session.apiKey}|${session.bearerToken}`
 
   // 首次进入输入为空、患者未选
@@ -59,6 +94,7 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
 
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
+  const syntheticExamples = useMemo(() => getSyntheticExamples(locale), [locale])
 
   // 身份或凭证变化时中止请求并清理结果（保留合规边界）
   useEffect(() => {
@@ -77,10 +113,10 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
   }, [])
 
   const handleLoadExample = () => {
-    const ex = SYNTHETIC_EXAMPLES[exampleIdx % SYNTHETIC_EXAMPLES.length]
+    const ex = syntheticExamples[exampleIdx % syntheticExamples.length]
     setSpeakerRole(ex.speaker)
     setRawText(ex.text)
-    setExampleIdx((i) => (i + 1) % SYNTHETIC_EXAMPLES.length)
+    setExampleIdx((i) => (i + 1) % syntheticExamples.length)
   }
 
   const handleRunPreview = async () => {
@@ -110,22 +146,33 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
     } catch (err) {
       if (!isAbortError(err) && seq === reqSeqRef.current) {
         // 失败时保留表单输入并就地提供重试
-        setError(classifyApiError(err, '清洗预演执行失败，您的输入已保留'))
+        setError(
+          classifyApiError(
+            err,
+            bi('清洗预演执行失败，您的输入已保留', 'Cleaning dry-run failed; your input has been preserved'),
+          ),
+        )
       }
     } finally {
       if (seq === reqSeqRef.current) setRunning(false)
     }
   }
 
+  const localizedPatientsError =
+    patientsError && isEn ? { ...patientsError, message: localizeClinicalText(patientsError.message, 'en') } : patientsError
+  const localizedError = error && isEn ? { ...error, message: localizeClinicalText(error.message, 'en') } : error
+
   return (
     <div id="diag-panel-cleaning" role="tabpanel" aria-labelledby="diag-tab-cleaning" className="space-y-4 min-w-0">
-      {patientsError && <ServiceStateBanner error={patientsError} compact />}
+      {localizedPatientsError && <ServiceStateBanner error={localizedPatientsError} compact />}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start min-w-0">
         {/* 左 6 栏：预演输入表单（仅只读预演，无写库入口） */}
         <section className="xl:col-span-6 diag-panel p-5 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E3EC]">
-            <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">待清洗文本</h2>
+            <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">
+              {bi('待清洗文本', 'Source Text for Dry-Run')}
+            </h2>
             <button
               type="button"
               disabled={running}
@@ -133,54 +180,65 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
               className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#D9E3EC] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#17253A] hover:border-[#0F766E] hover:text-[#0F766E] disabled:opacity-50 cursor-pointer"
             >
               <FileText className="h-4 w-4 text-[#0F766E]" />
-              <span>加载示例</span>
+              <span>{bi('加载示例', 'Load Example')}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block min-w-0">
-              <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">虚拟患者</span>
+              <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">
+                {bi('虚拟患者', 'Synthetic Patient')}
+              </span>
               <select
-                aria-label="虚拟患者"
+                aria-label={bi('虚拟患者', 'Synthetic Patient')}
                 value={patientUuid}
                 disabled={running}
                 onChange={(e) => setPatientUuid(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3 py-2 text-[14px] font-mono text-[#17253A] disabled:bg-slate-100"
               >
-                <option value="">请选择虚拟患者</option>
+                <option value="">{bi('请选择虚拟患者', 'Select a synthetic patient')}</option>
                 {patients.map((p) => (
                   <option key={p.patient_uuid} value={p.patient_uuid}>
-                    {p.patient_code}（模拟 · 警示 {p.alert_count}）
+                    {isEn
+                      ? `${p.patient_code} (Sandbox · Alerts ${p.alert_count})`
+                      : `${p.patient_code}（模拟 · 警示 ${p.alert_count}）`}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="block min-w-0">
-              <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">发言来源</span>
+              <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">
+                {bi('发言来源', 'Speaker Source')}
+              </span>
               <select
-                aria-label="发言来源"
+                aria-label={bi('发言来源', 'Speaker Source')}
                 value={speakerRole}
                 disabled={running}
                 onChange={(e) => setSpeakerRole(e.target.value as 'DOCTOR' | 'PATIENT' | 'CLINIC_STAFF')}
                 className="w-full min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3 py-2 text-[14px] text-[#17253A] disabled:bg-slate-100"
               >
-                <option value="PATIENT">患者自述（单独留存）</option>
-                <option value="DOCTOR">医生记录</option>
-                <option value="CLINIC_STAFF">护士 / 客服记录</option>
+                <option value="PATIENT">{bi('患者自述（单独留存）', 'Patient Reported (Stratified Tier)')}</option>
+                <option value="DOCTOR">{bi('医生记录', 'Physician Note')}</option>
+                <option value="CLINIC_STAFF">{bi('护士 / 客服记录', 'Nurse / Concierge Note')}</option>
               </select>
             </label>
           </div>
 
           <label className="block">
-            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">待清洗文本</span>
+            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">
+              {bi('待清洗文本', 'Clinical Text')}
+            </span>
             <textarea
-              aria-label="待清洗文本"
+              aria-label={bi('待清洗文本', 'Clinical Text')}
               rows={5}
               value={rawText}
               disabled={running}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder="输入合成病历或对话文本，或点击右上角「加载示例」…"
+              placeholder={bi(
+                '输入合成病历或对话文本，或点击右上角「加载示例」…',
+                'Enter synthetic clinical notes or dialog text, or click "Load Example" above…',
+              )}
               className="w-full rounded-xl border border-[#D9E3EC] bg-white p-3.5 text-[14px] leading-[22px] text-[#17253A] placeholder:text-slate-400 disabled:bg-slate-100"
             />
           </label>
@@ -193,10 +251,12 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
                 onClick={() => setRawText('')}
                 className="text-[13px] font-medium text-[#475569] underline underline-offset-2 hover:text-[#17253A] cursor-pointer"
               >
-                清空输入
+                {bi('清空输入', 'Clear Input')}
               </button>
             ) : (
-              <span className="text-[12px] text-[#475569]">仅开放只读预演，绝不写入任何患者档案</span>
+              <span className="text-[12px] text-[#475569]">
+                {bi('仅开放只读预演，绝不写入任何患者档案', 'Read-only dry-run only; never writes to any patient chart')}
+              </span>
             )}
 
             <button
@@ -206,7 +266,7 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Play className="h-4 w-4" />
-              <span>{running ? '正在执行预演…' : '运行预演'}</span>
+              <span>{running ? bi('正在执行预演…', 'Running Dry-Run…') : bi('运行预演', 'Run Dry-Run')}</span>
             </button>
           </div>
         </section>
@@ -214,52 +274,62 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
         {/* 右 6 栏：清洗结果摘要 + 折叠预演依据 */}
         <section className="xl:col-span-6 diag-panel p-5 space-y-4 min-w-0" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E3EC]">
-            <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">清洗结果</h2>
+            <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">{bi('清洗结果', 'Cleaning Result')}</h2>
             {result ? (
-              <StatusBadge tone="verified" label="预演完成" compact />
+              <StatusBadge tone="verified" label={bi('预演完成', 'Completed')} compact />
             ) : (
-              <StatusBadge tone="neutral" label="未运行" compact />
+              <StatusBadge tone="neutral" label={bi('未运行', 'Not Run')} compact />
             )}
           </div>
 
-          {error ? (
+          {localizedError ? (
             <ServiceStateBanner
-              error={error}
-              title="清洗预演失败"
+              error={localizedError}
+              title={bi('清洗预演失败', 'Cleaning Dry-Run Failed')}
               onRetry={() => void handleRunPreview()}
               retrying={running}
             />
           ) : running ? (
             <div className="py-12 text-center text-[14px] text-[#475569]">
-              正在调用脱敏门控、口腔本体对齐与双时态仲裁引擎…
+              {bi(
+                '正在调用脱敏门控、口腔本体对齐与双时态仲裁引擎…',
+                'Running de-identification gate, dental ontology alignment, and bi-temporal arbitration engine…',
+              )}
             </div>
           ) : !result ? (
             <div className="rounded-xl border border-dashed border-[#D9E3EC] bg-[#F2F6F8]/60 px-5 py-10 text-center space-y-1.5">
               <Sparkles className="h-7 w-7 text-[#0F766E] mx-auto" />
-              <p className="text-[14px] font-semibold text-[#17253A]">选择虚拟患者并输入文本后运行预演</p>
+              <p className="text-[14px] font-semibold text-[#17253A]">
+                {bi('选择虚拟患者并输入文本后运行预演', 'Select a synthetic patient and enter text to run a dry-run')}
+              </p>
               <p className="text-[12px] text-[#475569]">
-                预演将完整展示标准牙位、发言来源、否定语境识别、高危提醒与自动处置结果。
+                {bi(
+                  '预演将完整展示标准牙位、发言来源、否定语境识别、高危提醒与自动处置结果。',
+                  'Preview displays canonical FDI tooth mapping, speaker tier, negation detection, clinical alerts, and autonomous disposition.',
+                )}
               </p>
             </div>
           ) : (
             <div className="space-y-3.5">
-              {/* 关键结构化指标表（对齐辅助设计图） */}
+              {/* 关键结构化指标表 */}
               <div className="rounded-xl border border-[#D9E3EC] divide-y divide-[#D9E3EC]/70 text-[14px]">
                 <div className="flex items-center justify-between px-4 py-2.5">
                   <span className="inline-flex items-center gap-2 text-[#475569]">
                     <MessageSquare className="h-4 w-4" />
-                    <span>发言来源</span>
+                    <span>{bi('发言来源', 'Speaker Source')}</span>
                   </span>
-                  <span className="font-semibold text-[#17253A]">{SPEAKER_LABELS[result.speaker_role]}</span>
+                  <span className="font-semibold text-[#17253A]">{getSpeakerLabel(result.speaker_role, locale)}</span>
                 </div>
                 <div className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-[#475569]">标准牙位</span>
+                  <span className="text-[#475569]">{bi('标准牙位', 'Standard Tooth Sites')}</span>
                   <span className="font-mono font-bold text-[#0F766E]">
-                    {result.anatomical_sites.length > 0 ? result.anatomical_sites.join(', ') : '无特定牙位'}
+                    {result.anatomical_sites.length > 0
+                      ? result.anatomical_sites.map((s) => formatSiteToken(s, locale)).join(', ')
+                      : bi('无特定牙位', 'No Specific Tooth')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-[#475569]">主要处理结果</span>
+                  <span className="text-[#475569]">{bi('主要处理结果', 'Primary Outcome')}</span>
                   <StatusBadge
                     tone={
                       result.effective_verdict === 'CONFLICT_PENDING'
@@ -268,14 +338,20 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
                           ? 'neutral'
                           : 'verified'
                     }
-                    label={factLabels[result.cleaning_outcome ?? ''] ?? '见处理明细'}
+                    label={
+                      result.cleaning_outcome
+                        ? isEn
+                          ? localizeOutcomeLabel(result.cleaning_outcome, 'en')
+                          : factLabels[result.cleaning_outcome] ?? '见处理明细'
+                        : bi('见处理明细', 'See Breakdown')
+                    }
                     compact
                   />
                 </div>
                 <div className="flex items-center justify-between px-4 py-2.5">
                   <span className="inline-flex items-center gap-2 text-[#475569]">
                     <ShieldCheck className="h-4 w-4" />
-                    <span>自动清洗结果</span>
+                    <span>{bi('自动清洗结果', 'Auto-Cleaning Status')}</span>
                   </span>
                   <StatusBadge
                     tone={
@@ -287,7 +363,7 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
                             ? 'info'
                             : 'verified'
                     }
-                    label={result.review_status_label}
+                    label={isEn ? localizeClinicalText(result.review_status_label, 'en') : result.review_status_label}
                     compact
                   />
                 </div>
@@ -295,30 +371,51 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
 
               {!!result.fact_decisions?.length && (
                 <section className="space-y-2 text-sm">
-                  <h3 className="font-semibold">逐项预演 · 未写入档案</h3>
-                  {result.fact_decisions.map(f => (
+                  <h3 className="font-semibold">{bi('逐项预演 · 未写入档案', 'Per-Fact Preview · Not Archived')}</h3>
+                  {result.fact_decisions.map((f) => (
                     <div key={f.char_start} className="rounded-lg bg-slate-50 p-3 break-words">
                       <p className="flex flex-wrap justify-between gap-2 font-semibold">
-                        <span>{factLabels[f.kind] ?? '陈述'} {f.sites?.join('、')}</span>
-                        <span>{factLabels[f.outcome] ?? '待核对'}</span>
+                        <span>
+                          {getFactLabel(f.kind, locale) || bi('陈述', 'Report')}{' '}
+                          {f.sites
+                            ?.map((s) => formatSiteToken(s, locale))
+                            .join(isEn ? ', ' : '、')}
+                        </span>
+                        <span>
+                          {isEn
+                            ? localizeOutcomeLabel(f.outcome, 'en') || getFactLabel(f.outcome, 'en') || 'Pending'
+                            : getFactLabel(f.outcome, 'zh') || '待核对'}
+                        </span>
                       </p>
-                      <p className="my-1">{f.evidence_quote}</p>
-                      <p className="text-xs text-slate-600">{f.reason}</p>
+                      <p className="my-1">{isEn ? localizeClinicalText(f.evidence_quote, 'en') : f.evidence_quote}</p>
+                      {f.reason && (
+                        <p className="text-xs text-slate-600">
+                          {isEn ? localizeClinicalText(f.reason, 'en') : f.reason}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </section>
               )}
+
               {result.clinical_summary && (
                 <div className="rounded-xl border border-[#D9E3EC] bg-[#F2F6F8]/60 p-3.5 space-y-1">
-                  <div className="text-[12px] font-semibold text-[#475569]">实际清洗结论</div>
-                  <p className="text-[14px] text-[#17253A] leading-relaxed break-words">{result.clinical_summary}</p>
+                  <div className="text-[12px] font-semibold text-[#475569]">{bi('实际清洗结论', 'Cleaning Summary')}</div>
+                  <p className="text-[14px] text-[#17253A] leading-relaxed break-words">
+                    {isEn ? localizeClinicalText(result.clinical_summary, 'en') : result.clinical_summary}
+                  </p>
                 </div>
               )}
 
               {result.negated_alerts.length > 0 && (
                 <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-[13px] text-[#047857]">
-                  <strong>否定语境已识别（未误报）：</strong>
-                  {result.negated_alerts.map((a) => String(a.label || a.code || '')).join('、')}
+                  <strong>{bi('否定语境已识别（未误报）：', 'Negated Context Detected (No False Alert): ')}</strong>
+                  {result.negated_alerts
+                    .map((a) => {
+                      const raw = String(a.label || a.code || '')
+                      return isEn ? localizeClinicalText(raw, 'en') : raw
+                    })
+                    .join(isEn ? ', ' : '、')}
                 </div>
               )}
 
@@ -326,8 +423,13 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
                 <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#991B1B] flex items-start gap-2">
                   <AlertOctagon className="h-4 w-4 text-[#DC2626] shrink-0 mt-0.5" />
                   <div>
-                    <strong>高危提醒：</strong>
-                    {result.active_alerts.map((a) => String(a.label || a.code || '')).join('、')}
+                    <strong>{bi('高危提醒：', 'High-Risk Alerts: ')}</strong>
+                    {result.active_alerts
+                      .map((a) => {
+                        const raw = String(a.label || a.code || '')
+                        return isEn ? localizeClinicalText(raw, 'en') : raw
+                      })
+                      .join(isEn ? ', ' : '、')}
                   </div>
                 </div>
               )}
@@ -340,33 +442,52 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
                   onClick={() => setShowBasis((v) => !v)}
                   className="w-full px-4 py-3 flex items-center justify-between text-[13px] font-semibold text-[#17253A] cursor-pointer"
                 >
-                  <span>预演依据（脱敏证据、字符区间、标准码与耗时）</span>
+                  <span>
+                    {bi(
+                      '预演依据（脱敏证据、字符区间、标准码与耗时）',
+                      'Dry-Run Provenance (De-ID Text, Offsets, Codes & Latency)',
+                    )}
+                  </span>
                   <ChevronDown className={cn('h-4 w-4 text-[#475569] transition-transform', showBasis && 'rotate-180')} />
                 </button>
                 {showBasis && (
                   <div className="border-t border-[#D9E3EC] px-4 py-3 space-y-2 text-[12px] text-[#475569]">
                     <div>
-                      <span className="font-semibold text-[#17253A]">脱敏后文本（擦除 PII {result.redacted_pii_count} 处）：</span>
-                      <p className="mt-1 rounded-lg bg-[#F2F6F8] p-2.5 text-[#17253A] break-words">{result.cleaned_text}</p>
+                      <span className="font-semibold text-[#17253A]">
+                        {isEn
+                          ? `De-Identified Text (${result.redacted_pii_count} PII item(s) redacted):`
+                          : `脱敏后文本（擦除 PII ${result.redacted_pii_count} 处）：`}
+                      </span>
+                      <p className="mt-1 rounded-lg bg-[#F2F6F8] p-2.5 text-[#17253A] break-words">
+                        {isEn ? localizeClinicalText(result.cleaned_text, 'en') : result.cleaned_text}
+                      </p>
                     </div>
                     {result.evidence_quote && (
                       <div>
-                        <span className="font-semibold text-[#17253A]">证据片段：</span>
-                        <span className="font-mono">{result.evidence_quote}</span>
+                        <span className="font-semibold text-[#17253A]">{bi('证据片段：', 'Evidence Span: ')}</span>
+                        <span className="font-mono">
+                          {isEn ? localizeClinicalText(result.evidence_quote, 'en') : result.evidence_quote}
+                        </span>
                       </div>
                     )}
                     <div className="flex flex-wrap justify-between gap-2 font-mono">
                       <span>
-                        字符区间：{result.char_start != null && result.char_end != null ? `[${result.char_start}, ${result.char_end})` : '—'}
+                        {bi('字符区间：', 'Char Offsets: ')}
+                        {result.char_start != null && result.char_end != null ? `[${result.char_start}, ${result.char_end})` : '—'}
                       </span>
                       <span>
-                        标准码：{[...result.diagnosis_codes, ...result.procedure_codes].join(', ') || '—'}
+                        {bi('标准码：', 'Standard Codes: ')}
+                        {[...result.diagnosis_codes, ...result.procedure_codes].join(', ') || '—'}
                       </span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 font-mono tabular-nums">
-                      <span>模型：{result.extractor_model || '模型信息不可用'}</span>
                       <span>
-                        耗时 {result.total_latency_ms} ms · {result.total_tokens} tok · {formatDateTime(result.checked_at)}
+                        {bi('模型：', 'Model: ')}
+                        {result.extractor_model || bi('模型信息不可用', 'Model N/A')}
+                      </span>
+                      <span>
+                        {bi('耗时 ', 'Latency ')}
+                        {result.total_latency_ms} ms · {result.total_tokens} tok · {formatLocalizedDateTime(result.checked_at, locale)}
                       </span>
                     </div>
                   </div>
@@ -375,7 +496,7 @@ export function CleaningPreviewPanel({ session, patients, patientsError }: Clean
 
               <div className="flex items-center gap-1.5 text-[12px] text-[#475569] pt-1">
                 <Info className="h-3.5 w-3.5 text-[#0F766E] shrink-0" />
-                <span>本次预演未写入档案</span>
+                <span>{bi('本次预演未写入档案', 'This dry-run was not written to any clinical archive')}</span>
               </div>
             </div>
           )}

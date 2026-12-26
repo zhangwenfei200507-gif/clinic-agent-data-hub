@@ -1,3 +1,6 @@
+import { bi, getLocale } from '../../../shared/i18n'
+import { localizeClinicalText } from '../../../shared/i18nData'
+
 export interface Profile { link_id: string; patient_uuid: string; patient_name?: string; relation_type: 'SELF' | 'FAMILY_DELEGATE'; expires_at: string | null }
 export interface Account { account_id: string; display_name?: string; phone_masked: string | null; providers: string[]; profiles: Profile[]; demo_new: boolean }
 export interface Channels { sms_enabled: boolean; sms_test_mode: boolean; patient_demo_login: boolean; linked_demo_available: boolean; wechat_enabled: boolean; alipay_enabled: boolean; clinic_name: string; default_branch_id: string }
@@ -21,7 +24,12 @@ export async function api<T>(path: string, method='GET', body?: unknown, signal?
     if(response.status===401 && !path.includes('/auth/') && !path.endsWith('/me')) {
       location.assign(path.startsWith('clinic/')?'/clinic/login':'/staff/login')
     }
-    throw new ApiError(response.status,typeof data.detail==='string'?data.detail:'服务暂不可用，请稍后再试')
+    const locale = getLocale()
+    const detail = typeof data.detail === 'string' ? data.detail : ''
+    const message = detail
+      ? (locale === 'en' ? localizeClinicalText(detail, 'en') : detail)
+      : bi('服务暂不可用，请稍后再试', 'Service temporarily unavailable. Please try again later.', locale)
+    throw new ApiError(response.status, message)
   }
   return response.json()
 }

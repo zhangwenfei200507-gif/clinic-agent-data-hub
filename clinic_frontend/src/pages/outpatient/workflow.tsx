@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { bi, getLocale, useLocale, type Locale } from '../../../../shared/i18n'
+import { localizeClinicalText } from '../../../../shared/i18nData'
 import { ApiError, api, headers } from '../../lib/api'
 
 export type Event = { event_id: string; kind: string; payload: Record<string, unknown>; created_at: string }
@@ -81,7 +83,32 @@ export const stateLabel: Record<string, string> = {
   PENDING_REVIEW: '待核对', REVIEWED: '已入档 · 医生可查', RELEASED: '已发给患者', REVOKED: '已撤回',
   REJECTED: '需核对', ORIGINAL_UPLOADED: '已更新版本', RETAKE_REQUIRED: '需重新采集',
 }
+
+const stateLabelEn: Record<string, string> = {
+  WAITING_VERIFICATION: 'Waiting for Dentist', WAITING: 'Waiting for Dentist', ACTIVE: 'In Consultation', CLOSED: 'Closed',
+  CANCELLED: 'Cancelled', ISSUED: 'Processing', COMPLETED: 'Completed', QUEUED: 'Queued', CLAIMED: 'AI Capturing',
+  RETURNED: 'AI Image Ready', AWAITING_ORIGINAL: 'Awaiting Original', RETAKE_AUTHORIZED: 'Retake Authorized',
+  PENDING_REVIEW: 'Pending Review', REVIEWED: 'Archived · Ready for Dentist', RELEASED: 'Released to Patient', REVOKED: 'Revoked',
+  REJECTED: 'Needs Review', ORIGINAL_UPLOADED: 'Original Updated', RETAKE_REQUIRED: 'Retake Required',
+}
+
+export function getStateLabel(code?: string | null, locale: Locale = getLocale()): string {
+  if (!code) return ''
+  return (locale === 'en' ? stateLabelEn[code] : stateLabel[code]) || code
+}
+
 export const modalities: Record<string, string> = { PERIAPICAL: '根尖片', PANORAMIC: '全景片', PHOTO: '口内照片', OTHER: '其他影像' }
+const modalitiesEn: Record<string, string> = { PERIAPICAL: 'Periapical X-Ray', PANORAMIC: 'Panoramic X-Ray', PHOTO: 'Intraoral Photo', OTHER: 'Other Imaging' }
+
+export function getModalityLabel(code?: string | null, locale: Locale = getLocale()): string {
+  if (!code) return ''
+  return (locale === 'en' ? modalitiesEn[code] : modalities[code]) || code
+}
+
+export function getModalityEntries(locale: Locale = getLocale()): [string, string][] {
+  return Object.entries(locale === 'en' ? modalitiesEn : modalities)
+}
+
 export const eventLabel: Record<string, string> = {
   CHECK_IN_REQUEST: '门诊登记', HIS_ARRIVAL: '预约登记', ENCOUNTER_STARTED: '医生接诊',
   CONSULT_LINKED:'已关联线上咨询', IMAGING_ORDER_ISSUED: '主治医生签发 X 光检查单', IMAGING_CLAIMED: '影像 AI Agent 接单', IMAGING_ORDER_CANCELLED: '取消检查',
@@ -93,6 +120,34 @@ export const eventLabel: Record<string, string> = {
   IMAGING_REVOKED: '撤回影像', IMAGING_RETURNED_TO_TECH: '退回核对', IMAGING_RETAKE_AUTHORIZED: '授权重采',
   IMAGING_QUARANTINED: '待核对结果', FOLLOW_UP_REVIEW: '医生已核对随访反馈',
   DENTAL_3D_CAPTURED: '数据中台已由二维 X 光片自动清洗生成 3D 32 牙位图', DENTAL_3D_RELEASED: '医生已核验并发送 3D 口腔牙位图',
+}
+
+const eventLabelEn: Record<string, string> = {
+  CHECK_IN_REQUEST: 'Outpatient Check-In', HIS_ARRIVAL: 'Appointment Arrival', ENCOUNTER_STARTED: 'Dentist Consultation Started',
+  CONSULT_LINKED: 'Linked to Online Consultation', IMAGING_ORDER_ISSUED: 'X-Ray Order Issued by Dentist', IMAGING_CLAIMED: 'Claimed by Imaging AI Agent', IMAGING_ORDER_CANCELLED: 'Imaging Order Cancelled',
+  IMAGING_STUDY_SAVED: 'Imaging Study Saved', NOTE_DRAFT: 'Unsigned EMR Draft', SIGNED_NOTE: 'EMR Signed (Synced to Data Hub)', NOTE_ADDENDUM: 'EMR Addendum',
+  TREATMENT_PLAN: 'Treatment Plan', PLAN_DECISION: 'Patient Confirmed Treatment Items', PROCEDURE_DONE: 'Procedure Completed',
+  PAYMENT: 'Payment Receipt', REFUND: 'Refund Receipt', REBATE: 'Fee Adjustment', QUOTE_CANCELLED: 'Quote Cancelled', FOLLOW_UP: 'Follow-Up Schedule', FOLLOW_UP_REPLY: 'Patient Follow-Up Feedback · Pending Review',
+  REFERRAL: 'Referral Order', CLOSED: 'Encounter Closed', PREPARATION: 'Pre-Visit Preparation', TOOTH_CHART: 'Tooth Chart Exam', COOPERATION: 'Clinic Coordination',
+  EXTERNAL_IMAGE_SAVED: 'External Image Uploaded', IMAGING_PUBLISHED: 'Image Released to Patient', IMAGING_REVIEWED: 'Image Reviewed by Dentist',
+  IMAGING_REVOKED: 'Image Revoked', IMAGING_RETURNED_TO_TECH: 'Returned for Review', IMAGING_RETAKE_AUTHORIZED: 'Retake Authorized',
+  IMAGING_QUARANTINED: 'Quarantined Result', FOLLOW_UP_REVIEW: 'Follow-Up Reviewed by Dentist',
+  DENTAL_3D_CAPTURED: 'Data Hub Reconstructed 3D 32-Tooth Chart from 2D X-Ray', DENTAL_3D_RELEASED: 'Dentist Verified & Released 3D Dental Chart',
+}
+
+export function getEventLabel(code?: string | null, locale: Locale = getLocale()): string {
+  if (!code) return ''
+  return (locale === 'en' ? eventLabelEn[code] : eventLabel[code]) || code
+}
+
+export function localizeUnit(unit?: string | null, locale: Locale = getLocale()): string {
+  if (!unit) return ''
+  if (locale !== 'en') return unit
+  const map: Record<string, string> = {
+    盒: 'box', 支: 'tube', 瓶: 'bottle', 套: 'set', 袋: 'pack',
+    片: 'tablet', 粒: 'capsule', 颗: 'unit', 次: 'session', 把: 'pc', 卷: 'roll', 副: 'pair',
+  }
+  return map[unit.trim()] || localizeClinicalText(unit, 'en')
 }
 
 export function useLoad<T>(path: string, interval = 0) {
@@ -163,7 +218,8 @@ export function form(event: FormEvent<HTMLFormElement>) {
 }
 
 export function Feedback({ value }: { value?: string }) {
-  return value ? <p className="work-feedback error" role="alert">{value}</p> : null
+  const locale = useLocale()
+  return value ? <p className="work-feedback error" role="alert">{locale === 'en' ? localizeClinicalText(value, 'en') : value}</p> : null
 }
 
 export function currency(cents: number) { return `¥${(cents / 100).toFixed(2)}` }
@@ -180,6 +236,12 @@ export async function postImage(path: string, file: File, employee = false) {
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    throw new Error(typeof body.detail === 'string' ? body.detail : '影像保存失败，请核对文件和检查单')
+    const locale = getLocale()
+    const detail = typeof body.detail === 'string' ? body.detail : ''
+    throw new Error(
+      detail
+        ? (locale === 'en' ? localizeClinicalText(detail, 'en') : detail)
+        : bi('影像保存失败，请核对文件和检查单', 'Failed to save radiograph. Please verify the file and order.', locale),
+    )
   }
 }

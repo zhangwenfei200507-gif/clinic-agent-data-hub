@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
+import { bi, useI18n } from '../../shared/i18n'
 import { FloatingShell } from './components/FloatingShell'
 import { SessionSettingsDrawer } from './components/SessionSettingsDrawer'
 import { SpotlightCommand, type KnowledgeTab, type NavPage, type ReviewTab } from './components/FloatingShell'
@@ -178,6 +179,10 @@ function deriveOperatorSession(staff: StaffSessionUser | null): OperatorSession 
 
 export default function App() {
   const [hubTheme] = useHubTheme()
+  const { locale } = useI18n()
+  useEffect(() => {
+    document.title = locale === 'en' ? 'Clinic Agent Data Hub' : '口腔医疗 Agent 数据中台'
+  }, [locale])
   // === 员工身份认证门禁 ===
   const [authPhase, setAuthPhase] = useState<'checking' | 'unauthenticated' | 'authenticated'>('checking')
   const [staffUser, setStaffUser] = useState<StaffSessionUser | null>(null)
@@ -299,13 +304,13 @@ export default function App() {
         } else {
           const initialView = window.location.pathname === '/staff/activate' ? 'activate' : 'login'
           const reasonHint =
-            res.reason_code && res.reason_code !== 'NO_SESSION_COOKIE' ? res.message || '登录会话已失效，请重新登录' : null
+            res.reason_code && res.reason_code !== 'NO_SESSION_COOKIE' ? res.message || bi('登录会话已失效，请重新登录', 'Your session has expired. Please sign in again.') : null
           transitionToLogin(reasonHint, initialView)
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          transitionToLogin('暂时无法校验登录会话，请确认中台网关已启动后重新登录', 'login')
+          transitionToLogin(bi('暂时无法校验登录会话，请确认中台网关已启动后重新登录', 'Unable to verify session. Please ensure the Data Hub gateway is running and sign in again.'), 'login')
         }
       })
     return () => controller.abort()
@@ -318,8 +323,8 @@ export default function App() {
       if (!isAuthPathname(window.location.pathname) && window.location.search) {
         postLoginSearchRef.current = window.location.search
       }
-      toast.error(info.message || '当前登录会话已失效，请重新登录')
-      transitionToLogin(info.message || '当前登录会话已失效，请重新登录', 'login')
+      toast.error(info.message || bi('当前登录会话已失效，请重新登录', 'Your session has expired. Please sign in again.'))
+      transitionToLogin(info.message || bi('当前登录会话已失效，请重新登录', 'Your session has expired. Please sign in again.'), 'login')
     })
   }, [authPhase, transitionToLogin])
 
@@ -377,7 +382,7 @@ export default function App() {
         setHealthError(null)
       } else if (!isAbortError(hRes.reason)) {
         setHealth(null)
-        setHealthError(classifyApiError(hRes.reason, '健康探测接口不可用'))
+        setHealthError(classifyApiError(hRes.reason, bi('健康探测接口不可用', 'Health check endpoint unavailable')))
       }
 
       if (canQueryMetrics) {
@@ -386,7 +391,7 @@ export default function App() {
           setOverviewError(null)
           setOverviewUpdatedAt(new Date().toISOString())
         } else if (ovRes.status === 'rejected' && !isAbortError(ovRes.reason)) {
-          const errInfo = classifyApiError(ovRes.reason, '获取中台概览指标失败')
+          const errInfo = classifyApiError(ovRes.reason, bi('获取中台概览指标失败', 'Failed to fetch Data Hub overview metrics'))
           setOverviewError(errInfo)
           if (errInfo.phase === 'forbidden') {
             setOverview(null)
@@ -398,7 +403,7 @@ export default function App() {
           setAgentCalls(callsRes.value)
           setAgentCallsError(null)
         } else if (callsRes.status === 'rejected' && !isAbortError(callsRes.reason)) {
-          const errInfo = classifyApiError(callsRes.reason, '获取 Agent 调用聚合失败')
+          const errInfo = classifyApiError(callsRes.reason, bi('获取 Agent 调用聚合失败', 'Failed to fetch Agent invocation summary'))
           setAgentCallsError(errInfo)
           if (errInfo.phase === 'forbidden') setAgentCalls(null)
         }
@@ -407,7 +412,7 @@ export default function App() {
           setCleaningFeed(feedRes.value)
           setCleaningFeedError(null)
         } else if (feedRes.status === 'rejected' && !isAbortError(feedRes.reason)) {
-          const errInfo = classifyApiError(feedRes.reason, '获取清洗状态变更流失败')
+          const errInfo = classifyApiError(feedRes.reason, bi('获取清洗状态变更流失败', 'Failed to fetch auto-cleaning stream'))
           setCleaningFeedError(errInfo)
           if (errInfo.phase === 'forbidden') setCleaningFeed(null)
         }
@@ -417,7 +422,10 @@ export default function App() {
           phase: 'forbidden',
           httpStatus: 403,
           errorCode: 'GOVERNANCE_ROLE_DENIED',
-          message: '当前分诊客服角色仅授权访问「患者档案」与「知识与字典」，全院运行观测面板仅面向管理员与医生开放。',
+          message: bi(
+            '当前分诊客服角色仅授权访问「患者档案」与「知识与字典」，全院运行观测面板仅面向管理员与医生开放。',
+            'Your Front Desk role is scoped to Patient Directory and Knowledge Base; clinic-wide observability requires Admin or Attending Dentist access.',
+          ),
           retryAfter: null,
           occurredAt: new Date().toISOString(),
         })
@@ -436,7 +444,7 @@ export default function App() {
           }
         } catch (err) {
           if (!isAbortError(err) && reqSeq === coreReqSeqRef.current) {
-            setAppsError(classifyApiError(err, '获取已注册应用凭证失败'))
+            setAppsError(classifyApiError(err, bi('获取已注册应用凭证失败', 'Failed to fetch registered app credentials')))
           }
         }
       } else {
@@ -646,10 +654,10 @@ export default function App() {
     setSyncing(true)
     try {
       await api.triggerIncrementalSync(session)
-      toast.success('已完成一轮增量水位线同步，正在刷新看板')
+      toast.success(bi('已完成一轮增量水位线同步，正在刷新看板', 'Incremental watermark sync completed; refreshing dashboard'))
       await loadCoreData()
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '触发增量同步失败')
+      toast.error(err instanceof ApiError ? err.message : bi('触发增量同步失败', 'Failed to trigger incremental sync'))
     } finally {
       setSyncing(false)
     }
@@ -661,7 +669,7 @@ export default function App() {
     } catch {
       // 忽略网络错误，始终清理本地状态
     }
-    toast.success('已安全退出当前员工会话')
+    toast.success(bi('已安全退出当前员工会话', 'Signed out safely'))
     transitionToLogin(null, 'login')
   }, [transitionToLogin])
 
@@ -673,15 +681,18 @@ export default function App() {
     [clearAllBusinessMemory, applyAuthenticatedStaff],
   )
 
+  const toasterCloseLabel = bi('关闭提示', 'Close notification', locale)
+  const toasterContainerLabel = bi('操作提示', 'Notifications', locale)
+
   // === 阶段 1：启动鉴权校验占位 ===
   if (authPhase === 'checking') {
     return (
       <>
-        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:'关闭提示'}} containerAriaLabel="操作提示" expand={false} />
+        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:toasterCloseLabel}} containerAriaLabel={toasterContainerLabel} expand={false} />
         <div className="min-h-screen bg-[#F2F6F8] flex items-center justify-center px-4">
           <div className="diag-panel px-8 py-6 text-center space-y-2">
-            <p className="text-[15px] font-semibold text-[#17253A]">正在校验机构员工会话…</p>
-            <p className="text-[13px] text-[#475569]">口腔医疗数据中台 · 受控访问门禁</p>
+            <p className="text-[15px] font-semibold text-[#17253A]">{bi('正在校验机构员工会话…', 'Verifying staff session…', locale)}</p>
+            <p className="text-[13px] text-[#475569]">{bi('口腔医疗数据中台 · 受控访问门禁', 'Clinic Agent Data Hub · Controlled Access Gate', locale)}</p>
           </div>
         </div>
       </>
@@ -692,7 +703,7 @@ export default function App() {
   if (authPhase === 'unauthenticated' || !staffUser) {
     return (
       <>
-        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:'关闭提示'}} containerAriaLabel="操作提示" expand={false} />
+        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:toasterCloseLabel}} containerAriaLabel={toasterContainerLabel} expand={false} />
         {authView === 'activate' ? (
           <StaffActivatePage
             initialEmployeeNo={activatePrefillEmp}
@@ -722,9 +733,9 @@ export default function App() {
     return (
       <main className="min-h-screen bg-[#F2F6F8] flex items-center justify-center px-4">
         <section className="diag-panel max-w-md px-8 py-7 space-y-3">
-          <h1 className="text-[18px] font-semibold text-[#17253A]">使用诊所影像工作台</h1>
-          <p className="text-[14px] text-slate-600">请从本门店的诊所入口登录，处理已授权的影像任务。</p>
-          <button type="button" className="pill-btn" onClick={() => void handleLogout()}>退出中台</button>
+          <h1 className="text-[18px] font-semibold text-[#17253A]">{bi('使用诊所影像工作台', 'Use Clinic Imaging Workspace', locale)}</h1>
+          <p className="text-[14px] text-slate-600">{bi('请从本门店的诊所入口登录，处理已授权的影像任务。', 'Please sign in via the Clinic Platform portal to manage authorized imaging tasks.', locale)}</p>
+          <button type="button" className="pill-btn" onClick={() => void handleLogout()}>{bi('退出中台', 'Sign Out', locale)}</button>
         </section>
       </main>
     )
@@ -734,7 +745,7 @@ export default function App() {
   if (needsBranchSelection) {
     return (
       <>
-        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:'关闭提示'}} containerAriaLabel="操作提示" expand={false} />
+        <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:toasterCloseLabel}} containerAriaLabel={toasterContainerLabel} expand={false} />
         <BranchSelectPage
           staff={staffUser}
           onBranchSelected={handleBranchUpdated}
@@ -753,12 +764,12 @@ export default function App() {
   )
 
   const pageFallback = (
-    <div className="mac-card p-10 text-center text-[14px] text-slate-600">正在加载页面…</div>
+    <div className="mac-card p-10 text-center text-[14px] text-slate-600">{bi('正在加载页面…', 'Loading view…', locale)}</div>
   )
 
   return (
     <>
-      <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:'关闭提示'}} containerAriaLabel="操作提示" expand={false} />
+      <Toaster theme={hubTheme} position="bottom-center" richColors closeButton toastOptions={{closeButtonAriaLabel:toasterCloseLabel}} containerAriaLabel={toasterContainerLabel} expand={false} />
 
       <FloatingShell
         activePage={route.page}
@@ -857,14 +868,14 @@ export default function App() {
               />
             ) : (
               <div className="mac-card p-10 text-center space-y-3">
-                <p className="text-[16px] font-semibold text-slate-900">无权访问员工管理</p>
-                <p className="text-[14px] text-slate-600">仅机构管理员 (ADMIN) 可查看与管理员工工号及授权状态。</p>
+                <p className="text-[16px] font-semibold text-slate-900">{bi('无权访问员工管理', 'Access Restricted: Staff Management', locale)}</p>
+                <p className="text-[14px] text-slate-600">{bi('仅机构管理员 (ADMIN) 可查看与管理员工工号及授权状态。', 'Only Institution Administrators (ADMIN) can manage staff accounts and branch permissions.', locale)}</p>
                 <button
                   type="button"
                   onClick={() => handleSelectPage(staffUser.role === 'FRONT_DESK' ? 'patients' : 'workbench')}
                   className="rounded-xl bg-[#0D9488] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#0F766E] cursor-pointer"
                 >
-                  返回业务工作区
+                  {bi('返回业务工作区', 'Return to Workspace', locale)}
                 </button>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { formatLocalizedDateTime, formatLocalizedTimeAgo, getLocale, type Locale } from '../../../shared/i18n'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -10,28 +11,12 @@ export function formatShortId(id: string | null | undefined, len = 8): string {
   return id.length > len ? id.slice(0, len) : id
 }
 
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+export function formatDateTime(iso: string | null | undefined, locale: Locale = getLocale()): string {
+  return formatLocalizedDateTime(iso, locale)
 }
 
-export function formatTimeAgo(iso: string | null | undefined): string {
-  if (!iso) return '未知'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000))
-  if (diffSec < 60) return `${diffSec} 秒前`
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`
-  return `${Math.floor(diffSec / 86400)} 天前`
+export function formatTimeAgo(iso: string | null | undefined, locale: Locale = getLocale()): string {
+  return formatLocalizedTimeAgo(iso, locale)
 }
 
 
@@ -90,4 +75,4 @@ export function useHubTheme(): [HubTheme, (next: HubTheme) => void] {
 }
 
 
-export {clinicalText,clinicalLabel} from '../../../shared/clinicalDict'
+export { clinicalText, clinicalLabel } from '../../../shared/clinicalDict'

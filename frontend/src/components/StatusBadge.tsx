@@ -1,6 +1,8 @@
-import { clinicalText } from '../lib/utils'
-import { AlertOctagon, AlertTriangle, CheckCircle2, Clock, Info, ShieldAlert, Sparkles, XCircle } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { AlertOctagon, AlertTriangle, CheckCircle2, Clock, Info, Lock, RefreshCw, ShieldAlert, Sparkles, WifiOff, XCircle } from 'lucide-react'
+import { getLocale, useI18n, type Locale } from '../../../shared/i18n'
+import { localizeClinicalText, localizeGuardrailFlag } from '../../../shared/i18nData'
+import type { RequestErrorInfo } from '../lib/api'
+import { cn, formatDateTime } from '../lib/utils'
 
 export type SemanticTone = 'verified' | 'pending' | 'proposal' | 'conflict' | 'info' | 'neutral'
 
@@ -55,39 +57,41 @@ export function StatusBadge({ tone, label, className, compact = false }: StatusB
   )
 }
 
-export function getVerificationBadgeProps(status: string): { tone: SemanticTone; label: string } {
+export function getVerificationBadgeProps(status: string, locale: Locale = getLocale()): { tone: SemanticTone; label: string } {
+  const isEn = locale === 'en'
   switch (status) {
     case 'VERIFIED':
-      return { tone: 'verified', label: '自动核验入库' }
+      return { tone: 'verified', label: isEn ? 'Verified & Archived' : '自动核验入库' }
     case 'CONFLICT_PENDING':
     case 'CONFLICT_ISOLATED':
-      return { tone: 'conflict', label: '冲突自动隔离' }
+      return { tone: 'conflict', label: isEn ? 'Conflict Isolated' : '冲突自动隔离' }
     case 'PENDING_REVIEW':
     case 'EXTRACTED':
     case 'EVIDENCE_ISOLATED':
-      return { tone: 'proposal', label: '证据不足隔离' }
+      return { tone: 'proposal', label: isEn ? 'Evidence Isolated' : '证据不足隔离' }
     case 'PATIENT_REPORTED':
-      return { tone: 'info', label: '患者自述归档' }
+      return { tone: 'info', label: isEn ? 'Patient Reported' : '患者自述归档' }
     case 'IGNORED':
-      return { tone: 'neutral', label: '自动过滤' }
+      return { tone: 'neutral', label: isEn ? 'Auto-Filtered' : '自动过滤' }
     case 'DEDUPLICATED':
-      return { tone: 'neutral', label: '自动去重' }
+      return { tone: 'neutral', label: isEn ? 'Deduplicated' : '自动去重' }
     case 'RETRYING':
-      return { tone: 'pending', label: '等待自动重试' }
+      return { tone: 'pending', label: isEn ? 'Retrying' : '等待自动重试' }
     case 'SUPERSEDED':
-      return { tone: 'neutral', label: '历史自动替代' }
+      return { tone: 'neutral', label: isEn ? 'Superseded' : '历史自动替代' }
     case 'APPROVED':
-      return { tone: 'verified', label: '已确认' }
+      return { tone: 'verified', label: isEn ? 'Approved' : '已确认' }
     case 'REJECTED':
-      return { tone: 'conflict', label: '已驳回' }
+      return { tone: 'conflict', label: isEn ? 'Rejected' : '已驳回' }
     case 'PENDING_APPROVAL':
-      return { tone: 'pending', label: '诊所预约待确认' }
+      return { tone: 'pending', label: isEn ? 'Pending Confirmation' : '诊所预约待确认' }
     default:
       return { tone: 'info', label: status }
   }
 }
 
 export function GuardrailPill({ flag }: { flag: string }) {
+  const { locale } = useI18n()
   const isHard =
     flag.includes('BLOCK') ||
     flag.includes('CONFLICT') ||
@@ -105,15 +109,10 @@ export function GuardrailPill({ flag }: { flag: string }) {
       )}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="font-mono">{clinicalText(flag)}</span>
+      <span className="font-mono">{localizeGuardrailFlag(flag, locale)}</span>
     </span>
   )
 }
-
-
-import { Lock, RefreshCw, WifiOff } from 'lucide-react'
-import { formatDateTime } from '../lib/utils'
-import type { RequestErrorInfo } from '../lib/api'
 
 interface ServiceStateBannerProps {
   error: RequestErrorInfo
@@ -124,10 +123,6 @@ interface ServiceStateBannerProps {
   compact?: boolean
 }
 
-/**
- * 统一故障 / 权限受限 (403) / 限流 (429) / 过期快照 (stale) 状态契约展示组件：
- * 杜绝后端异常时退化为空列表或绿色“正常运行”假象。
- */
 export function ServiceStateBanner({
   error,
   title,
@@ -136,6 +131,7 @@ export function ServiceStateBanner({
   retrying = false,
   compact = false,
 }: ServiceStateBannerProps) {
+  const { locale, bi } = useI18n()
   const isForbidden = error.phase === 'forbidden'
   const isRateLimited = error.phase === 'rate_limited'
   const isStale = Boolean(staleTimestamp) && !isForbidden
@@ -151,12 +147,21 @@ export function ServiceStateBanner({
   const heading =
     title ||
     (isForbidden
-      ? 'RBAC 权限受限 (HTTP 403)'
+      ? bi('RBAC 权限受限 (HTTP 403)', 'RBAC Access Restricted (HTTP 403)')
       : isRateLimited
-        ? `触发接口配额限流 (HTTP 429)${error.retryAfter ? ` · 建议 ${error.retryAfter} 秒后重试` : ''}`
+        ? bi(
+            `触发接口配额限流 (HTTP 429)${error.retryAfter ? ` · 建议 ${error.retryAfter} 秒后重试` : ''}`,
+            `Rate Limit Exceeded (HTTP 429)${error.retryAfter ? ` · Retry after ${error.retryAfter}s` : ''}`,
+          )
         : isStale
-          ? `最新刷新失败（保留上次快照 · ${formatDateTime(staleTimestamp)}）`
-          : `服务请求异常${error.httpStatus ? ` (HTTP ${error.httpStatus})` : ''}`)
+          ? bi(
+              `最新刷新失败（保留上次快照 · ${formatDateTime(staleTimestamp, locale)}）`,
+              `Refresh failed (showing snapshot from ${formatDateTime(staleTimestamp, locale)})`,
+            )
+          : bi(
+              `服务请求异常${error.httpStatus ? ` (HTTP ${error.httpStatus})` : ''}`,
+              `Service Request Error${error.httpStatus ? ` (HTTP ${error.httpStatus})` : ''}`,
+            ))
 
   return (
     <div
@@ -167,7 +172,7 @@ export function ServiceStateBanner({
         <Icon className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
         <div className="min-w-0">
           <div className="text-[14px] font-bold leading-snug">{heading}</div>
-          <p className="mt-1 text-[13px] opacity-90 leading-relaxed break-words">{error.message}</p>
+          <p className="mt-1 text-[13px] opacity-90 leading-relaxed break-words">{localizeClinicalText(error.message, locale)}</p>
         </div>
       </div>
 
@@ -179,7 +184,7 @@ export function ServiceStateBanner({
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-current/25 bg-white/90 px-3.5 py-2 text-[13px] font-semibold text-slate-900 hover:bg-white disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${retrying ? 'animate-spin' : ''}`} />
-          <span>{retrying ? '重试中…' : '立即重试'}</span>
+          <span>{retrying ? bi('重试中…', 'Retrying…') : bi('立即重试', 'Retry Now')}</span>
         </button>
       )}
     </div>

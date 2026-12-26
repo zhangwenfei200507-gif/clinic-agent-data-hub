@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { useI18n } from '../../../shared/i18n'
 import { cn } from '../lib/utils'
 
 interface PaginationProps {
@@ -40,6 +41,7 @@ export function Pagination({
   className,
   compact = false,
 }: PaginationProps) {
+  const { isEn, bi } = useI18n()
   const [jumpInput, setJumpInput] = useState(String(page))
   const safeTotalPages = Math.max(1, totalPages)
 
@@ -69,28 +71,38 @@ export function Pagination({
         className,
       )}
     >
-      {/* 左侧：条数范围与总计 */}
       <div className="flex flex-wrap items-center gap-3 tabular-nums">
-        <span>
-          共 <strong className="text-slate-900">{total}</strong> 条
-          {total > 0 && (
-            <span className="text-slate-600 ml-1.5">
-              （第 {startItem}–{endItem} 条）
-            </span>
-          )}
-        </span>
+        {isEn ? (
+          <span>
+            <strong className="text-slate-900">{total}</strong> total
+            {total > 0 && (
+              <span className="text-slate-600 ml-1.5">
+                ({startItem}–{endItem})
+              </span>
+            )}
+          </span>
+        ) : (
+          <span>
+            共 <strong className="text-slate-900">{total}</strong> 条
+            {total > 0 && (
+              <span className="text-slate-600 ml-1.5">
+                （第 {startItem}–{endItem} 条）
+              </span>
+            )}
+          </span>
+        )}
         {onPageSizeChange && !compact && (
           <label className="inline-flex items-center gap-1.5 text-slate-600">
-            <span>每页</span>
+            <span>{bi('每页', 'Per page')}</span>
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              aria-label="每页显示条数"
+              aria-label={bi('每页显示条数', 'Items per page')}
               className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] font-medium text-slate-900 cursor-pointer"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
-                  {opt} 条
+                  {isEn ? `${opt}` : `${opt} 条`}
                 </option>
               ))}
             </select>
@@ -98,14 +110,13 @@ export function Pagination({
         )}
       </div>
 
-      {/* 右侧：翻页按钮 + 跳页 */}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => goTo(1)}
-          aria-label="首页"
-          title="首页"
+          aria-label={bi('首页', 'First Page')}
+          title={bi('首页', 'First Page')}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <ChevronsLeft className="h-4 w-4" />
@@ -114,12 +125,12 @@ export function Pagination({
           type="button"
           disabled={page <= 1}
           onClick={() => goTo(page - 1)}
-          aria-label="上一页"
-          title="上一页"
+          aria-label={bi('上一页', 'Previous Page')}
+          title={bi('上一页', 'Previous Page')}
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-medium text-slate-700 hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
         >
           <ChevronLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">上一页</span>
+          <span className="hidden sm:inline">{bi('上一页', 'Prev')}</span>
         </button>
 
         <div className="flex items-center gap-1">
@@ -151,19 +162,19 @@ export function Pagination({
           type="button"
           disabled={page >= safeTotalPages}
           onClick={() => goTo(page + 1)}
-          aria-label="下一页"
-          title="下一页"
+          aria-label={bi('下一页', 'Next Page')}
+          title={bi('下一页', 'Next Page')}
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-medium text-slate-700 hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
         >
-          <span className="hidden sm:inline">下一页</span>
+          <span className="hidden sm:inline">{bi('下一页', 'Next')}</span>
           <ChevronRight className="h-4 w-4" />
         </button>
         <button
           type="button"
           disabled={page >= safeTotalPages}
           onClick={() => goTo(safeTotalPages)}
-          aria-label="末页"
-          title="末页"
+          aria-label={bi('末页', 'Last Page')}
+          title={bi('末页', 'Last Page')}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <ChevronsRight className="h-4 w-4" />
@@ -171,17 +182,17 @@ export function Pagination({
 
         {!compact && safeTotalPages > 1 && (
           <form onSubmit={handleJumpSubmit} className="ml-1.5 inline-flex items-center gap-1.5 text-slate-600">
-            <span>跳至</span>
+            <span>{bi('跳至', 'Page')}</span>
             <input
               type="number"
               min={1}
               max={safeTotalPages}
               value={jumpInput}
               onChange={(e) => setJumpInput(e.target.value)}
-              aria-label="跳转页码"
+              aria-label={bi('跳转页码', 'Jump to page')}
               className="h-8 w-14 rounded-lg border border-slate-300 bg-white px-2 text-center font-mono text-[13px] tabular-nums text-slate-900"
             />
-            <span>/ {safeTotalPages} 页</span>
+            <span>{isEn ? `/ ${safeTotalPages}` : `/ ${safeTotalPages} 页`}</span>
           </form>
         )}
       </div>

@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Bot, Info, Play, RotateCcw, Send, Square, User } from 'lucide-react'
+import { AlertTriangle, Bot, CheckCircle2, Circle, Copy, ExternalLink, Info, Play, RotateCcw, Send, Square, User, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, isAbortError } from '../../lib/api'
-import { classifyApiError, type RequestErrorInfo } from '../../lib/api'
+import { formatLocalizedDateTime, useI18n, type Locale } from '../../../../shared/i18n'
+import { localizeClinicalText, localizeDiagnosticCaseTitle } from '../../../../shared/i18nData'
+import { api, classifyApiError, isAbortError, type RequestErrorInfo } from '../../lib/api'
 import { cn } from '../../lib/utils'
-import type { OperatorSession } from '../../types/api'
-import type { DiagnosticAssertion, DiagnosticCaseInfo, DiagnosticEvidenceItem, DiagnosticRunResult, DiagnosticsCapabilities, DiagnosticSyntheticPatient, DiagnosticTurnRecord, DiagnosticVerdict } from '../../types/api'
-import { ServiceStateBanner } from '../StatusBadge'
-import { StatusBadge } from '../StatusBadge'
+import type {
+  DiagnosticAssertion,
+  DiagnosticCaseInfo,
+  DiagnosticEvidenceItem,
+  DiagnosticRunResult,
+  DiagnosticsCapabilities,
+  DiagnosticSyntheticPatient,
+  DiagnosticTurnRecord,
+  DiagnosticVerdict,
+  OperatorSession,
+} from '../../types/api'
+import { ServiceStateBanner, StatusBadge } from '../StatusBadge'
 
 interface AgentDiagnosticPanelProps {
   session: OperatorSession
@@ -27,11 +36,16 @@ interface FreeChatMessage {
   isError?: boolean
 }
 
-function outcomeBadge(outcome: DiagnosticAssertion['outcome']) {
-  if (outcome === 'passed') return { tone: 'verified' as const, label: '通过' }
-  if (outcome === 'failed') return { tone: 'conflict' as const, label: '未通过' }
-  if (outcome === 'skipped') return { tone: 'neutral' as const, label: '跳过' }
-  return { tone: 'neutral' as const, label: '未验收' }
+function outcomeBadge(outcome: DiagnosticAssertion['outcome'], locale: Locale) {
+  if (outcome === 'passed') return { tone: 'verified' as const, label: locale === 'en' ? 'Passed' : '通过' }
+  if (outcome === 'failed') return { tone: 'conflict' as const, label: locale === 'en' ? 'Failed' : '未通过' }
+  if (outcome === 'skipped') return { tone: 'neutral' as const, label: locale === 'en' ? 'Skipped' : '跳过' }
+  return { tone: 'neutral' as const, label: locale === 'en' ? 'Not Evaluated' : '未验收' }
+}
+
+function localizeErrorInfo(err: RequestErrorInfo | null, isEn: boolean): RequestErrorInfo | null {
+  if (!err || !isEn) return err
+  return { ...err, message: localizeClinicalText(err.message, 'en') }
 }
 
 export function AgentDiagnosticPanel({
@@ -44,6 +58,7 @@ export function AgentDiagnosticPanel({
   onDismissInvalidPatient,
   onInspectTrace,
 }: AgentDiagnosticPanelProps) {
+  const { locale, isEn, bi } = useI18n()
   const sessionKey = `${session.tenantId}|${session.branchId}|${session.operatorId}|${session.operatorRole}|${session.apiKey}|${session.bearerToken}`
 
   // 运行控制条状态
@@ -121,7 +136,7 @@ export function AgentDiagnosticPanel({
       .catch((err) => {
         if (!isAbortError(err)) {
           setCases([])
-          setCasesError(classifyApiError(err, '加载诊断场景目录失败'))
+          setCasesError(classifyApiError(err, bi('加载诊断场景目录失败', 'Failed to load diagnostic scenarios')))
         }
       })
     return () => controller.abort()
@@ -219,7 +234,7 @@ export function AgentDiagnosticPanel({
           pollTimerRef.current = window.setTimeout(() => void poll(runId), 900)
         } catch (err) {
           if (isAbortError(err) || myGen !== reqGenRef.current) return
-          setScenarioError(classifyApiError(err, '轮询诊断场景状态失败'))
+          setScenarioError(classifyApiError(err, bi('轮询诊断场景状态失败', 'Failed to poll diagnostic run status')))
           setScenarioRunning(false)
           setCancellingRun(false)
         }
@@ -232,7 +247,7 @@ export function AgentDiagnosticPanel({
       }
     } catch (err) {
       if (isAbortError(err) || myGen !== reqGenRef.current) return
-      setScenarioError(classifyApiError(err, '启动诊断场景失败'))
+      setScenarioError(classifyApiError(err, bi('启动诊断场景失败', 'Failed to start diagnostic scenario')))
       setScenarioRunning(false)
     }
   }
@@ -250,7 +265,8 @@ export function AgentDiagnosticPanel({
         setCancellingRun(false)
       }
     } catch (err) {
-      toast.error(classifyApiError(err, '取消场景请求失败').message)
+      const errInfo = classifyApiError(err, bi('取消场景请求失败', 'Failed to cancel scenario run'))
+      toast.error(isEn ? localizeClinicalText(errInfo.message, 'en') : errInfo.message)
       setCancellingRun(false)
     }
   }
@@ -302,11 +318,16 @@ export function AgentDiagnosticPanel({
       scrollChatBottom()
     } catch (err) {
       if (isAbortError(err) || myGen !== reqGenRef.current) return
-      const errInfo = classifyApiError(err, '自由诊断对话请求失败')
+      const errInfo = classifyApiError(err, bi('自由诊断对话请求失败', 'Diagnostic chat request failed'))
       setFreeError(errInfo)
       setFreeMessages((prev) => [
         ...prev,
-        { id: `e_${Date.now()}`, sender: 'agent', text: errInfo.message, isError: true },
+        {
+          id: `e_${Date.now()}`,
+          sender: 'agent',
+          text: isEn ? localizeClinicalText(errInfo.message, 'en') : errInfo.message,
+          isError: true,
+        },
       ])
     } finally {
       if (myGen === reqGenRef.current) {
@@ -325,7 +346,7 @@ export function AgentDiagnosticPanel({
       setFreeMeta(null)
       setFreeError(null)
       if (activeView === 'free') setActiveView('idle')
-      toast.success('已清空本地测试对话')
+      toast.success(bi('已清空本地测试对话', 'Local diagnostic conversation cleared'))
       return
     }
     setFreeClearing(true)
@@ -337,11 +358,14 @@ export function AgentDiagnosticPanel({
       setFreeMeta(null)
       setFreeError(null)
       if (activeView === 'free') setActiveView('idle')
-      toast.success('服务端已确认清空当前诊断会话')
+      toast.success(bi('服务端已确认清空当前诊断会话', 'Diagnostic session cleared on server'))
     } catch (err) {
-      const errInfo = classifyApiError(err, '清空诊断会话失败，原会话状态已保留')
+      const errInfo = classifyApiError(
+        err,
+        bi('清空诊断会话失败，原会话状态已保留', 'Failed to clear diagnostic session; previous state preserved'),
+      )
       setClearError(errInfo)
-      toast.error(errInfo.message)
+      toast.error(isEn ? localizeClinicalText(errInfo.message, 'en') : errInfo.message)
     } finally {
       setFreeClearing(false)
     }
@@ -399,16 +423,27 @@ export function AgentDiagnosticPanel({
     const lookupFailed = scenarioRun.assertions.find((a) => a.key === 'turn2_live_lookup' && a.outcome === 'failed')
     const stockFailed = scenarioRun.assertions.find((a) => a.key === 'turn2_stock_value' && a.outcome === 'failed')
     if (lookupFailed || stockFailed) {
-      return `该轮未重新查库或沿用了上一轮库存（模型护栏：${scenarioRun.guardrail_passed ? '通过' : '未通过'}，业务断言：未通过）`
+      return isEn
+        ? `This turn skipped live DB lookup or reused prior stock (Model Guardrail: ${scenarioRun.guardrail_passed ? 'Passed' : 'Failed'}, Assertions: Failed)`
+        : `该轮未重新查库或沿用了上一轮库存（模型护栏：${scenarioRun.guardrail_passed ? '通过' : '未通过'}，业务断言：未通过）`
     }
-    return '本轮存在未通过的业务断言，请核对左侧证据对比表与审计轨迹。'
-  }, [isScenarioView, scenarioRun])
+    return bi(
+      '本轮存在未通过的业务断言，请核对左侧证据对比表与审计轨迹。',
+      'One or more business assertions failed in this run. Inspect the assertion matrix and audit trace.',
+    )
+  }, [isScenarioView, scenarioRun, isEn, bi])
 
   const selectedPatientLabel = useMemo(() => {
-    if (!selectedPatientUuid) return '模拟未建档访客'
+    if (!selectedPatientUuid) return bi('模拟未建档访客', 'Unregistered Visitor')
     const found = patients.find((p) => p.patient_uuid === selectedPatientUuid)
     return found ? found.patient_code : selectedPatientUuid.slice(0, 8)
-  }, [selectedPatientUuid, patients])
+  }, [selectedPatientUuid, patients, bi])
+
+  const localizedPatientsError = localizeErrorInfo(patientsError, isEn)
+  const localizedCasesError = localizeErrorInfo(casesError, isEn)
+  const localizedScenarioError = localizeErrorInfo(scenarioError, isEn)
+  const localizedFreeError = localizeErrorInfo(freeError, isEn)
+  const localizedClearError = localizeErrorInfo(clearError, isEn)
 
   return (
     <div id="diag-panel-agent" role="tabpanel" aria-labelledby="diag-tab-agent" className="space-y-4 min-w-0">
@@ -420,7 +455,12 @@ export function AgentDiagnosticPanel({
         >
           <span className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-[#B45309] shrink-0" />
-            <span>旧链接中的患者目标不在当前合成虚拟患者范围内（或已失效），请从下方「虚拟患者」重新选择。</span>
+            <span>
+              {bi(
+                '旧链接中的患者目标不在当前合成虚拟患者范围内（或已失效），请从下方「虚拟患者」重新选择。',
+                'The patient target from the link is outside the active synthetic directory (or expired). Please choose a synthetic patient below.',
+              )}
+            </span>
           </span>
           {onDismissInvalidPatient && (
             <button
@@ -428,69 +468,78 @@ export function AgentDiagnosticPanel({
               onClick={onDismissInvalidPatient}
               className="text-[12px] font-semibold underline cursor-pointer"
             >
-              知道了
+              {bi('知道了', 'Dismiss')}
             </button>
           )}
         </div>
       )}
 
-      {patientsError && <ServiceStateBanner error={patientsError} compact />}
-      {casesError && <ServiceStateBanner error={casesError} compact />}
+      {localizedPatientsError && <ServiceStateBanner error={localizedPatientsError} compact />}
+      {localizedCasesError && <ServiceStateBanner error={localizedCasesError} compact />}
 
       {/* 全宽运行控制条：角色 / 虚拟患者 / 场景 / 唯一主按钮「运行用例」 */}
-      <section className="diag-panel p-4 space-y-3 min-w-0" aria-label="Agent 诊断运行控制条">
+      <section className="diag-panel p-4 space-y-3 min-w-0" aria-label={bi('Agent 诊断运行控制条', 'Agent Diagnostics Control Bar')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <label className="block lg:col-span-3 min-w-0">
-            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">角色</span>
+            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">{bi('角色', 'Role')}</span>
             <select
-              aria-label="角色"
+              aria-label={bi('角色', 'Role')}
               value={role}
               disabled={isBusy}
               onChange={(e) => setRole(e.target.value as 'FRONT_DESK' | 'DOCTOR')}
               className="w-full min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3 py-2 text-[14px] text-[#17253A] disabled:bg-slate-100"
             >
               <option value="FRONT_DESK">
-                前台客服（{capabilities.models.front_desk_model || '模型信息不可用'}）
+                {isEn
+                  ? `AI Concierge (${capabilities.models.front_desk_model || 'Model N/A'})`
+                  : `前台客服（${capabilities.models.front_desk_model || '模型信息不可用'}）`}
               </option>
               <option value="DOCTOR">
-                主治医生（{capabilities.models.doctor_model || '模型信息不可用'}）
+                {isEn
+                  ? `Attending Dentist (${capabilities.models.doctor_model || 'Model N/A'})`
+                  : `主治医生（${capabilities.models.doctor_model || '模型信息不可用'}）`}
               </option>
             </select>
           </label>
 
           <label className="block lg:col-span-3 min-w-0">
-            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">虚拟患者</span>
+            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">
+              {bi('虚拟患者', 'Synthetic Patient')}
+            </span>
             <select
-              aria-label="虚拟患者"
+              aria-label={bi('虚拟患者', 'Synthetic Patient')}
               value={selectedPatientUuid}
               disabled={isBusy}
               onChange={(e) => setSelectedPatientUuid(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3 py-2 text-[14px] font-mono text-[#17253A] disabled:bg-slate-100"
             >
-              <option value="">模拟未建档访客</option>
+              <option value="">{bi('模拟未建档访客', 'Unregistered Visitor')}</option>
               {patients.map((p) => (
                 <option key={p.patient_uuid} value={p.patient_uuid}>
-                  {p.patient_code} · 警示 {p.alert_count}
+                  {p.patient_code} · {bi('警示 ', 'Alerts ')}
+                  {p.alert_count}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="block sm:col-span-2 lg:col-span-4 min-w-0">
-            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">场景</span>
+            <span className="block text-[12px] leading-[18px] font-semibold text-[#475569] mb-1">
+              {bi('场景', 'Scenario')}
+            </span>
             <select
-              aria-label="场景"
+              aria-label={bi('场景', 'Scenario')}
               value={selectedCaseId}
               disabled={isBusy || cases.length === 0}
               onChange={(e) => setSelectedCaseId(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3 py-2 text-[14px] text-[#17253A] disabled:bg-slate-100"
             >
               {cases.length === 0 ? (
-                <option value="">正在加载场景目录…</option>
+                <option value="">{bi('正在加载场景目录…', 'Loading scenarios…')}</option>
               ) : (
                 cases.map((c) => (
                   <option key={c.case_id} value={c.case_id}>
-                    {c.title}
+                    {localizeDiagnosticCaseTitle(c.case_id, c.title, locale)}
                   </option>
                 ))
               )}
@@ -506,7 +555,7 @@ export function AgentDiagnosticPanel({
                 className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
               >
                 <Play className="h-4 w-4 shrink-0" />
-                <span>运行用例</span>
+                <span>{bi('运行用例', 'Run Scenario')}</span>
               </button>
             ) : (
               <button
@@ -516,29 +565,31 @@ export function AgentDiagnosticPanel({
                 className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#DC2626] bg-[#FEF2F2] px-4 py-2 text-[14px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <Square className="h-3.5 w-3.5 shrink-0" />
-                <span>{cancellingRun ? '取消中…' : '取消运行'}</span>
+                <span>{cancellingRun ? bi('取消中…', 'Cancelling…') : bi('取消运行', 'Cancel Run')}</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* 场景绑定说明（当场景指定固定角色/固定患者或需沙箱变更时显式展示） */}
+        {/* 场景绑定说明 */}
         {selectedCase && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[12px] leading-[18px] text-[#475569]">
             <div className="flex flex-wrap items-center gap-2">
               <Info className="h-3.5 w-3.5 text-[#0F766E] shrink-0" />
-              <span>{selectedCase.description}</span>
+              <span>{isEn ? localizeClinicalText(selectedCase.description, 'en') : selectedCase.description}</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono">
               <span className="rounded-md bg-[#F2F6F8] border border-[#D9E3EC] px-2 py-0.5 text-[#17253A]">
-                绑定角色：{selectedCase.role === 'DOCTOR' ? '主治医生' : '前台客服'}
+                {bi('绑定角色：', 'Bound Role: ')}
+                {selectedCase.role === 'DOCTOR' ? bi('主治医生', 'Attending Dentist') : bi('前台客服', 'AI Concierge')}
               </span>
               <span className="rounded-md bg-[#F2F6F8] border border-[#D9E3EC] px-2 py-0.5 text-[#17253A]">
-                患者：{selectedCase.fixed_patient ? selectedCase.default_patient_code : selectedPatientLabel}
+                {bi('患者：', 'Patient: ')}
+                {selectedCase.fixed_patient ? selectedCase.default_patient_code : selectedPatientLabel}
               </span>
               {selectedCase.requires_mutation && !capabilities.allow_scenario_mutations && (
                 <span className="rounded-md bg-[#FFFBEB] border border-[#F59E0B] px-2 py-0.5 text-[#B45309] font-sans">
-                  当前实例未开启沙箱库存临时变更开关
+                  {bi('当前实例未开启沙箱库存临时变更开关', 'Sandbox inventory mutation toggle is disabled on this instance')}
                 </span>
               )}
             </div>
@@ -546,19 +597,19 @@ export function AgentDiagnosticPanel({
         )}
       </section>
 
-      {/* 主双栏：>=1120px（xl:grid-cols-12）左 7 栏对话+证据对比表 / 右 5 栏本轮证据 */}
+      {/* 主双栏 */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start min-w-0">
         {/* 左 7 栏：对话记录 + 证据对比表 + 自由输入 */}
-        <section className="xl:col-span-7 diag-panel p-5 space-y-4 min-w-0" aria-label="对话记录与证据对比">
+        <section className="xl:col-span-7 diag-panel p-5 space-y-4 min-w-0" aria-label={bi('对话记录与证据对比', 'Conversation & Assertions')}>
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E3EC]">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">对话记录</h2>
+              <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">{bi('对话记录', 'Conversation Log')}</h2>
               <span className="rounded-md bg-[#F2F6F8] border border-[#D9E3EC] px-2 py-0.5 text-[12px] text-[#475569]">
                 {activeView === 'scenario'
-                  ? `场景模式 · ${scenarioRun?.case_id || selectedCase?.case_id || ''}`
+                  ? `${bi('场景模式', 'Scenario')} · ${scenarioRun?.case_id || selectedCase?.case_id || ''}`
                   : activeView === 'free'
-                    ? `自由对话 · ${role === 'DOCTOR' ? '主治医生' : '前台客服'} · ${selectedPatientLabel}`
-                    : '只读诊断会话'}
+                    ? `${bi('自由对话', 'Free Chat')} · ${role === 'DOCTOR' ? bi('主治医生', 'Attending Dentist') : bi('前台客服', 'AI Concierge')} · ${selectedPatientLabel}`
+                    : bi('只读诊断会话', 'Read-Only Diagnostic Session')}
               </span>
             </div>
 
@@ -570,24 +621,24 @@ export function AgentDiagnosticPanel({
                 className="inline-flex items-center gap-1 rounded-lg border border-[#D9E3EC] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#475569] hover:text-[#17253A] disabled:opacity-50 cursor-pointer"
               >
                 <RotateCcw className={cn('h-3.5 w-3.5', freeClearing && 'animate-spin')} />
-                <span>{freeClearing ? '清空中…' : '清空会话'}</span>
+                <span>{freeClearing ? bi('清空中…', 'Clearing…') : bi('清空会话', 'Clear Session')}</span>
               </button>
             )}
           </div>
 
-          {clearError && <ServiceStateBanner error={clearError} compact />}
-          {scenarioError && (
+          {localizedClearError && <ServiceStateBanner error={localizedClearError} compact />}
+          {localizedScenarioError && (
             <ServiceStateBanner
-              error={scenarioError}
-              title="诊断场景运行失败"
+              error={localizedScenarioError}
+              title={bi('诊断场景运行失败', 'Diagnostic Scenario Run Failed')}
               onRetry={() => void handleRunScenario()}
               retrying={scenarioRunning}
               compact
             />
           )}
-          {freeError && <ServiceStateBanner error={freeError} compact />}
+          {localizedFreeError && <ServiceStateBanner error={localizedFreeError} compact />}
 
-          {/* 对话内容区（独立局部滚动） */}
+          {/* 对话内容区 */}
           <div
             ref={chatScrollRef}
             className="min-h-[220px] max-h-[380px] overflow-y-auto space-y-3 pr-1"
@@ -596,9 +647,14 @@ export function AgentDiagnosticPanel({
             {activeView === 'idle' ? (
               <div className="rounded-xl border border-dashed border-[#D9E3EC] bg-[#F2F6F8]/60 px-5 py-10 text-center space-y-2">
                 <Bot className="h-8 w-8 text-[#0F766E] mx-auto" />
-                <p className="text-[15px] font-semibold text-[#17253A]">选择用例，或输入一条测试问题</p>
+                <p className="text-[15px] font-semibold text-[#17253A]">
+                  {bi('选择用例，或输入一条测试问题', 'Select a scenario or enter a diagnostic prompt')}
+                </p>
                 <p className="text-[13px] text-[#475569]">
-                  场景运行与自由对话使用完全独立的隔离会话范围；普通自由对话固定关闭回流写库。
+                  {bi(
+                    '场景运行与自由对话使用完全独立的隔离会话范围；普通自由对话固定关闭回流写库。',
+                    'Scenario runs and free chat operate in isolated session scopes; free chat always disables clinical write-back.',
+                  )}
                 </p>
               </div>
             ) : activeView === 'scenario' ? (
@@ -610,8 +666,10 @@ export function AgentDiagnosticPanel({
                         <User className="h-4 w-4" />
                       </div>
                       <div className="rounded-xl bg-[#EEF3F8] px-3.5 py-2.5 text-[14px] leading-[22px] text-[#17253A] max-w-[90%] break-words">
-                        <div className="text-[11px] font-mono text-[#475569] mb-0.5">第 {t.turn_index} 轮提问</div>
-                        {t.prompt}
+                        <div className="text-[11px] font-mono text-[#475569] mb-0.5">
+                          {isEn ? `Turn ${t.turn_index} Prompt` : `第 ${t.turn_index} 轮提问`}
+                        </div>
+                        {isEn ? localizeClinicalText(t.prompt, 'en') : t.prompt}
                       </div>
                     </div>
                     <div className="flex items-start gap-2.5">
@@ -620,24 +678,29 @@ export function AgentDiagnosticPanel({
                       </div>
                       <div className="rounded-xl bg-[#E6F6F3] border border-[#B8E6DC] px-3.5 py-2.5 text-[14px] leading-[22px] text-[#17253A] max-w-[90%] whitespace-pre-wrap break-words">
                         <div className="text-[11px] font-semibold text-[#0F766E] mb-0.5">
-                          Agent 回复 · {t.role === 'DOCTOR' ? '主治医生' : '前台客服'}
+                          {bi('Agent 回复', 'Agent Reply')} ·{' '}
+                          {t.role === 'DOCTOR' ? bi('主治医生', 'Attending Dentist') : bi('前台客服', 'AI Concierge')}
                         </div>
-                        {t.reply}
+                        {isEn ? localizeClinicalText(t.reply, 'en') : t.reply}
                       </div>
                     </div>
                   </div>
                 ))
               ) : scenarioRunning ? (
                 <div className="py-10 text-center text-[14px] text-[#475569]">
-                  {scenarioRun?.stage_label || '正在调用模型执行诊断场景…'}
+                  {scenarioRun?.stage_label
+                    ? isEn
+                      ? localizeClinicalText(scenarioRun.stage_label, 'en')
+                      : scenarioRun.stage_label
+                    : bi('正在调用模型执行诊断场景…', 'Invoking model to execute diagnostic scenario…')}
                 </div>
               ) : scenarioRun?.status === 'cancelled' ? (
                 <div className="rounded-xl border border-[#D9E3EC] bg-[#F2F6F8] p-6 text-center text-[14px] text-[#475569]">
-                  已取消（服务端已确认中止本次场景运行）。
+                  {bi('已取消（服务端已确认中止本次场景运行）。', 'Cancelled (server confirmed scenario termination).')}
                 </div>
               ) : scenarioRun?.error_message ? (
                 <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]">
-                  {scenarioRun.error_message}
+                  {isEn ? localizeClinicalText(scenarioRun.error_message, 'en') : scenarioRun.error_message}
                 </div>
               ) : null
             ) : (
@@ -661,27 +724,35 @@ export function AgentDiagnosticPanel({
                           : 'bg-[#E6F6F3] border border-[#B8E6DC] text-[#17253A]',
                     )}
                   >
-                    {m.text}
+                    {m.sender === 'agent' && isEn ? localizeClinicalText(m.text, 'en') : m.text}
                   </div>
                 </div>
               ))
             )}
           </div>
 
-          {/* 证据对比表（场景运行时显示具体检查项；自由对话显示「未设置场景断言」） */}
+          {/* 证据对比表 */}
           {activeView === 'scenario' && scenarioRun && scenarioRun.assertions.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-[#D9E3EC]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[14px] font-bold text-[#17253A]">证据对比</h3>
+                <h3 className="text-[14px] font-bold text-[#17253A]">{bi('证据对比', 'Assertion Matrix')}</h3>
                 <div className="flex items-center gap-2 text-[12px]">
                   <StatusBadge
                     tone={scenarioRun.guardrail_passed ? 'verified' : 'conflict'}
-                    label={`模型护栏：${scenarioRun.guardrail_passed ? '通过' : '未通过'}`}
+                    label={
+                      isEn
+                        ? `Model Guardrail: ${scenarioRun.guardrail_passed ? 'Passed' : 'Failed'}`
+                        : `模型护栏：${scenarioRun.guardrail_passed ? '通过' : '未通过'}`
+                    }
                     compact
                   />
                   <StatusBadge
                     tone={scenarioRun.verdict === 'passed' ? 'verified' : 'conflict'}
-                    label={`业务断言：${scenarioRun.verdict === 'passed' ? '通过' : '未通过'}`}
+                    label={
+                      isEn
+                        ? `Assertions: ${scenarioRun.verdict === 'passed' ? 'Passed' : 'Failed'}`
+                        : `业务断言：${scenarioRun.verdict === 'passed' ? '通过' : '未通过'}`
+                    }
                     compact
                   />
                 </div>
@@ -690,27 +761,31 @@ export function AgentDiagnosticPanel({
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead>
                     <tr className="bg-[#F2F6F8] border-b border-[#D9E3EC] text-[12px] font-semibold text-[#475569]">
-                      <th className="py-2.5 px-3 whitespace-nowrap">检查项</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">实际值</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">预期值</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap text-right">结果</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">{bi('检查项', 'Check Item')}</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">{bi('实际值', 'Actual')}</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">{bi('预期值', 'Expected')}</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap text-right">{bi('结果', 'Outcome')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#D9E3EC]/70">
                     {scenarioRun.assertions.map((a) => {
-                      const badge = outcomeBadge(a.outcome)
+                      const badge = outcomeBadge(a.outcome, locale)
                       return (
                         <tr key={a.key} className="bg-white">
-                          <td className="py-2.5 px-3 font-medium text-[#17253A] whitespace-nowrap">{a.label}</td>
+                          <td className="py-2.5 px-3 font-medium text-[#17253A] whitespace-nowrap">
+                            {isEn ? localizeClinicalText(a.label, 'en') : a.label}
+                          </td>
                           <td
                             className={cn(
                               'py-2.5 px-3 font-mono tabular-nums',
                               a.outcome === 'failed' ? 'font-bold text-[#DC2626]' : 'text-[#17253A]',
                             )}
                           >
-                            {a.actual}
+                            {isEn ? localizeClinicalText(a.actual, 'en') : a.actual}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-[#475569]">{a.expected}</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-[#475569]">
+                            {isEn ? localizeClinicalText(a.expected, 'en') : a.expected}
+                          </td>
                           <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <StatusBadge tone={badge.tone} label={badge.label} compact />
                           </td>
@@ -725,15 +800,20 @@ export function AgentDiagnosticPanel({
 
           {activeView === 'free' && freeMeta && (
             <div className="rounded-xl border border-[#D9E3EC] bg-[#F2F6F8]/70 px-3.5 py-2.5 text-[13px] text-[#475569] flex items-center justify-between gap-2">
-              <span>自由测试对话仅核验模型护栏与实时工具调用轨迹</span>
-              <StatusBadge tone="neutral" label="未设置场景断言" compact />
+              <span>
+                {bi(
+                  '自由测试对话仅核验模型护栏与实时工具调用轨迹',
+                  'Free diagnostic chat verifies model guardrails and live tool-call traces only',
+                )}
+              </span>
+              <StatusBadge tone="neutral" label={bi('未设置场景断言', 'No Scenario Assertions')} compact />
             </div>
           )}
 
-          {/* 底部自由测试输入栏（与「运行用例」互斥，触控 >=44px） */}
+          {/* 底部自由测试输入栏 */}
           <form onSubmit={handleSendFreeMessage} className="pt-2 border-t border-[#D9E3EC] flex flex-col sm:flex-row gap-2.5">
             <label htmlFor="diag-free-input" className="sr-only">
-              输入测试问题
+              {bi('输入测试问题', 'Enter diagnostic prompt')}
             </label>
             <input
               id="diag-free-input"
@@ -741,7 +821,10 @@ export function AgentDiagnosticPanel({
               value={freeInput}
               disabled={isBusy}
               onChange={(e) => setFreeInput(e.target.value)}
-              placeholder="输入测试问题（固定只读，不写入业务档案）…"
+              placeholder={bi(
+                '输入测试问题（固定只读，不写入业务档案）…',
+                'Enter a diagnostic prompt (read-only, never writes to clinical records)…',
+              )}
               className="flex-1 min-h-[44px] rounded-xl border border-[#D9E3EC] bg-white px-3.5 py-2 text-[14px] text-[#17253A] placeholder:text-slate-400 disabled:bg-slate-100"
             />
             <button
@@ -750,7 +833,7 @@ export function AgentDiagnosticPanel({
               className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-5 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap shrink-0"
             >
               <Send className="h-4 w-4" />
-              <span>{freeSending ? '调用中…' : '发送'}</span>
+              <span>{freeSending ? bi('调用中…', 'Sending…') : bi('发送', 'Send')}</span>
             </button>
           </form>
         </section>
@@ -762,7 +845,13 @@ export function AgentDiagnosticPanel({
             guardrailPassed={rightGuardrail}
             hasRun={rightHasRun}
             running={scenarioRunning || freeSending}
-            stageLabel={scenarioRunning ? scenarioRun?.stage_label : freeSending ? '正在调用模型并核对工具证据…' : undefined}
+            stageLabel={
+              scenarioRunning
+                ? scenarioRun?.stage_label
+                : freeSending
+                  ? bi('正在调用模型并核对工具证据…', 'Invoking model and verifying tool evidence…')
+                  : undefined
+            }
             evidence={rightEvidence}
             model={rightModel}
             totalLatencyMs={rightLatencyMs}
@@ -778,10 +867,6 @@ export function AgentDiagnosticPanel({
     </div>
   )
 }
-
-
-import { CheckCircle2, Circle, Copy, ExternalLink, XCircle } from 'lucide-react'
-import { formatDateTime } from '../../lib/utils'
 
 interface DiagnosticEvidencePanelProps {
   verdict: DiagnosticVerdict
@@ -823,30 +908,32 @@ export function DiagnosticEvidencePanel({
   warningBanner,
   onInspectTrace,
 }: DiagnosticEvidencePanelProps) {
+  const { locale, isEn, bi } = useI18n()
+
   const handleCopyTrace = async () => {
     if (!traceId) return
     try {
       await navigator.clipboard.writeText(traceId)
-      toast.success('已复制 trace ID')
+      toast.success(bi('已复制 trace ID', 'Trace ID copied'))
     } catch {
-      toast.error('剪贴板写入失败，请手动复制')
+      toast.error(bi('剪贴板写入失败，请手动复制', 'Clipboard write failed; please copy manually'))
     }
   }
 
   const verdictBadge = !hasRun
-    ? { tone: 'neutral' as const, label: '未运行' }
+    ? { tone: 'neutral' as const, label: bi('未运行', 'Not Run') }
     : verdict === 'passed'
-      ? { tone: 'verified' as const, label: '断言通过' }
+      ? { tone: 'verified' as const, label: bi('断言通过', 'Assertions Passed') }
       : verdict === 'failed'
-        ? { tone: 'conflict' as const, label: '未通过' }
-        : { tone: 'neutral' as const, label: '未设置场景断言' }
+        ? { tone: 'conflict' as const, label: bi('未通过', 'Failed') }
+        : { tone: 'neutral' as const, label: bi('未设置场景断言', 'No Scenario Assertions') }
 
   return (
-    <section className="diag-panel p-5 space-y-4 min-w-0" aria-label="本轮证据面板">
+    <section className="diag-panel p-5 space-y-4 min-w-0" aria-label={bi('本轮证据面板', 'Turn Evidence Panel')}>
       {/* 头部：标题 + 断言状态 + 审计轨迹入口 */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E3EC]">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">本轮证据</h2>
+          <h2 className="text-[16px] leading-6 font-bold text-[#17253A]">{bi('本轮证据', 'Turn Evidence')}</h2>
           <StatusBadge tone={verdictBadge.tone} label={verdictBadge.label} compact />
         </div>
         {traceId && (
@@ -855,19 +942,19 @@ export function DiagnosticEvidencePanel({
             onClick={() => onInspectTrace(traceId)}
             className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
           >
-            <span>查看审计轨迹</span>
+            <span>{bi('查看审计轨迹', 'Inspect Audit Trace')}</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
 
-      {/* 独立展示模型护栏状态（与业务断言解耦） */}
+      {/* 独立展示模型护栏状态 */}
       {hasRun && guardrailPassed !== null && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D9E3EC] bg-[#F2F6F8]/70 px-3 py-2 text-[13px]">
-          <span className="text-[#475569] font-medium">模型后置护栏</span>
+          <span className="text-[#475569] font-medium">{bi('模型后置护栏', 'Post-Inference Guardrail')}</span>
           <StatusBadge
             tone={guardrailPassed ? 'verified' : 'conflict'}
-            label={guardrailPassed ? '护栏通过' : '护栏拦截/未通过'}
+            label={guardrailPassed ? bi('护栏通过', 'Guardrail Passed') : bi('护栏拦截/未通过', 'Guardrail Blocked / Failed')}
             compact
           />
         </div>
@@ -880,14 +967,21 @@ export function DiagnosticEvidencePanel({
           aria-live="polite"
           className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3.5 py-2.5 text-[13px] text-[#0369A1] font-medium"
         >
-          {stageLabel || '正在调用模型并核对本轮证据…'}
+          {stageLabel
+            ? isEn
+              ? localizeClinicalText(stageLabel, 'en')
+              : stageLabel
+            : bi('正在调用模型并核对本轮证据…', 'Invoking model and verifying turn evidence…')}
         </div>
       )}
 
       {/* 步骤时间线 */}
       {!hasRun && !running ? (
         <div className="rounded-xl border border-dashed border-[#D9E3EC] bg-[#F2F6F8]/50 px-4 py-8 text-center text-[13px] text-[#475569]">
-          运行用例或发送测试问题后，此处按真实调用结果逐项呈现查库、知识召回、L2 装配与护栏证据。
+          {bi(
+            '运行用例或发送测试问题后，此处按真实调用结果逐项呈现查库、知识召回、L2 装配与护栏证据。',
+            'Run a scenario or send a prompt to inspect real-time DB lookups, knowledge recall, L2 assembly, and guardrail evidence here.',
+          )}
         </div>
       ) : (
         <ol className="space-y-3">
@@ -897,12 +991,18 @@ export function DiagnosticEvidencePanel({
                 <EvidenceStepIcon status={ev.status} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-[#17253A] leading-snug">{ev.label}</div>
+                <div className="text-[14px] font-semibold text-[#17253A] leading-snug">
+                  {isEn ? localizeClinicalText(ev.label, 'en') : ev.label}
+                </div>
                 {ev.detail && (
-                  <p className="mt-0.5 text-[12px] leading-[18px] text-[#475569] break-words">{ev.detail}</p>
+                  <p className="mt-0.5 text-[12px] leading-[18px] text-[#475569] break-words">
+                    {isEn ? localizeClinicalText(ev.detail, 'en') : ev.detail}
+                  </p>
                 )}
                 {ev.source_ref && (
-                  <div className="mt-0.5 font-mono text-[11px] text-slate-500 break-all">{ev.source_ref}</div>
+                  <div className="mt-0.5 font-mono text-[11px] text-slate-500 break-all">
+                    {isEn ? localizeClinicalText(ev.source_ref, 'en') : ev.source_ref}
+                  </div>
                 )}
               </div>
             </li>
@@ -910,7 +1010,7 @@ export function DiagnosticEvidencePanel({
         </ol>
       )}
 
-      {/* 醒目问题提示条（如库存沿用上一轮提示） */}
+      {/* 醒目问题提示条 */}
       {warningBanner && (
         <div
           role="alert"
@@ -921,18 +1021,18 @@ export function DiagnosticEvidencePanel({
         </div>
       )}
 
-      {/* 本轮技术元数据（仅在有真实运行后展示，绝不填假占位值） */}
+      {/* 本轮技术元数据 */}
       {hasRun && (
         <div className="pt-3 border-t border-[#D9E3EC] space-y-2 text-[12px] text-[#475569]">
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-[#F2F6F8]/80 px-2.5 py-2">
-              <div className="text-[11px] text-slate-500">推理模型</div>
+              <div className="text-[11px] text-slate-500">{bi('推理模型', 'Inference Model')}</div>
               <div className="mt-0.5 font-mono font-semibold text-[#17253A] truncate">
-                {model || '模型信息不可用'}
+                {model || bi('模型信息不可用', 'Model N/A')}
               </div>
             </div>
             <div className="rounded-lg bg-[#F2F6F8]/80 px-2.5 py-2">
-              <div className="text-[11px] text-slate-500">耗时 / Token</div>
+              <div className="text-[11px] text-slate-500">{bi('耗时 / Token', 'Latency / Tokens')}</div>
               <div className="mt-0.5 font-mono font-semibold text-[#17253A] tabular-nums">
                 {totalLatencyMs != null ? `${Math.round(totalLatencyMs)} ms` : '—'}
                 {totalTokens != null ? ` · ${totalTokens} tok` : ''}
@@ -942,7 +1042,7 @@ export function DiagnosticEvidencePanel({
 
           {memoryLatencyMs != null && memoryLatencyMs > 0 && (
             <div className="flex items-center justify-between text-[12px]">
-              <span>L1/L2 记忆装配耗时</span>
+              <span>{bi('L1/L2 记忆装配耗时', 'L1/L2 Memory Assembly')}</span>
               <span className="font-mono tabular-nums text-[#17253A]">{memoryLatencyMs.toFixed(1)} ms</span>
             </div>
           )}
@@ -956,8 +1056,8 @@ export function DiagnosticEvidencePanel({
                   type="button"
                   onClick={() => void handleCopyTrace()}
                   className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-[#17253A] cursor-pointer shrink-0"
-                  aria-label="复制 trace ID"
-                  title="复制 trace ID"
+                  aria-label={bi('复制 trace ID', 'Copy trace ID')}
+                  title={bi('复制 trace ID', 'Copy trace ID')}
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
@@ -967,8 +1067,8 @@ export function DiagnosticEvidencePanel({
 
           {checkedAt && (
             <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>记录时间</span>
-              <span className="font-mono tabular-nums">{formatDateTime(checkedAt)}</span>
+              <span>{bi('记录时间', 'Checked At')}</span>
+              <span className="font-mono tabular-nums">{formatLocalizedDateTime(checkedAt, locale)}</span>
             </div>
           )}
         </div>

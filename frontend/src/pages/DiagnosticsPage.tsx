@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, KeyRound, Lock, ShieldOff } from 'lucide-react'
-import { api, ApiError, isAbortError } from '../lib/api'
-import { classifyApiError, type RequestErrorInfo } from '../lib/api'
-import type { OperatorSession } from '../types/api'
-import type { DiagnosticsCapabilities, DiagnosticsTab, DiagnosticSyntheticPatient } from '../types/api'
+import { ArrowLeft, Bot, FileSearch2, KeyRound, Lock, Plug, ShieldOff } from 'lucide-react'
+import { useI18n } from '../../../shared/i18n'
+import { localizeClinicalText } from '../../../shared/i18nData'
+import { api, ApiError, classifyApiError, isAbortError, type RequestErrorInfo } from '../lib/api'
+import { cn } from '../lib/utils'
+import type { DiagnosticsCapabilities, DiagnosticsTab, DiagnosticSyntheticPatient, OperatorSession } from '../types/api'
 import { ServiceStateBanner } from '../components/StatusBadge'
 
 import { AgentDiagnosticPanel } from '../components/diagnostics/AgentDiagnosticPanel'
@@ -22,6 +23,13 @@ interface DiagnosticsPageProps {
   onCapabilitiesResolved?: (caps: DiagnosticsCapabilities | null) => void
 }
 
+function localizeEnvLabel(label: string | null | undefined, isEn: boolean): string {
+  if (!label) return isEn ? 'Synthetic Data Sandbox' : '合成数据沙箱'
+  if (!isEn) return label
+  if (label.trim() === '合成数据沙箱') return 'Synthetic Data Sandbox'
+  return localizeClinicalText(label, 'en')
+}
+
 export function DiagnosticsPage({
   session,
   activeTab,
@@ -33,6 +41,7 @@ export function DiagnosticsPage({
   onClearInitialPatientId,
   onCapabilitiesResolved,
 }: DiagnosticsPageProps) {
+  const { isEn, bi } = useI18n()
   const sessionKey = `${session.tenantId}|${session.branchId}|${session.operatorId}|${session.operatorRole}|${session.apiKey}|${session.bearerToken}`
 
   const [capabilities, setCapabilities] = useState<DiagnosticsCapabilities | null>(null)
@@ -80,7 +89,7 @@ export function DiagnosticsPage({
           setCapStatus(err.status)
           setCapErrorCode(err.errorCode)
         }
-        setCapError(classifyApiError(err, '无法获取测试与诊断能力'))
+        setCapError(classifyApiError(err, bi('无法获取测试与诊断能力', 'Failed to retrieve diagnostics capabilities')))
       } finally {
         if (seq === capSeqRef.current) setLoadingCap(false)
       }
@@ -112,7 +121,7 @@ export function DiagnosticsPage({
       } catch (err) {
         if (!isAbortError(err) && seq === patSeqRef.current) {
           setPatients([])
-          setPatientsError(classifyApiError(err, '加载合成虚拟患者目录失败'))
+          setPatientsError(classifyApiError(err, bi('加载合成虚拟患者目录失败', 'Failed to load synthetic patient directory')))
         }
       }
     }
@@ -126,21 +135,30 @@ export function DiagnosticsPage({
     onClearInitialPatientId?.()
   }, [onClearInitialPatientId])
 
+  const localizedCapError = capError && isEn ? { ...capError, message: localizeClinicalText(capError.message, 'en') } : capError
+  const localizedPatientsError =
+    patientsError && isEn ? { ...patientsError, message: localizeClinicalText(patientsError.message, 'en') } : patientsError
+
   return (
     <div className="space-y-4 min-w-0 max-w-[1440px] mx-auto">
       {/* 页头：标题 + 合成数据沙箱徽标 + 返回工作台链接 */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[24px] leading-8 font-bold tracking-tight text-[#17253A]">测试与诊断</h1>
+            <h1 className="text-[24px] leading-8 font-bold tracking-tight text-[#17253A]">
+              {bi('测试与诊断', 'Testing & Diagnostics')}
+            </h1>
             {capabilities?.enabled && (
               <span className="inline-flex items-center rounded-full border border-[#0F766E]/40 bg-[#ECFDF5] px-2.5 py-0.5 text-[12px] font-semibold text-[#0F766E]">
-                {capabilities.environment_label || '合成数据沙箱'}
+                {localizeEnvLabel(capabilities.environment_label, isEn)}
               </span>
             )}
           </div>
           <p className="text-[14px] leading-[22px] text-[#475569] mt-0.5">
-            验证对话供数、清洗预演与 MCP 接入（仅限授权管理员在隔离合成环境使用）
+            {bi(
+              '验证对话供数、清洗预演与 MCP 接入（仅限授权管理员在隔离合成环境使用）',
+              'Verify dialog data supply, isolated cleaning dry-runs, and MCP connectivity (authorized admins in isolated sandbox only)',
+            )}
           </p>
         </div>
 
@@ -150,14 +168,14 @@ export function DiagnosticsPage({
           className="self-start sm:self-auto min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[#D9E3EC] bg-white px-3.5 py-2 text-[14px] font-semibold text-[#17253A] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer shrink-0"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>返回工作台</span>
+          <span>{bi('返回工作台', 'Back to Workbench')}</span>
         </button>
       </div>
 
       {/* 权限与能力状态门控 */}
       {loadingCap ? (
         <div className="diag-panel p-10 text-center text-[14px] text-[#475569]">
-          正在核验当前身份的隔离诊断权限…
+          {bi('正在核验当前身份的隔离诊断权限…', 'Verifying isolated diagnostics authorization for current session…')}
         </div>
       ) : !capabilities?.enabled ? (
         <section className="diag-panel p-8 space-y-4" role="alert">
@@ -165,10 +183,15 @@ export function DiagnosticsPage({
             <div className="space-y-3">
               <div className="flex items-center gap-2.5 text-[#17253A]">
                 <KeyRound className="h-6 w-6 text-[#0F766E]" />
-                <h2 className="text-[18px] font-bold">需要已核验的隔离管理员凭证（HTTP 401）</h2>
+                <h2 className="text-[18px] font-bold">
+                  {bi('需要已核验的隔离管理员凭证（HTTP 401）', 'Verified Isolated Admin Credentials Required (HTTP 401)')}
+                </h2>
               </div>
               <p className="text-[14px] leading-[22px] text-[#475569] max-w-[640px]">
-                「测试与诊断」强制校验已注册的隔离管理员 API Key 或 Bearer JWT，不会仅凭可编辑的界面角色切换放行。请打开身份与凭证抽屉填入管理员凭证后重试。
+                {bi(
+                  '「测试与诊断」强制校验已注册的隔离管理员 API Key 或 Bearer JWT，不会仅凭可编辑的界面角色切换放行。请打开身份与凭证抽屉填入管理员凭证后重试。',
+                  'Diagnostics enforces a registered isolated Admin API Key or Bearer JWT and never trusts UI role switches alone. Open Credentials to provide an admin credential and retry.',
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
@@ -177,14 +200,14 @@ export function DiagnosticsPage({
                   className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] cursor-pointer"
                 >
                   <KeyRound className="h-4 w-4" />
-                  <span>更新登录凭证</span>
+                  <span>{bi('更新登录凭证', 'Update Credentials')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setReloadKey((k) => k + 1)}
                   className="min-h-[44px] inline-flex items-center rounded-xl border border-[#D9E3EC] bg-white px-4 py-2 text-[14px] font-semibold text-[#17253A] hover:border-[#0F766E] cursor-pointer"
                 >
-                  重新检查权限
+                  {bi('重新检查权限', 'Re-check Access')}
                 </button>
               </div>
             </div>
@@ -192,10 +215,16 @@ export function DiagnosticsPage({
             <div className="space-y-3">
               <div className="flex items-center gap-2.5 text-[#DC2626]">
                 <Lock className="h-6 w-6" />
-                <h2 className="text-[18px] font-bold">当前身份无诊断权限（HTTP 403）</h2>
+                <h2 className="text-[18px] font-bold">
+                  {bi('当前身份无诊断权限（HTTP 403）', 'Diagnostics Access Denied (HTTP 403)')}
+                </h2>
               </div>
               <p className="text-[14px] leading-[22px] text-[#475569] max-w-[640px]">
-                {capError?.message || '当前账号角色或凭证范围不允许访问「测试与诊断」，请切换至具备隔离管理员权限的凭证。'}
+                {localizedCapError?.message ||
+                  bi(
+                    '当前账号角色或凭证范围不允许访问「测试与诊断」，请切换至具备隔离管理员权限的凭证。',
+                    'Your current role or credential scope is not authorized for Diagnostics. Switch to an isolated Admin credential.',
+                  )}
               </p>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
@@ -203,14 +232,14 @@ export function DiagnosticsPage({
                   onClick={onOpenSettings}
                   className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[#D9E3EC] bg-white px-4 py-2 text-[14px] font-semibold text-[#17253A] hover:border-[#0F766E] cursor-pointer"
                 >
-                  切换身份 / 凭证
+                  {bi('切换身份 / 凭证', 'Switch Identity / Credentials')}
                 </button>
                 <button
                   type="button"
                   onClick={onBackToWorkbench}
                   className="min-h-[44px] inline-flex items-center rounded-xl bg-[#0F766E] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] cursor-pointer"
                 >
-                  返回工作台
+                  {bi('返回工作台', 'Back to Workbench')}
                 </button>
               </div>
             </div>
@@ -218,32 +247,37 @@ export function DiagnosticsPage({
             <div className="space-y-3">
               <div className="flex items-center gap-2.5 text-[#475569]">
                 <ShieldOff className="h-6 w-6" />
-                <h2 className="text-[18px] font-bold text-[#17253A]">当前实例未开启测试与诊断</h2>
+                <h2 className="text-[18px] font-bold text-[#17253A]">
+                  {bi('当前实例未开启测试与诊断', 'Diagnostics Disabled on This Instance')}
+                </h2>
               </div>
               <p className="text-[14px] leading-[22px] text-[#475569] max-w-[640px]">
-                为防止实验流量影响生产数据，「测试与诊断」在生产实例默认关闭。仅可在独立配置的合成沙箱实例中开启后访问。
+                {bi(
+                  '为防止实验流量影响生产数据，「测试与诊断」在生产实例默认关闭。仅可在独立配置的合成沙箱实例中开启后访问。',
+                  'To protect production data from experimental traffic, Diagnostics is disabled by default in production and only available in dedicated synthetic sandbox instances.',
+                )}
               </p>
               <button
                 type="button"
                 onClick={onBackToWorkbench}
                 className="min-h-[44px] inline-flex items-center rounded-xl bg-[#0F766E] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#115E59] cursor-pointer"
               >
-                返回工作台
+                {bi('返回工作台', 'Back to Workbench')}
               </button>
             </div>
           ) : (
             <ServiceStateBanner
               error={
-                capError || {
+                localizedCapError || {
                   phase: 'error',
                   httpStatus: 503,
                   errorCode: 'DIAGNOSTICS_UNAVAILABLE',
-                  message: '暂时无法验证测试与诊断权限，请稍后重试',
+                  message: bi('暂时无法验证测试与诊断权限，请稍后重试', 'Unable to verify diagnostics access right now. Please try again later.'),
                   retryAfter: null,
                   occurredAt: new Date().toISOString(),
                 }
               }
-              title="测试与诊断能力检测失败"
+              title={bi('测试与诊断能力检测失败', 'Diagnostics Capability Check Failed')}
               onRetry={() => setReloadKey((k) => k + 1)}
               retrying={loadingCap}
             />
@@ -263,7 +297,7 @@ export function DiagnosticsPage({
               session={session}
               capabilities={capabilities}
               patients={patients}
-              patientsError={patientsError}
+              patientsError={localizedPatientsError}
               initialPatientId={initialPatientId}
               invalidInitialPatientNotice={invalidPatientNotice}
               onDismissInvalidPatient={handleDismissInvalidPatient}
@@ -275,7 +309,7 @@ export function DiagnosticsPage({
             <CleaningPreviewPanel
               session={session}
               patients={patients}
-              patientsError={patientsError}
+              patientsError={localizedPatientsError}
             />
           )}
 
@@ -286,27 +320,25 @@ export function DiagnosticsPage({
   )
 }
 
-
-import { Bot, FileSearch2, Plug } from 'lucide-react'
-import { cn } from '../lib/utils'
-
 interface DiagnosticsTabsProps {
   activeTab: DiagnosticsTab
   availableTabs?: DiagnosticsTab[]
   onChange: (tab: DiagnosticsTab) => void
 }
 
-const TAB_ITEMS: { id: DiagnosticsTab; label: string; icon: typeof Bot }[] = [
-  { id: 'agent', label: 'Agent 诊断', icon: Bot },
-  { id: 'cleaning', label: '清洗预演', icon: FileSearch2 },
-  { id: 'mcp', label: 'MCP 接入', icon: Plug },
-]
-
 export function DiagnosticsTabs({ activeTab, availableTabs, onChange }: DiagnosticsTabsProps) {
+  const { bi } = useI18n()
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  const tabItems: { id: DiagnosticsTab; label: string; icon: typeof Bot }[] = [
+    { id: 'agent', label: bi('Agent 诊断', 'Agent Diagnostics'), icon: Bot },
+    { id: 'cleaning', label: bi('清洗预演', 'Cleaning Dry-Run'), icon: FileSearch2 },
+    { id: 'mcp', label: bi('MCP 接入', 'MCP Connectivity'), icon: Plug },
+  ]
+
   const visibleTabs = availableTabs?.length
-    ? TAB_ITEMS.filter((item) => availableTabs.includes(item.id))
-    : TAB_ITEMS
+    ? tabItems.filter((item) => availableTabs.includes(item.id))
+    : tabItems
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
@@ -326,7 +358,7 @@ export function DiagnosticsTabs({ activeTab, availableTabs, onChange }: Diagnost
   return (
     <div
       role="tablist"
-      aria-label="测试与诊断页签"
+      aria-label={bi('测试与诊断页签', 'Diagnostics Tabs')}
       className="flex items-center gap-1 border-b border-[#D9E3EC] overflow-x-auto"
     >
       {visibleTabs.map((item, idx) => {

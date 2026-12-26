@@ -18,7 +18,7 @@
 - **0 明文 PII 入主库**：患者真实姓名、手机号、身份证号仅加密留存于边缘本地 Vault；PostgreSQL 强制开启非 `BYPASSRLS` 多租户行级安全策略（RLS）。
 - **Rust 确定性语义断言（`assertion_schema_version = 1`）**：逐句区分主语（本人 vs 家属）、极性（肯定 vs 否定）、时态（现症/已完成 vs 诊疗计划）与意图（临床发现 vs 价格咨询），彻底杜绝把“36 号牙尚未拔除”“计划 48 拔除”“报价 38 元”“我妈妈左下 6 缺牙”误写入患者 3D 牙位现状。
 - **全自动 Agent 清洗与双时态冲突隔离**：无人工审核队列；患者自述（低权威）、影像 AI 草案与主治医师已核验病历按权威等级严格仲裁，不可逆冲突自动隔离并保留 UTF-16 原文证据锚点。
-- **双端一体化闭环**：数据中台控制台（医疗亮白 / 暗夜中控双主题、多智能体神经拓扑、MCP 链路透视、全中文医学知识库与 1,224 条黄金词典、3D 牙位数字孪生）与智慧口腔诊所平台（患者 AI 客服/档案/3D 牙位 + 主治医师工作台/AI 影像）通过统一契约协同运行。
+- **双端一体化闭环与全量中英双语切换**：数据中台控制台（医疗亮白 / 暗夜中控双主题、多智能体神经拓扑、MCP 链路透视、全中文/原版英文医学知识库与 1,224 条黄金词典、3D 牙位数字孪生）与智慧口腔诊所平台（患者 AI 客服/档案/3D 牙位 + 主治医师工作台/AI 影像）支持一键无刷新全量中英切换（中文全中、英文全英，零混杂）。
 
 ---
 
@@ -64,37 +64,43 @@ flowchart TB
 
 ---
 
-## 双端界面预览（医疗亮白主题）
+## 双端界面预览（医疗亮白主题 · 支持全中 / 全英一键切换）
 
-> 全部 **24 张** 医疗亮白浅色主题全链路高清截图（含数据中台 18 张全基础页面与弹窗抽屉 + 诊所端 6 张核心页面）请查阅 **[`ui/` 全量 UI 界面截图集](ui/README.md)**。
+> 本仓库提供**全中文（24 张）**与**全英文（24 张，0 汉字残留）**两套独立高清截图集（共 **48 张**）：
+> - **[`ui/` 双语 UI 截图总览（中英对照）](ui/README.md)**
+> - **[`ui/zh/` 全中文 24 张完整截图集](ui/zh/README.md)** · **[`ui/en/` Full English 24-Screen Gallery](ui/en/README.md)**
 
 ### 数据中台控制台（`http://127.0.0.1:5173`）
 
-| 主控工作台与多智能体协同拓扑 | Agent 对话回复与 MCP 底层调用链路透视 |
+| 主控工作台与多智能体协同拓扑（中文） | Clinic Agent Data Hub Workbench (English) |
 | :---: | :---: |
-| ![数据中台主控工作台](ui/02_hub_workbench_overview.png) | ![MCP 链路透视抽屉](ui/04_hub_mcp_trace_drawer.png) |
+| ![数据中台主控工作台](ui/zh/02_hub_workbench_overview.png) | ![Clinic Agent Data Hub Workbench EN](ui/en/02_hub_workbench_overview.png) |
 
-| 患者档案 · 3D 32 颗牙位数字孪生（真实缺牙空槽） | 自动清洗三栏解剖台（Rust 确定性内核 + 双时态仲裁） |
+| Agent 对话回复与 MCP 底层调用链路透视 | 患者档案 · 3D 32 颗牙位数字孪生（真实缺牙空槽） |
 | :---: | :---: |
-| ![3D 32 颗牙位数字孪生](ui/08_hub_patient_3d_dental_twin.png) | ![自动清洗三栏解剖台](ui/15_hub_cleaning_workbench.png) |
+| ![MCP 链路透视抽屉](ui/zh/04_hub_mcp_trace_drawer.png) | ![3D 32 颗牙位数字孪生](ui/zh/08_hub_patient_3d_dental_twin.png) |
 
-| 权威中文医学知识库（471 篇指南 + SHA-256 溯源） | 1,224 条黄金医学词典（全中文口腔专科分类） |
+| 权威中文医学知识库（471 篇指南 + SHA-256 溯源） | Authoritative Clinical KB & Golden Dictionary (English) |
 | :---: | :---: |
-| ![权威医学知识库](ui/12_hub_knowledge_search.png) | ![黄金医学词典](ui/13_hub_golden_dictionary_list.png) |
+| ![权威医学知识库](ui/zh/12_hub_knowledge_search.png) | ![Authoritative Clinical KB EN](ui/en/12_hub_knowledge_search.png) |
 
-| 员工与权限管理（角色与门店授权治理） | 测试与诊断 · MCP `2026-07-28` 接入检测面板 |
+| 自动清洗三栏解剖台（Rust 确定性内核 + 双时态仲裁） | 测试与诊断 · MCP `2026-07-28` 接入检测面板 |
 | :---: | :---: |
-| ![员工与权限管理](ui/16_hub_staff_management.png) | ![MCP 接入配置面板](ui/18_hub_diagnostics_mcp_config.png) |
+| ![自动清洗三栏解剖台](ui/zh/15_hub_cleaning_workbench.png) | ![MCP 接入配置面板](ui/zh/18_hub_diagnostics_mcp_config.png) |
 
 ### 智慧口腔诊所平台（`http://127.0.0.1:5174`）
 
-| 患者端首页与 AI 口腔客服主视觉 | 患者口腔健康档案与医生已签发 3D 牙位图 |
+| 患者端首页与 AI 口腔客服主视觉（中文） | Patient Home & AI Dental Concierge (English) |
 | :---: | :---: |
-| ![患者端首页](ui/20_clinic_patient_home.png) | ![患者健康档案与 3D 牙位](ui/21_clinic_patient_records.png) |
+| ![患者端首页](ui/zh/20_clinic_patient_home.png) | ![Patient Home EN](ui/en/20_clinic_patient_home.png) |
+
+| 患者已签发 3D 32 颗牙位档案（中文） | Dentist-Released 3D 32-Tooth Chart (English) |
+| :---: | :---: |
+| ![患者健康档案与 3D 牙位](ui/zh/21_clinic_patient_records.png) | ![Patient 3D Chart EN](ui/en/21_clinic_patient_records.png) |
 
 | 主治医师接诊工作台（患者队列与 AI 转接） | 主治医师 3D 32 颗牙位与全景 X 光片对照核验 |
 | :---: | :---: |
-| ![主治医师接诊工作台](ui/23_clinic_doctor_workspace.png) | ![主治医师 3D 牙位对照](ui/24_clinic_doctor_3d_twin.png) |
+| ![主治医师接诊工作台](ui/zh/23_clinic_doctor_workspace.png) | ![主治医师 3D 牙位对照](ui/zh/24_clinic_doctor_3d_twin.png) |
 
 ---
 
@@ -128,11 +134,11 @@ flowchart TB
 ├── native/dental_core/        # Rust 五 Crate 确定性临床内核 (Cargo Workspace + PyO3)
 ├── trusted_sources/           # 权威口腔黄金词典、26 条临床禁忌红线与 471 篇中文指南源
 ├── sql/                       # PostgreSQL 19 建表与 RLS 多租户安全迁移脚本 (01–19)
-├── shared/                    # 跨前后端唯一 MCP 协议契约 (mcp-contract.json) 与中文词典映射
+├── shared/                    # 跨前后端 MCP 协议契约、双端共享 i18n 双语引擎与原版英文医学目录
 ├── deploy/                    # 生产多阶段 Dockerfile、Compose 与 Caddy TLS 配置
 ├── scripts/                   # 核心运行与部署脚本（迁移、初始化、一键启动与健康探针）
 ├── docs/                      # 系统架构与核心设计说明 (ARCHITECTURE.md)
-└── ui/                        # 24 张全链路浅色医疗亮白主题高清 UI 截图集 (附导览 README)
+└── ui/                        # 双语全链路浅色高清 UI 截图集（ui/zh/ 全中 24 张 + ui/en/ 全英 24 张）
 ```
 
 ---
@@ -206,7 +212,7 @@ npm --prefix clinic_frontend run dev
 
 ## 文档导航
 
-- [全链路浅色主题 UI 界面截图集（24 张 · ui/README.md）](ui/README.md)
+- [全链路浅色主题 UI 界面双语截图集（全中 `ui/zh/` + 全英 `ui/en/` · 共 48 张）](ui/README.md)
 - [系统架构与核心引擎说明（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
 - [业务术语表（GLOSSARY.md）](GLOSSARY.md)
 - [容器化与生产部署手册（deploy/README.md）](deploy/README.md)

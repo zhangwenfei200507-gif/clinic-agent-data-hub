@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRight, Bot, Camera, CheckCircle2, Eye, FileClock, Image as ImageIcon, ScanLine, Send, ShieldAlert, Sparkles } from 'lucide-react'
+import { useI18n, type Locale } from '../../../../shared/i18n'
+import { localizeClinicalText, localizePersonName, localizeToothName } from '../../../../shared/i18nData'
 import { DentalTwin3DCanvas } from './DentalTwin3DCanvas'
-import { CONDITION_ORDER, SCAN_MODALITY_OPTIONS, TOOTH_CONDITION_META, type DentalTwinData, type PatientReleasedDentalTwin, type ToothCondition, type ToothRecord } from './types'
+import { CONDITION_ORDER, getScanModalityOptions, getToothConditionMeta, type DentalTwinData, type PatientReleasedDentalTwin, type ToothCondition, type ToothRecord } from './types'
 
 export interface ToothDraftOverride {
   fdi: string
@@ -36,9 +38,11 @@ interface DentalTwinStudioProps {
   }) => Promise<void> | void
 }
 
-function formatAlertText(item: unknown): string {
+function formatAlertText(item: unknown, locale: Locale): string {
+  const raw = alertContent(item)
+  if (locale === 'en') return localizeClinicalText(raw, 'en')
   const labels: Record<string, string> = {ALLERGY_PENDING_VERIFY:'过敏史待核实', HIGH:'高危', MEDIUM:'中危', LOW:'低危'}
-  return alertContent(item).replace(/\b[A-Z][A-Z_]+\b/g, key=>labels[key] || key)
+  return raw.replace(/\b[A-Z][A-Z_]+\b/g, key=>labels[key] || key)
 }
 
 function alertContent(item: unknown): string {
@@ -83,6 +87,7 @@ export function DentalTwinStudio({
   onSaveToHub,
   onReleaseToPatient,
 }: DentalTwinStudioProps) {
+  const { locale, bi } = useI18n()
   const isPatientMode = mode === 'patient_view'
   const editable = mode === 'imaging_capture' || mode === 'doctor_review' || canEditAnnotations
   const isDark = theme === 'dark'
@@ -182,7 +187,7 @@ export function DentalTwinStudio({
     return baseTeeth.map((t) => {
       const ov = draftMap[t.fdi]
       if (!ov) return t
-      const meta = TOOTH_CONDITION_META[ov.condition]
+      const meta = getToothConditionMeta(ov.condition, locale)
       return {
         ...t,
         condition: ov.condition,
@@ -192,7 +197,7 @@ export function DentalTwinStudio({
         patient_note: ov.patient_note,
       }
     })
-  }, [baseTeeth, draftMap])
+  }, [baseTeeth, draftMap, locale])
 
   const liveStats = useMemo(() => {
     const s = { total: liveTeeth.length || 32, healthy: 0, missing: 0, restored: 0, attention: 0, conflict: 0, reported: 0 }
@@ -245,14 +250,14 @@ export function DentalTwinStudio({
       const fdiMatches = Array.from(seg.matchAll(/(?<![0-9])([1-4][1-8])(?![0-9])/g)).map((m) => m[1])
       if (!fdiMatches.length) continue
       let cond: ToothCondition = 'HEALTHY'
-      if (/种植|植体|士卓曼|诺贝尔|奥齿泰/i.test(seg)) cond = 'IMPLANT'
-      else if (/拔除|已拔|缺牙|缺失|失牙/i.test(seg)) cond = 'MISSING'
-      else if (/根管|抽神经|RCT/i.test(seg)) cond = 'ROOT_CANAL'
-      else if (/全瓷冠|牙冠|烤瓷|贴面/i.test(seg)) cond = 'CROWN'
-      else if (/补牙|树脂|充填|嵌体/i.test(seg)) cond = 'FILLING'
-      else if (/阻生|水平阻生|低位阻生|智齿冠周/i.test(seg)) cond = 'IMPACTED'
-      else if (/龋|蛀牙|虫牙|敏感|疼痛/i.test(seg)) cond = 'CARIES'
-      else if (/牙周|松动|刮治/i.test(seg)) cond = 'PERIO'
+      if (/种植|植体|士卓曼|诺贝尔|奥齿泰|implant/i.test(seg)) cond = 'IMPLANT'
+      else if (/拔除|已拔|缺牙|缺失|失牙|missing|extract/i.test(seg)) cond = 'MISSING'
+      else if (/根管|抽神经|RCT|root canal/i.test(seg)) cond = 'ROOT_CANAL'
+      else if (/全瓷冠|牙冠|烤瓷|贴面|crown|veneer/i.test(seg)) cond = 'CROWN'
+      else if (/补牙|树脂|充填|嵌体|fill|resin/i.test(seg)) cond = 'FILLING'
+      else if (/阻生|水平阻生|低位阻生|智齿冠周|impacted/i.test(seg)) cond = 'IMPACTED'
+      else if (/龋|蛀牙|虫牙|敏感|疼痛|caries|decay/i.test(seg)) cond = 'CARIES'
+      else if (/牙周|松动|刮治|perio/i.test(seg)) cond = 'PERIO'
       for (const fdi of fdiMatches) {
         nextDraft[fdi] = { fdi, condition: cond, note: seg, patient_note: seg }
         matchedCount += 1
@@ -261,14 +266,17 @@ export function DentalTwinStudio({
     if (matchedCount > 0) {
       dirty.current=true
       setDraftMap(nextDraft)
-      setSummaryNote((prev) => prev || `AI 口扫重建：${text}`)
+      setSummaryNote((prev) => prev || bi(`AI 口扫重建：${text}`, `AI Scan Reconstruction: ${text}`))
       const firstHit = Object.keys(nextDraft).find((k) => nextDraft[k].condition === 'MISSING') || Object.keys(nextDraft)[0]
       if (firstHit) setSelectedFdi(firstHit)
     }
   }
 
   function applyDemoFullScanPreset() {
-    const sample = '36已拔除缺牙，16种植体修复，26根管治疗完成，46树脂补牙充填，14浅龋待治，48近中阻生智齿'
+    const sample = bi(
+      '36已拔除缺牙，16种植体修复，26根管治疗完成，46树脂补牙充填，14浅龋待治，48近中阻生智齿',
+      '36 missing extracted, 16 implant crown, 26 root canal completed, 46 composite filling, 14 caries lesion, 48 mesially impacted wisdom tooth',
+    )
     setAiScanPrompt(sample)
     applyAiScanFromText(sample)
   }
@@ -276,10 +284,10 @@ export function DentalTwinStudio({
   const allRiskAlerts = useMemo(() => {
     if (isPatientMode || !twinData) return []
     return [
-      ...twinData.risk_alerts.clinical_alerts.map(formatAlertText),
-      ...twinData.risk_alerts.allergies.map((a) => `过敏史：${formatAlertText(a)}`),
+      ...twinData.risk_alerts.clinical_alerts.map((x) => formatAlertText(x, locale)),
+      ...twinData.risk_alerts.allergies.map((a) => `${bi('过敏史：', 'Allergy: ')}${formatAlertText(a, locale)}`),
     ]
-  }, [isPatientMode, twinData])
+  }, [isPatientMode, twinData, locale])
 
   const panelCardClass = isDark
     ? 'rounded-2xl border border-slate-800/90 bg-slate-900/75 text-slate-100'
@@ -302,8 +310,8 @@ export function DentalTwinStudio({
       >
         <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
         <div className="min-w-0 leading-relaxed">
-          <strong className="mr-1.5">全身高危风险联动警示：</strong>
-          <span>{allRiskAlerts.join('；')}</span>
+          <strong className="mr-1.5">{bi('全身高危风险联动警示：', 'Systemic Clinical Risk Alerts:')}</strong>
+          <span>{allRiskAlerts.join(bi('；', '; '))}</span>
         </div>
       </div>
     ) : null
@@ -341,7 +349,7 @@ export function DentalTwinStudio({
               </span>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-[16px] font-bold m-0">该患者尚未拍摄 X 光片与生成 3D 牙位档案</h3>
+                  <h3 className="text-[16px] font-bold m-0">{bi('该患者尚未拍摄 X 光片与生成 3D 牙位档案', 'No Radiograph or 3D Dental Chart Captured Yet')}</h3>
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
                       isDark
@@ -349,11 +357,11 @@ export function DentalTwinStudio({
                         : 'bg-amber-50 text-amber-800 border-amber-200'
                     }`}
                   >
-                    待 AI 拍片清洗
+                    {bi('待 AI 拍片清洗', 'Awaiting AI Imaging')}
                   </span>
                 </div>
                 <p className={`text-[13px] m-0 leading-relaxed ${mutedText}`}>
-                  暂无三维牙位快照。可在「检查」页签签发影像检查单并同步生成 3D 牙位档案。
+                  {bi('暂无三维牙位快照。可在「检查」页签签发影像检查单并同步生成 3D 牙位档案。', 'No 3D tooth snapshot exists yet. Issue an imaging order in the Exam tab to generate a synchronized 3D chart.')}
                 </p>
               </div>
             </div>
@@ -364,20 +372,20 @@ export function DentalTwinStudio({
             {[
               {
                 step: '01',
-                title: '医生按描述开具详细检查单',
-                desc: '在「检查」页签基于患者真实主诉与门诊检查，一键生成并签发 X 光检查申请单。',
+                title: bi('医生按描述开具详细检查单', 'Doctor Issues Detailed Imaging Order'),
+                desc: bi('在「检查」页签基于患者真实主诉与门诊检查，一键生成并签发 X 光检查申请单。', 'Create and sign an X-ray imaging order in the Exam tab based on clinical notes.'),
                 active: true,
               },
               {
                 step: '02',
-                title: '影像 Agent 生成二维示意图',
-                desc: '全景图展示上下牙列，根尖局部图展示目标牙和邻牙。',
+                title: bi('影像 Agent 生成二维示意图', 'Imaging Agent Generates 2D Radiograph'),
+                desc: bi('全景图展示上下牙列，根尖局部图展示目标牙和邻牙。', 'Panoramic views capture both arches while periapical views focus on target teeth.'),
                 active: false,
               },
               {
                 step: '03',
-                title: '中台自动清洗为 3D 32 牙位图',
-                desc: '将已有牙位标记同步到中台，供二维和三维视图对照。',
+                title: bi('中台自动清洗为 3D 32 牙位图', 'Hub Auto-Reconstructs 3D 32-Tooth Twin'),
+                desc: bi('将已有牙位标记同步到中台，供二维和三维视图对照。', 'Synchronizes findings to the Data Hub for 2D-to-3D clinical verification.'),
                 active: false,
               },
             ].map((item) => (
@@ -421,7 +429,7 @@ export function DentalTwinStudio({
                   className="dental-3d-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-[13px] font-bold text-white shadow-sm hover:bg-[#0F766E] transition-colors cursor-pointer"
                 >
                   <ScanLine className="h-4 w-4" />
-                  <span>前往「检查」页签签发影像检查单</span>
+                  <span>{bi('前往「检查」页签签发影像检查单', 'Go to Exam Tab to Issue Imaging Order')}</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               )}
@@ -438,12 +446,12 @@ export function DentalTwinStudio({
                 <Eye className="h-3.5 w-3.5" />
                 <span>
                   {hasAnyReportedHint
-                    ? '仅医生参考：预览中台自述推演草图（非实拍）'
-                    : '展开空口 3D 牙位草图（医生口内直检建档）'}
+                    ? bi('仅医生参考：预览中台自述推演草图（非实拍）', 'Clinician Preview: Hub Inferred Draft (Non-Scan)')
+                    : bi('展开空口 3D 牙位草图（医生口内直检建档）', 'Open Blank 3D Chart for Direct Chairside Exam')}
                 </span>
               </button>
             </div>
-            <span className={`text-[11.5px] ${mutedText}`}>数据中台严格区分「影像室实拍扫描」与「患者自述推演」</span>
+            <span className={`text-[11.5px] ${mutedText}`}>{bi('数据中台严格区分「影像室实拍扫描」与「患者自述推演」', 'Data Hub strictly separates Verified Scans from Patient-Reported Drafts')}</span>
           </div>
         </div>
       </div>
@@ -455,7 +463,9 @@ export function DentalTwinStudio({
   // =========================================================================
   const showEditor = (mode === 'imaging_capture' || mode === 'doctor_review' || editDrawerOpen) && editable
 
-  const toothDetailSection = selectedTooth ? (
+  const selectedCondMeta = selectedTooth ? getToothConditionMeta(selectedTooth.condition, locale) : null
+
+  const toothDetailSection = selectedTooth && selectedCondMeta ? (
     <div className="space-y-3.5">
       {/* 单牙标题 */}
       <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-500/15">
@@ -471,14 +481,14 @@ export function DentalTwinStudio({
           </span>
           <div className="min-w-0">
             <h3 className="text-[15px] font-bold leading-tight m-0">
-              {selectedTooth.fdi}号牙 · {selectedTooth.name_zh}
+              {bi(`${selectedTooth.fdi}号牙 · ${selectedTooth.name_zh}`, `Tooth #${selectedTooth.fdi} · ${localizeToothName(selectedTooth.fdi, selectedTooth.name_zh, locale)}`)}
             </h3>
             <p className={`text-[12px] m-0 mt-0.5 ${mutedText}`}>
-              {selectedTooth.arch === 'UPPER' ? '上颌' : '下颌'} ·{' '}
-              {selectedTooth.side === 'LEFT' ? '左侧' : '右侧'} ·{' '}
+              {selectedTooth.arch === 'UPPER' ? bi('上颌', 'Maxillary') : bi('下颌', 'Mandibular')} ·{' '}
+              {selectedTooth.side === 'LEFT' ? bi('左侧', 'Left') : bi('右侧', 'Right')} ·{' '}
               {selectedTooth.is_missing
-                ? '3D 模型已呈现缺牙空槽'
-                : TOOTH_CONDITION_META[selectedTooth.condition].description}
+                ? bi('3D 模型已呈现缺牙空槽', 'Rendered as an open extraction socket in 3D')
+                : selectedCondMeta.description}
             </p>
           </div>
         </div>
@@ -489,14 +499,12 @@ export function DentalTwinStudio({
         <span
           className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold border"
           style={{
-            backgroundColor: TOOTH_CONDITION_META[selectedTooth.condition].badgeBg,
-            color: isDark
-              ? TOOTH_CONDITION_META[selectedTooth.condition].colorHex
-              : TOOTH_CONDITION_META[selectedTooth.condition].badgeText,
-            borderColor: TOOTH_CONDITION_META[selectedTooth.condition].badgeBorder,
+            backgroundColor: selectedCondMeta.badgeBg,
+            color: isDark ? selectedCondMeta.colorHex : selectedCondMeta.badgeText,
+            borderColor: selectedCondMeta.badgeBorder,
           }}
         >
-          {selectedTooth.condition_label}
+          {selectedCondMeta.label}
         </span>
         {!isPatientMode && selectedTooth.has_conflict && (
           <span
@@ -507,7 +515,7 @@ export function DentalTwinStudio({
             }`}
           >
             <AlertTriangle className="h-3 w-3" />
-            冲突已自动隔离
+            {bi('冲突已自动隔离', 'Conflict Auto-Isolated')}
           </span>
         )}
         {!isPatientMode && selectedTooth.has_patient_reported && (
@@ -518,7 +526,7 @@ export function DentalTwinStudio({
                 : 'bg-amber-50 text-amber-800 border-amber-200'
             }`}
           >
-            患者自述层 (≤0.60)
+            {bi('患者自述层 (≤0.60)', 'Patient-Reported (≤0.60)')}
           </span>
         )}
       </div>
@@ -529,8 +537,8 @@ export function DentalTwinStudio({
           isDark ? 'border-slate-800 bg-slate-950/60 text-slate-200' : 'border-slate-200 bg-slate-50/80 text-slate-800'
         }`}
       >
-        <div className={`text-[11px] font-bold mb-1 ${mutedText}`}>{isPatientMode ? '医生说明' : '该牙位状态摘要'}</div>
-        <p className="m-0">{selectedTooth.patient_note || selectedTooth.clinical_summary}</p>
+        <div className={`text-[11px] font-bold mb-1 ${mutedText}`}>{isPatientMode ? bi('医生说明', 'Clinician Note') : bi('该牙位状态摘要', 'Tooth Status Summary')}</div>
+        <p className="m-0">{localizeClinicalText(selectedTooth.patient_note || selectedTooth.clinical_summary, locale)}</p>
       </div>
 
       {/* 临床演进时间轴（中台 / 医生 / 影像可见） */}
@@ -538,10 +546,10 @@ export function DentalTwinStudio({
         <div className="space-y-2">
           <h4 className="text-[12.5px] font-bold flex items-center gap-1.5 m-0">
             <FileClock className="h-3.5 w-3.5 text-[#0D9488]" />
-            <span>该牙位临床演进与清洗留痕 ({selectedTooth.timeline?.length || 0})</span>
+            <span>{bi(`该牙位临床演进与清洗留痕 (${selectedTooth.timeline?.length || 0})`, `Tooth Clinical Timeline & Audit (${selectedTooth.timeline?.length || 0})`)}</span>
           </h4>
           {!selectedTooth.timeline?.length ? (
-            <p className={`text-[12px] m-0 ${mutedText}`}>该牙位暂无历史临床事件记录。</p>
+            <p className={`text-[12px] m-0 ${mutedText}`}>{bi('该牙位暂无历史临床事件记录。', 'No historical clinical events recorded for this tooth.')}</p>
           ) : (
             <ul className="space-y-2 max-h-[190px] overflow-y-auto pr-1 list-none p-0 m-0">
               {selectedTooth.timeline.map((ev) => (
@@ -562,7 +570,7 @@ export function DentalTwinStudio({
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px]">
-                    <span className={mutedText}>{ev.encounter_date || '近期记录'}</span>
+                    <span className={mutedText}>{ev.encounter_date || bi('近期记录', 'Recent')}</span>
                     <span
                       className={
                         ev.is_conflict
@@ -579,13 +587,13 @@ export function DentalTwinStudio({
                       }
                     >
                       {ev.is_conflict
-                        ? '冲突隔离'
+                        ? bi('冲突隔离', 'Conflict Isolated')
                         : ev.is_patient_reported
-                          ? `患者自述 ${ev.confidence_score.toFixed(2)}`
-                          : `已核验 ${ev.confidence_score.toFixed(2)}`}
+                          ? bi(`患者自述 ${ev.confidence_score.toFixed(2)}`, `Reported ${ev.confidence_score.toFixed(2)}`)
+                          : bi(`已核验 ${ev.confidence_score.toFixed(2)}`, `Verified ${ev.confidence_score.toFixed(2)}`)}
                     </span>
                   </div>
-                  <p className="m-0 leading-snug">{ev.description}</p>
+                  <p className="m-0 leading-snug">{localizeClinicalText(ev.description, locale)}</p>
                 </li>
               ))}
             </ul>
@@ -599,39 +607,45 @@ export function DentalTwinStudio({
         <div className="space-y-2">
           <h4 className="text-[12.5px] font-bold flex items-center gap-1.5 m-0">
             <ImageIcon className="h-3.5 w-3.5 text-[#0D9488]" />
-            <span>关联口腔影像</span>
+            <span>{bi('关联口腔影像', 'Linked Dental Radiographs')}</span>
           </h4>
           <div className="grid grid-cols-1 gap-2">
             {(isPatientMode ? patientViewData?.released_images || [] : selectedTooth.linked_images || [])
               .slice(0, 3)
-              .map((img) => (
-                <div
-                  key={img.asset_id}
-                  className={`rounded-xl border p-2.5 flex items-center justify-between gap-2 text-[12px] ${
-                    isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">
-                      {{PANORAMIC:'全景片', PERIAPICAL:'根尖片', BITEWING:'咬翼片', CBCT:'锥形束 CT'}[String(img.modality)] || '口腔影像'} · {img.description || '口腔影像记录'}
-                    </div>
-                  </div>
-                  <a
-                    href={img.file_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="shrink-0 text-[#0D9488] font-semibold hover:underline"
+              .map((img) => {
+                const modLabel =
+                  locale === 'en'
+                    ? ({ PANORAMIC: 'Panoramic X-Ray', PERIAPICAL: 'Periapical X-Ray', BITEWING: 'Bitewing X-Ray', CBCT: 'CBCT 3D' }[String(img.modality)] || 'Dental Image')
+                    : ({ PANORAMIC: '全景片', PERIAPICAL: '根尖片', BITEWING: '咬翼片', CBCT: '锥形束 CT' }[String(img.modality)] || '口腔影像')
+                return (
+                  <div
+                    key={img.asset_id}
+                    className={`rounded-xl border p-2.5 flex items-center justify-between gap-2 text-[12px] ${
+                      isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'
+                    }`}
                   >
-                    查看影像
-                  </a>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">
+                        {modLabel} · {localizeClinicalText(img.description || bi('口腔影像记录', 'Dental Imaging Record'), locale)}
+                      </div>
+                    </div>
+                    <a
+                      href={img.file_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 text-[#0D9488] font-semibold hover:underline"
+                    >
+                      {bi('查看影像', 'View Image')}
+                    </a>
+                  </div>
+                )
+              })}
           </div>
         </div>
       )}
     </div>
   ) : (
-    <p className={`text-[13px] m-0 ${mutedText}`}>请在 3D 牙位模型中点击任意一颗牙齿查看详情。</p>
+    <p className={`text-[13px] m-0 ${mutedText}`}>{bi('请在 3D 牙位模型中点击任意一颗牙齿查看详情。', 'Click any tooth in the 3D model to inspect details.')}</p>
   )
 
   const toothEditorSection =
@@ -643,14 +657,15 @@ export function DentalTwinStudio({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12.5px] font-bold">
-            标注 #{selectedTooth.fdi} 牙位 3D 状态
+            {bi(`标注 #${selectedTooth.fdi} 牙位 3D 状态`, `Annotate Tooth #${selectedTooth.fdi} Status`)}
           </span>
-          <span className={`text-[11px] ${mutedText}`}>点击立即同步至 3D 牙弓</span>
+          <span className={`text-[11px] ${mutedText}`}>{bi('点击立即同步至 3D 牙弓', 'Syncs live to 3D arch')}</span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           {CONDITION_ORDER.map((cond) => {
             const active = selectedTooth.condition === cond
+            const condMeta = getToothConditionMeta(cond, locale)
             return (
               <button
                 key={cond}
@@ -664,7 +679,7 @@ export function DentalTwinStudio({
                       : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400 hover:text-teal-800'
                 }`}
               >
-                {cond === 'MISSING' ? '缺牙' : TOOTH_CONDITION_META[cond].shortLabel}
+                {cond === 'MISSING' ? bi('缺牙', 'Missing') : condMeta.shortLabel}
               </button>
             )
           })}
@@ -672,14 +687,14 @@ export function DentalTwinStudio({
 
         <label className="block text-[12px] font-semibold !m-0">
           <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>
-            {mode === 'imaging_capture' ? '影像所见标注（同步至中台）' : '临床标注备注'}
+            {mode === 'imaging_capture' ? bi('影像所见标注（同步至中台）', 'Imaging Findings Note (Synced to Hub)') : bi('临床标注备注', 'Clinical Annotation Note')}
           </span>
           <input
             type="text"
             maxLength={300}
             value={draftMap[selectedTooth.fdi]?.note ?? selectedTooth.imaging_note ?? ''}
             onChange={(e) => updateToothDraft(selectedTooth.fdi, { note: e.target.value })}
-            placeholder="例：36号牙已拔除牙槽骨愈合良好 / 近中邻面深龋"
+            placeholder={bi('例：36号牙已拔除牙槽骨愈合良好 / 近中邻面深龋', 'e.g., Tooth #36 extracted with healed socket / mesial deep caries')}
             className={inputClass}
           />
         </label>
@@ -687,14 +702,14 @@ export function DentalTwinStudio({
         {mode === 'doctor_review' && (
           <label className="block text-[12px] font-semibold !m-0">
             <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>
-              给患者看的通俗说明（发送后患者点击该牙可见）
+              {bi('给患者看的通俗说明（发送后患者点击该牙可见）', 'Patient-Friendly Note (Visible to Patient After Release)')}
             </span>
             <input
               type="text"
               maxLength={300}
               value={draftMap[selectedTooth.fdi]?.patient_note ?? selectedTooth.patient_note ?? ''}
               onChange={(e) => updateToothDraft(selectedTooth.fdi, { patient_note: e.target.value })}
-              placeholder="例：这颗大牙已拔除，建议复诊评估种植修复方案"
+              placeholder={bi('例：这颗大牙已拔除，建议复诊评估种植修复方案', 'e.g., This molar has been extracted; follow-up recommended for implant planning')}
               className={inputClass}
             />
           </label>
@@ -704,8 +719,8 @@ export function DentalTwinStudio({
 
   return (
     <div className="dental-3d-root space-y-4" onChangeCapture={()=>{dirty.current=true}}>
-      {conflict && <div role="alert">牙位档案已有更新。当前草稿已保留，请核对后重新编辑。
-        <button type="button" onClick={()=>{dirty.current=false;setReload(n=>n+1)}}>放弃草稿并加载新版</button>
+      {conflict && <div role="alert">{bi('牙位档案已有更新。当前草稿已保留，请核对后重新编辑。', 'The dental chart was updated remotely. Your draft is preserved; please verify before editing.')}
+        <button type="button" onClick={()=>{dirty.current=false;setReload(n=>n+1)}}>{bi('放弃草稿并加载新版', 'Discard Draft & Reload')}</button>
       </div>}
       {/* 顶部全局状态统计条 + 影像建档状态徽章 */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -718,7 +733,7 @@ export function DentalTwinStudio({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            3D 全景 32 颗 FDI 牙位数字孪生
+            {bi('3D 全景 32 颗 FDI 牙位数字孪生', '3D 32-Tooth FDI Dental Digital Twin')}
           </span>
 
           {!isPatientMode && twinData?.latest_snapshot ? (
@@ -734,7 +749,7 @@ export function DentalTwinStudio({
               }`}
             >
               <Camera className="h-3 w-3" />
-              {twinData.latest_snapshot.scan_modality_label} · {twinData.latest_snapshot.status_label}
+              {localizeClinicalText(twinData.latest_snapshot.scan_modality_label, locale)} · {localizeClinicalText(twinData.latest_snapshot.status_label, locale)}
             </span>
           ) : !isPatientMode ? (
             <span
@@ -746,13 +761,16 @@ export function DentalTwinStudio({
             >
               <Bot className="h-3 w-3 text-amber-600" />
               {mode === 'imaging_capture'
-                ? '影像室 3D 扫描建模台（提交后永久存入数据中台）'
-                : '非实拍推演预览（尚未收到影像室 3D 扫描档案）'}
+                ? bi('影像室 3D 扫描建模台（提交后永久存入数据中台）', 'Imaging 3D Modeling Console (Archived Permanently to Hub)')
+                : bi('非实拍推演预览（尚未收到影像室 3D 扫描档案）', 'Inferred Draft Preview (Awaiting Verified 3D Scan)')}
             </span>
           ) : patientViewData?.released ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 text-[11.5px] font-semibold">
               <CheckCircle2 className="h-3 w-3" />
-              {patientViewData.reviewed_by_name}已核对发布 · {patientViewData.scan_modality_label}
+              {bi(
+                `${patientViewData.reviewed_by_name}已核对发布 · ${patientViewData.scan_modality_label}`,
+                `Verified & Released by ${localizePersonName(patientViewData.reviewed_by_name, locale)} · ${localizeClinicalText(patientViewData.scan_modality_label, locale)}`,
+              )}
             </span>
           ) : null}
         </div>
@@ -764,21 +782,21 @@ export function DentalTwinStudio({
               isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
-            缺牙 <strong className={isDark ? 'text-sky-400' : 'text-sky-700'}>{liveStats.missing}</strong>
+            {bi('缺牙', 'Missing')} <strong className={isDark ? 'text-sky-400' : 'text-sky-700'}>{liveStats.missing}</strong>
           </span>
           <span
             className={`rounded-lg px-2.5 py-1 border ${
               isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
-            修复/已治 <strong className={isDark ? 'text-teal-400' : 'text-teal-700'}>{liveStats.restored}</strong>
+            {bi('修复/已治', 'Restored')} <strong className={isDark ? 'text-teal-400' : 'text-teal-700'}>{liveStats.restored}</strong>
           </span>
           <span
             className={`rounded-lg px-2.5 py-1 border ${
               isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
-            待关注 <strong className={isDark ? 'text-amber-400' : 'text-amber-700'}>{liveStats.attention}</strong>
+            {bi('待关注', 'Attention')} <strong className={isDark ? 'text-amber-400' : 'text-amber-700'}>{liveStats.attention}</strong>
           </span>
           {!isPatientMode && liveStats.conflict > 0 && (
             <span
@@ -788,7 +806,7 @@ export function DentalTwinStudio({
                   : 'border-rose-200 bg-rose-50 text-rose-700'
               }`}
             >
-              冲突隔离 <strong>{liveStats.conflict}</strong>
+              {bi('冲突隔离', 'Conflicts')} <strong>{liveStats.conflict}</strong>
             </span>
           )}
           {showDraftPreview && !hasRealScan && (
@@ -801,7 +819,7 @@ export function DentalTwinStudio({
                   : 'border-slate-300 bg-white text-slate-700 hover:border-teal-500'
               }`}
             >
-              收起预览
+              {bi('收起预览', 'Hide Preview')}
             </button>
           )}
           {editable && mode === 'hub' && (
@@ -810,7 +828,7 @@ export function DentalTwinStudio({
               onClick={() => setEditDrawerOpen((v) => !v)}
               className="dental-3d-btn rounded-lg px-2.5 py-1  bg-[#0D9488] text-white font-semibold hover:bg-[#0F766E] cursor-pointer"
             >
-              {editDrawerOpen ? '退出直标模式' : '标注牙位状态'}
+              {editDrawerOpen ? bi('退出直标模式', 'Exit Edit Mode') : bi('标注牙位状态', 'Annotate Teeth')}
             </button>
           )}
         </div>
@@ -825,14 +843,14 @@ export function DentalTwinStudio({
               : 'border-sky-200 bg-sky-50 text-sky-900'
           }`}
         >
-          <span>当前为医生参考草图（尚未收到影像室实拍扫描）。建议先在「检查」页签开具影像检查单，也可直接进行口内直检标注建档。</span>
+          <span>{bi('当前为医生参考草图（尚未收到影像室实拍扫描）。建议先在「检查」页签开具影像检查单，也可直接进行口内直检标注建档。', 'Clinician reference draft (no verified scan received yet). Issue an imaging order in Exam or chart directly chairside.')}</span>
           {onGoToImagingOrder && (
             <button
               type="button"
               onClick={onGoToImagingOrder}
               className="dental-3d-btn rounded-lg bg-sky-600 px-3 py-1 text-[12px] font-semibold text-white  hover:bg-sky-700 cursor-pointer"
             >
-              去开具影像检查单 →
+              {bi('去开具影像检查单 →', 'Issue Imaging Order →')}
             </button>
           )}
         </div>
@@ -844,8 +862,8 @@ export function DentalTwinStudio({
       {/* 患者端医生总说明 */}
       {isPatientMode && patientViewData?.doctor_summary && (
         <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-[13px] text-teal-950">
-          <strong className="block mb-1">接诊医师全口说明</strong>
-          <p className="m-0 leading-relaxed">{patientViewData.doctor_summary}</p>
+          <strong className="block mb-1">{bi('接诊医师全口说明', 'Attending Dentist Summary')}</strong>
+          <p className="m-0 leading-relaxed">{localizeClinicalText(patientViewData.doctor_summary, locale)}</p>
         </div>
       )}
 
@@ -859,14 +877,14 @@ export function DentalTwinStudio({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-bold inline-flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-[#0D9488]" />
-              本地 AI 智能拍片建模（按影像描述一键生成 3D 32 颗牙位，生成后可逐牙微调）
+              {bi('本地 AI 智能拍片建模（按影像描述一键生成 3D 32 颗牙位，生成后可逐牙微调）', 'Local AI 3D Dental Reconstruction (Parse findings into 32 teeth, then refine per tooth)')}
             </span>
             <button
               type="button"
               onClick={applyDemoFullScanPreset}
               className="dental-3d-btn rounded-lg border border-teal-500/50 bg-teal-50 px-3 py-1 text-[12px] font-semibold text-teal-800  hover:bg-[#0D9488] hover:text-white transition-colors cursor-pointer"
             >
-              一键填充全口典型口扫模板
+              {bi('一键填充全口典型口扫模板', 'Load Typical Full-Arch Template')}
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -874,7 +892,7 @@ export function DentalTwinStudio({
               type="text"
               value={aiScanPrompt}
               onChange={(e) => setAiScanPrompt(e.target.value)}
-              placeholder="输入口扫或拍片所见，例如：36已拔除缺牙，16种植体，26根管治疗，46补牙，48阻生智齿"
+              placeholder={bi('输入口扫或拍片所见，例如：36已拔除缺牙，16种植体，26根管治疗，46补牙，48阻生智齿', 'Enter imaging findings, e.g., 36 missing, 16 implant, 26 root canal, 46 filling, 48 impacted')}
               className={`flex-1 min-w-[240px] rounded-xl border px-3 py-2 text-[13px] !min-h-[40px] ${
                 isDark ? 'border-slate-700 bg-slate-950 text-slate-100' : 'border-slate-300 bg-white text-slate-900'
               }`}
@@ -884,7 +902,7 @@ export function DentalTwinStudio({
               onClick={() => applyAiScanFromText(aiScanPrompt)}
               className="dental-3d-btn rounded-xl bg-[#0D9488] px-4 py-2 text-[12.5px] font-bold text-white !min-h-[40px] hover:bg-[#0F766E] cursor-pointer"
             >
-              解析生成 3D 牙位
+              {bi('解析生成 3D 牙位', 'Generate 3D Chart')}
             </button>
           </div>
         </div>
@@ -902,7 +920,7 @@ export function DentalTwinStudio({
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <aside className={`${showEditor ? 'lg:col-span-6' : 'lg:col-span-12'} min-w-0 p-4 ${panelCardClass}`} aria-label="单颗牙位全景详情">
+            <aside className={`${showEditor ? 'lg:col-span-6' : 'lg:col-span-12'} min-w-0 p-4 ${panelCardClass}`} aria-label={bi('单颗牙位全景详情', 'Selected Tooth Details')}>
               {toothDetailSection}
             </aside>
             {showEditor && <div className="lg:col-span-6 min-w-0">{toothEditorSection}</div>}
@@ -919,7 +937,7 @@ export function DentalTwinStudio({
               heightClass={mode === 'hub' ? 'h-[430px] sm:h-[470px]' : 'h-[390px] sm:h-[440px]'}
             />
           </div>
-          <aside className={`xl:col-span-5 min-w-0 p-4 space-y-4 ${panelCardClass}`} aria-label="单颗牙位全景详情">
+          <aside className={`xl:col-span-5 min-w-0 p-4 space-y-4 ${panelCardClass}`} aria-label={bi('单颗牙位全景详情', 'Selected Tooth Details')}>
             {toothDetailSection}
             {toothEditorSection}
           </aside>
@@ -931,17 +949,17 @@ export function DentalTwinStudio({
         <div className={`p-4 space-y-3 ${panelCardClass}`}>
           <h4 className="text-[14px] font-bold m-0 flex items-center gap-2">
             <Camera className="h-4 w-4 text-[#0D9488]" />
-            <span>同步存储 3D 牙位扫描档案至数据中台</span>
+            <span>{bi('同步存储 3D 牙位扫描档案至数据中台', 'Sync & Archive 3D Dental Scan to Data Hub')}</span>
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block text-[12px] font-semibold !m-0">
-              <span>采集方式</span>
+              <span>{bi('采集方式', 'Scan Modality')}</span>
               <select
                 value={scanModality}
                 onChange={(e) => setScanModality(e.target.value as typeof scanModality)}
                 className={inputClass}
               >
-                {SCAN_MODALITY_OPTIONS.map((opt) => (
+                {getScanModalityOptions(locale).map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -949,20 +967,23 @@ export function DentalTwinStudio({
               </select>
             </label>
             <label className="block text-[12px] font-semibold sm:col-span-2 !m-0">
-              <span>全口影像采集小结（供数据中台存储与接诊医生查阅）</span>
+              <span>{bi('全口影像采集小结（供数据中台存储与接诊医生查阅）', 'Full-Arch Capture Summary (For Data Hub & Attending Dentist)')}</span>
               <input
                 type="text"
                 maxLength={1000}
                 value={summaryNote}
                 onChange={(e) => setSummaryNote(e.target.value)}
-                placeholder="例：已完成全口 3D 扫描建档，标注 36 缺失、16 种植、48 近中阻生"
+                placeholder={bi('例：已完成全口 3D 扫描建档，标注 36 缺失、16 种植、48 近中阻生', 'e.g., Full-arch 3D scan complete: #36 missing, #16 implant, #48 impacted')}
                 className={inputClass}
               />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span className={`text-[12px] ${mutedText}`}>
-              已标注 {collectOverrides().length} 颗非健康牙位（缺牙将在 3D 牙弓中永久以真实空槽存储）
+              {bi(
+                `已标注 ${collectOverrides().length} 颗非健康牙位（缺牙将在 3D 牙弓中永久以真实空槽存储）`,
+                `${collectOverrides().length} non-healthy tooth/teeth annotated (missing teeth archived as true open sockets)`,
+              )}
             </span>
             <button
               type="button"
@@ -977,7 +998,7 @@ export function DentalTwinStudio({
               className="dental-3d-btn inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-50 cursor-pointer"
             >
               <Send className="h-4 w-4" />
-              <span>{submitting ? '正在上传中台…' : '上传并存储至数据中台'}</span>
+              <span>{submitting ? bi('正在上传中台…', 'Uploading to Hub…') : bi('上传并存储至数据中台', 'Upload & Archive to Data Hub')}</span>
             </button>
           </div>
         </div>
@@ -987,35 +1008,38 @@ export function DentalTwinStudio({
         <div className={`p-4 space-y-3 ${panelCardClass}`}>
           <h4 className="text-[14px] font-bold m-0 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[#0D9488]" />
-            <span>医生核验并发送 3D 口腔牙位图给患者</span>
+            <span>{bi('医生核验并发送 3D 口腔牙位图给患者', 'Verify & Release 3D Dental Chart to Patient')}</span>
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block text-[12px] font-semibold !m-0">
-              <span>医生内部复核意见（仅存中台，不向患者展示）</span>
+              <span>{bi('医生内部复核意见（仅存中台，不向患者展示）', 'Internal Clinical Review Note (Hub Only, Hidden from Patient)')}</span>
               <input
                 type="text"
                 maxLength={1000}
                 value={doctorReviewNote}
                 onChange={(e) => setDoctorReviewNote(e.target.value)}
-                placeholder="例：已核对影像室 3D 扫描与口内实际缺牙/修复体一致"
+                placeholder={bi('例：已核对影像室 3D 扫描与口内实际缺牙/修复体一致', 'e.g., Confirmed 3D scan matches intraoral missing teeth and restorations')}
                 className={inputClass}
               />
             </label>
             <label className="block text-[12px] font-semibold !m-0">
-              <span>面向患者的全口通俗说明（发送后展示在患者 3D 档案页）</span>
+              <span>{bi('面向患者的全口通俗说明（发送后展示在患者 3D 档案页）', 'Patient-Facing Summary (Shown on Patient 3D Chart Page)')}</span>
               <input
                 type="text"
                 maxLength={1000}
                 value={patientFriendlySummary}
                 onChange={(e) => setPatientFriendlySummary(e.target.value)}
-                placeholder="例：您的全口 3D 牙位图已更新，可点击任意牙齿查看治疗与缺牙修复建议"
+                placeholder={bi('例：您的全口 3D 牙位图已更新，可点击任意牙齿查看治疗与缺牙修复建议', 'e.g., Your 3D full-mouth chart is ready. Tap any tooth for care guidance.')}
                 className={inputClass}
               />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span className={`text-[12px] ${mutedText}`}>
-              患者端仅收到脱敏后的 3D 牙位状态与您的通俗说明，绝不暴露中台内部置信度与风控冲突日志。
+              {bi(
+                '患者端仅收到脱敏后的 3D 牙位状态与您的通俗说明，绝不暴露中台内部置信度与风控冲突日志。',
+                'Patients only receive the verified 3D tooth statuses and your plain-language summary—internal confidence and conflict logs stay private.',
+              )}
             </span>
             <button
               type="button"
@@ -1027,13 +1051,14 @@ export function DentalTwinStudio({
                   teeth_state: collectOverrides(),
                   doctor_review_note: doctorReviewNote,
                   patient_friendly_summary:
-                    patientFriendlySummary.trim() || '医生已核对并为您发送了最新的全口 3D 口腔牙位档案。',
+                    patientFriendlySummary.trim() ||
+                    bi('医生已核对并为您发送了最新的全口 3D 口腔牙位档案。', 'Your dentist has verified and released your updated 3D full-mouth dental chart.'),
                 })
               }
               className="dental-3d-btn inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-50 cursor-pointer"
             >
               <Send className="h-4 w-4" />
-              <span>{submitting ? '正在核验发送…' : '核验并发送 3D 牙位给患者'}</span>
+              <span>{submitting ? bi('正在核验发送…', 'Releasing…') : bi('核验并发送 3D 牙位给患者', 'Verify & Release 3D Chart')}</span>
             </button>
           </div>
         </div>
@@ -1047,7 +1072,7 @@ export function DentalTwinStudio({
               maxLength={1000}
               value={summaryNote}
               onChange={(e) => setSummaryNote(e.target.value)}
-              placeholder="填写本次中台 3D 牙位标注更新说明…"
+              placeholder={bi('填写本次中台 3D 牙位标注更新说明…', 'Enter note for this 3D dental chart update…')}
               className={inputClass}
             />
           </div>
@@ -1059,13 +1084,13 @@ export function DentalTwinStudio({
                 void onSaveToHub({
                   scan_modality: scanModality,
                   teeth_state: collectOverrides(),
-                  summary_note: summaryNote || '中台 3D 牙位档案更新',
+                  summary_note: summaryNote || bi('中台 3D 牙位档案更新', 'Data Hub 3D Dental Chart Update'),
                   auto_release_for_patient: false,
                 })
               }
               className="dental-3d-btn rounded-xl bg-[#0D9488] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-50 cursor-pointer"
             >
-              {submitting ? '保存中…' : '保存 3D 牙位快照'}
+              {submitting ? bi('保存中…', 'Saving…') : bi('保存 3D 牙位快照', 'Save 3D Snapshot')}
             </button>
           </div>
         </div>

@@ -1,8 +1,14 @@
-import { useEffect,useMemo,useRef,useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { api,ApiError,classifyApiError,isAbortError,type RequestErrorInfo,type SearchTerminology } from '../lib/api'
-import type { DictionaryItem,DictionarySystemOption,KnowledgeCategoryOption,KnowledgeChunkItem,KnowledgeVersionSummary } from '../types/api'
-import { estimateOnlineChunks,getDictSystemLabel,type KnowledgeAssetsPageProps } from './KnowledgeAssetsFormat'
+import { useI18n } from '../../../shared/i18n'
+import { localizeClinicalText } from '../../../shared/i18nData'
+import { api, ApiError, classifyApiError, isAbortError, type RequestErrorInfo, type SearchTerminology } from '../lib/api'
+import type { DictionaryItem, DictionarySystemOption, KnowledgeCategoryOption, KnowledgeChunkItem, KnowledgeVersionSummary } from '../types/api'
+import { estimateOnlineChunks, getDictSystemLabel, type KnowledgeAssetsPageProps } from './KnowledgeAssetsFormat'
+
+const DEFAULT_PUBLISHER_ZH = '院内口腔医疗质量控制委员会'
+const DEFAULT_PUBLISHER_EN = 'Clinic Dental Quality Control Board'
+
 export function useKnowledgeAssetsPage({
   session,
   activeTab,
@@ -10,10 +16,11 @@ export function useKnowledgeAssetsPage({
   initialQuery,
   onConsumeInitialQuery,
 }: KnowledgeAssetsPageProps) {
+  const { locale, isEn, bi } = useI18n()
   const sessionKey = `${session.tenantId}|${session.branchId}|${session.operatorId}|${session.operatorRole}|${session.apiKey}|${session.bearerToken}`
   const todayIso = new Date().toISOString().slice(0, 10)
 
-  // === 1. 知识检索与权威溯源（按清晰临床专科分类筛选 + 100% 全中文内容） ===
+  // === 1. 知识检索与权威溯源 ===
   const [queryText, setQueryText] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [categoryOptions, setCategoryOptions] = useState<KnowledgeCategoryOption[]>([])
@@ -48,7 +55,7 @@ export function useKnowledgeAssetsPage({
   const [rollingBackVer, setRollingBackVer] = useState<string | null>(null)
   const versionsSeqRef = useRef(0)
 
-  // === 2. 黄金医学词典（全中文体系名 + 中文词条 + 权威出处详情抽屉） ===
+  // === 2. 黄金医学词典 ===
   const [dictSystem, setDictSystem] = useState('ALL')
   const [dictKeyword, setDictKeyword] = useState('')
   const [dictPage, setDictPage] = useState(1)
@@ -73,10 +80,19 @@ export function useKnowledgeAssetsPage({
   const [ingestTitle, setIngestTitle] = useState('')
   const [ingestVersion, setIngestVersion] = useState('v1.0')
   const [ingestEffectiveDate, setIngestEffectiveDate] = useState(todayIso)
-  const [ingestPublisher, setIngestPublisher] = useState('院内口腔医疗质量控制委员会')
+  const [ingestPublisher, setIngestPublisher] = useState(isEn ? DEFAULT_PUBLISHER_EN : DEFAULT_PUBLISHER_ZH)
   const [ingestReviewer, setIngestReviewer] = useState(session.operatorId)
   const [ingestContent, setIngestContent] = useState('')
   const [ingestingDoc, setIngestingDoc] = useState(false)
+
+  useEffect(() => {
+    setIngestPublisher((prev) => {
+      if (prev === DEFAULT_PUBLISHER_ZH || prev === DEFAULT_PUBLISHER_EN) {
+        return isEn ? DEFAULT_PUBLISHER_EN : DEFAULT_PUBLISHER_ZH
+      }
+      return prev
+    })
+  }, [isEn])
 
   const isFuturePreview = ingestEffectiveDate > todayIso
   const estimatedChunks = useMemo(() => estimateOnlineChunks(ingestContent), [ingestContent])
@@ -107,7 +123,7 @@ export function useKnowledgeAssetsPage({
       setSelectedChunk(res.items[0] || null)
     } catch (err) {
       if (!isAbortError(err) && seq === kbSeqRef.current) {
-        setKbError(classifyApiError(err, '加载知识库切片失败'))
+        setKbError(classifyApiError(err, bi('加载知识库切片失败', 'Failed to load knowledge chunks')))
       }
     } finally {
       if (seq === kbSeqRef.current) setLoadingKb(false)
@@ -151,11 +167,16 @@ export function useKnowledgeAssetsPage({
       setKbItems(res.data.items)
       setSelectedChunk(res.data.items[0] || null)
       if (res.guardrail_signal.fallback_action === 'STRICT_REFUSAL') {
-        toast.warning('已触发防幻觉熔断：知识库无匹配权威依据，禁止编造')
+        toast.warning(
+          bi(
+            '已触发防幻觉熔断：知识库无匹配权威依据，禁止编造',
+            'Anti-hallucination guardrail triggered: no verified clinical evidence found; fabrication blocked',
+          ),
+        )
       }
     } catch (err) {
       if (!isAbortError(err) && seq === kbSeqRef.current) {
-        setKbError(classifyApiError(err, '真语义检索失败'))
+        setKbError(classifyApiError(err, bi('真语义检索失败', 'Semantic search failed')))
       }
     } finally {
       if (seq === kbSeqRef.current) setLoadingKb(false)
@@ -246,7 +267,7 @@ export function useKnowledgeAssetsPage({
           setDictSystemOptions(
             Object.entries(res.system_counts || {}).map(([code, count]) => ({
               code,
-              label: getDictSystemLabel(code),
+              label: getDictSystemLabel(code, locale),
               source: '',
               count,
             })),
@@ -258,7 +279,7 @@ export function useKnowledgeAssetsPage({
         setDictItems(res.items)
       } catch (err) {
         if (!isAbortError(err) && seq === dictSeqRef.current) {
-          setDictError(classifyApiError(err, '加载黄金医学词典失败'))
+          setDictError(classifyApiError(err, bi('加载黄金医学词典失败', 'Failed to load golden medical dictionary')))
         }
       } finally {
         if (seq === dictSeqRef.current) setLoadingDict(false)
@@ -275,7 +296,12 @@ export function useKnowledgeAssetsPage({
   const handleIngestDoc = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!ingestDocCode.trim() || !ingestTitle.trim() || ingestContent.trim().length < 20) {
-      toast.error('请完整填写文档编号、标题与正文内容（至少 20 字）')
+      toast.error(
+        bi(
+          '请完整填写文档编号、标题与正文内容（至少 20 字）',
+          'Please fill in document code, title, and body content (at least 20 characters)',
+        ),
+      )
       return
     }
     setIngestingDoc(true)
@@ -285,7 +311,7 @@ export function useKnowledgeAssetsPage({
         doc_type: ingestDocType,
         doc_title: ingestTitle.trim(),
         doc_version: ingestVersion.trim() || 'v1.0',
-        publisher: ingestPublisher.trim() || '院内质控部',
+        publisher: ingestPublisher.trim() || bi('院内质控部', 'Clinic QA Dept.'),
         reviewed_by: ingestReviewer.trim() || session.operatorId,
         effective_date: ingestEffectiveDate || todayIso,
         content: ingestContent.trim(),
@@ -293,9 +319,20 @@ export function useKnowledgeAssetsPage({
       })
       const statusLabel =
         res.effective_status === 'SCHEDULED_FUTURE'
-          ? `定时生效（${res.effective_date} 到期自动切换，期间保留现行版）`
-          : `立即生效（已下线旧现行版 ${res.deactivated_old_chunks} 条）`
-      toast.success(`发布成功：新增 ${res.inserted_chunks} 条切片（1024维向量 ${res.embedded_chunks} 条）· ${statusLabel}`)
+          ? bi(
+              `定时生效（${res.effective_date} 到期自动切换，期间保留现行版）`,
+              `Scheduled (activates on ${res.effective_date}; current version remains active until then)`,
+            )
+          : bi(
+              `立即生效（已下线旧现行版 ${res.deactivated_old_chunks} 条）`,
+              `Active immediately (${res.deactivated_old_chunks} prior chunk(s) retired)`,
+            )
+      toast.success(
+        bi(
+          `发布成功：新增 ${res.inserted_chunks} 条切片（1024维向量 ${res.embedded_chunks} 条）· ${statusLabel}`,
+          `Published: ${res.inserted_chunks} chunk(s) added (${res.embedded_chunks} 1024-dim embeddings) · ${statusLabel}`,
+        ),
+      )
       setIngestOpen(false)
       setIngestDocCode('')
       setIngestTitle('')
@@ -304,15 +341,34 @@ export function useKnowledgeAssetsPage({
       setSearchMode('browse')
       setKbReloadKey((k) => k + 1)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '在线发布知识文档失败')
+      toast.error(
+        err instanceof ApiError
+          ? isEn
+            ? localizeClinicalText(err.message, 'en')
+            : err.message
+          : bi('在线发布知识文档失败', 'Failed to publish knowledge document'),
+      )
     } finally {
       setIngestingDoc(false)
     }
   }
 
   const handleRollbackVersion = async (docCode: string, targetVersion: string) => {
-    const reason = rollbackReason.trim() || `管理员 ${session.operatorId} 人工回滚至稳定版本 ${targetVersion}`
-    if (!window.confirm(`确定将文档 "${docCode}" 回滚并激活为版本 "${targetVersion}"？其它版本将被停用。`)) return
+    const reason =
+      rollbackReason.trim() ||
+      bi(
+        `管理员 ${session.operatorId} 人工回滚至稳定版本 ${targetVersion}`,
+        `Admin ${session.operatorId} manually rolled back to stable version ${targetVersion}`,
+      )
+    if (
+      !window.confirm(
+        bi(
+          `确定将文档 "${docCode}" 回滚并激活为版本 "${targetVersion}"？其它版本将被停用。`,
+          `Roll back and activate document "${docCode}" to version "${targetVersion}"? All other versions will be deactivated.`,
+        ),
+      )
+    )
+      return
     setRollingBackVer(targetVersion)
     try {
       const res = await api.rollbackKnowledgeVersion(session, {
@@ -320,11 +376,22 @@ export function useKnowledgeAssetsPage({
         target_version: targetVersion,
         reason,
       })
-      toast.success(`已成功回滚 ${res.doc_code} 至 ${res.active_version}（激活 ${res.activated_chunks} 条，停用 ${res.deactivated_chunks} 条）`)
+      toast.success(
+        bi(
+          `已成功回滚 ${res.doc_code} 至 ${res.active_version}（激活 ${res.activated_chunks} 条，停用 ${res.deactivated_chunks} 条）`,
+          `Rolled back ${res.doc_code} to ${res.active_version} (${res.activated_chunks} chunk(s) activated, ${res.deactivated_chunks} deactivated)`,
+        ),
+      )
       setRollbackReason('')
       setKbReloadKey((k) => k + 1)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : '版本回滚失败')
+      toast.error(
+        err instanceof ApiError
+          ? isEn
+            ? localizeClinicalText(err.message, 'en')
+            : err.message
+          : bi('版本回滚失败', 'Version rollback failed'),
+      )
     } finally {
       setRollingBackVer(null)
     }
@@ -333,9 +400,9 @@ export function useKnowledgeAssetsPage({
   const copyCitation = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast.success('已复制可验证引用短码')
+      toast.success(bi('已复制可验证引用短码', 'Verifiable citation code copied'))
     } catch {
-      toast.error('复制失败')
+      toast.error(bi('复制失败', 'Failed to copy'))
     }
   }
 

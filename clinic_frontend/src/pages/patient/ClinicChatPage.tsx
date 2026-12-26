@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { Bot, CalendarDays, CheckCircle2, ChevronDown, Send, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react'
-import { api, headers, type Account } from '../../lib/api'
-import { normalizeSmsPhone, isSmsPhone } from '../../lib/api'
+import { bi as biStatic, getLocale, useI18n, type Locale } from '../../../../shared/i18n'
+import { localizeClinicalText } from '../../../../shared/i18nData'
+import { api, headers, isSmsPhone, normalizeSmsPhone, type Account } from '../../lib/api'
 import { ReadableText } from '../../components/ReadableText'
 
 interface Card {
@@ -30,8 +31,19 @@ export const names: Record<string, string> = {
   SYSTEM: '诊所进度通知',
 }
 
+const namesEn: Record<string, string> = {
+  PATIENT: 'Me',
+  REAL_DOCTOR: 'Attending Dentist',
+  AI_CUSTOMER_SERVICE: 'AI Dental Concierge',
+  SYSTEM: 'Clinic Status Notice',
+}
+
 const systemNames: Record<string, string> = {
   CLINIC_FRONT_DESK_AGENT: 'AI 分诊与派单助手',
+}
+
+const systemNamesEn: Record<string, string> = {
+  CLINIC_FRONT_DESK_AGENT: 'AI Triage & Dispatch Assistant',
 }
 
 export const states: Record<string, string> = {
@@ -39,6 +51,17 @@ export const states: Record<string, string> = {
   HANDOFF_REQUESTED: '已同步档案给执业医师 · 候诊中',
   DOCTOR_ACTIVE: '执业医师正在接诊',
   RESOLVED: '本次咨询已结案',
+}
+
+const statesEn: Record<string, string> = {
+  AI_ACTIVE: 'AI Concierge Online',
+  HANDOFF_REQUESTED: 'Synced to Dentist · Waiting',
+  DOCTOR_ACTIVE: 'Attending Dentist Active',
+  RESOLVED: 'Consultation Closed',
+}
+
+function getThreadStateLabel(status: string, locale: Locale): string {
+  return (locale === 'en' ? statesEn[status] : states[status]) || biStatic('正在连接', 'Connecting…', locale)
 }
 
 export function Transcript({
@@ -49,19 +72,23 @@ export function Transcript({
   consultThreadId?: string
   viewerRole?: 'PATIENT' | 'DOCTOR'
 }) {
+  const { locale, isEn, bi } = useI18n()
+  const activeNames = isEn ? namesEn : names
+  const activeSystemNames = isEn ? systemNamesEn : systemNames
+
   return (
     <div className="transcript" aria-live="polite">
       {messages.map((m) => {
         const senderLabel =
           m.sender_type === 'SYSTEM'
-            ? systemNames[m.sender_id ?? ''] ?? names.SYSTEM
+            ? activeSystemNames[m.sender_id ?? ''] ?? activeNames.SYSTEM
             : viewerRole === 'DOCTOR'
               ? m.sender_type === 'PATIENT'
-                ? '患者'
+                ? bi('患者', 'Patient')
                 : m.sender_type === 'REAL_DOCTOR'
-                  ? '执业医师（我）'
-                  : names[m.sender_type] || m.sender_type
-              : names[m.sender_type] || m.sender_type
+                  ? bi('执业医师（我）', 'Attending Dentist (Me)')
+                  : activeNames[m.sender_type] || m.sender_type
+              : activeNames[m.sender_type] || m.sender_type
         return (
           <article className={'message ' + m.sender_type} key={m.message_id}>
             <strong>
@@ -70,53 +97,60 @@ export function Transcript({
               {senderLabel}
             </strong>
 
-          {m.sender_type === 'AI_CUSTOMER_SERVICE' ? (
-            <ReadableText text={m.content} />
-          ) : (
-            <p className="m-0">{m.content}</p>
-          )}
+            {m.sender_type === 'AI_CUSTOMER_SERVICE' ? (
+              <ReadableText text={m.content} />
+            ) : (
+              <p className="m-0">{isEn ? localizeClinicalText(m.content, 'en') : m.content}</p>
+            )}
 
-          {m.structured_cards.map((c, i) => (
-            <div className="quote" key={i}>
-              {c.kind === 'pricing' ? (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-[14px] text-slate-900">{c.item_name}</div>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-[17px] font-extrabold text-teal-700 tabular-nums">
-                        ¥{c.effective_price}
-                      </span>
-                      {c.standard_price != null && c.standard_price !== c.effective_price && (
-                        <span className="text-[12px] text-slate-600 line-through tabular-nums">
-                          ¥{c.standard_price}
+            {m.structured_cards.map((c, i) => (
+              <div className="quote" key={i}>
+                {c.kind === 'pricing' ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-[14px] text-slate-900">
+                        {localizeClinicalText(c.item_name, locale)}
+                      </div>
+                      <div className="flex items-baseline gap-2 mt-1">
+                        <span className="text-[17px] font-extrabold text-teal-700 tabular-nums">
+                          ¥{c.effective_price}
                         </span>
-                      )}
+                        {c.standard_price != null && c.standard_price !== c.effective_price && (
+                          <span className="text-[12px] text-slate-600 line-through tabular-nums">
+                            ¥{c.standard_price}
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[12px] font-semibold text-emerald-700">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      {c.available_stock == null
+                        ? bi('以就诊报价为准', 'Subject to in-clinic quote')
+                        : bi(`门店实时余量 ${c.available_stock}`, `In stock: ${c.available_stock}`)}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[12px] font-semibold text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    {c.available_stock == null ? '以就诊报价为准' : `门店实时余量 ${c.available_stock}`}
-                  </span>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {c.reasons?.map((x) => (
-                    <p key={x.message} className="m-0 text-[13px] text-amber-800">
-                      {x.message}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+                ) : (
+                  <div className="space-y-2">
+                    {c.reasons?.map((x) => (
+                      <p key={x.message} className="m-0 text-[13px] text-amber-800">
+                        {localizeClinicalText(x.message, locale)}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
 
-          {m.sender_type === 'AI_CUSTOMER_SERVICE' && (
-            <small>
-              <ShieldCheck size={12} className="inline mr-1 -mt-0.5 text-teal-600" />
-              AI 客服协助查询，费用以已执行项目和账单为准。
-            </small>
-          )}
-        </article>
+            {m.sender_type === 'AI_CUSTOMER_SERVICE' && (
+              <small>
+                <ShieldCheck size={12} className="inline mr-1 -mt-0.5 text-teal-600" />
+                {bi(
+                  'AI 客服协助查询，费用以已执行项目和账单为准。',
+                  'AI concierge assists with inquiries; final charges follow completed procedures and billing.',
+                )}
+              </small>
+            )}
+          </article>
         )
       })}
     </div>
@@ -136,6 +170,7 @@ interface FailedMessage extends OutgoingMessage {
 }
 
 export function ClinicChatPage({ account, initialMessage = '' }: { account: Account; initialMessage?: string }) {
+  const { locale, isEn, bi } = useI18n()
   const [id, setId] = useState('')
   const [status, setStatus] = useState('')
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -151,8 +186,8 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
   const appliedHistory = useRef(0)
   const chatScroll = useRef<HTMLDivElement>(null)
   const newConsultDialog = useRef<HTMLDialogElement>(null)
-  const [dialogOpen,setDialogOpen] = useState(false)
-  useEffect(()=>{ if(dialogOpen) newConsultDialog.current?.showModal() },[dialogOpen])
+  const [dialogOpen, setDialogOpen] = useState(false)
+  useEffect(() => { if (dialogOpen) newConsultDialog.current?.showModal() }, [dialogOpen])
   const followLatest = useRef(true)
   const lastMessage = msgs.at(-1)?.message_id
   const [intake, setIntake] = useState(false)
@@ -209,10 +244,10 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
       actionPending.current = true
       setFailure(undefined)
       setBusy(true)
-      setHint('AI 客服正在结合您的档案核验诊所数据…')
+      const loc = getLocale()
+      setHint(biStatic('AI 客服正在结合您的档案核验诊所数据…', 'AI Concierge is verifying clinic data against your profile…', loc))
       let reader: ReadableStreamDefaultReader<string> | undefined
       const controller = new AbortController()
-      // 30 秒 SSE 心跳看门狗：服务端每 5 秒推送 notifications/progress 心跳，收到任意帧即重置计时器，彻底避免固定硬超时杀断长回复
       const resetWatchdog = () => window.setTimeout(() => controller.abort(), 30000)
       let timer = resetWatchdog()
       try {
@@ -223,7 +258,9 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           credentials: 'same-origin',
           body: JSON.stringify({ thread_id: threadId, message: outgoing.text, client_msg_id: outgoing.clientId }),
         })
-        if (!response.ok || !response.body) throw Error('暂时无法收到回复，请重新发送。')
+        if (!response.ok || !response.body) {
+          throw Error(biStatic('暂时无法收到回复，请重新发送。', 'Unable to receive a response right now. Please resend.', getLocale()))
+        }
         reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
         let buffer = ''
         let finished = false
@@ -241,7 +278,12 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
             cards?: Card[]
             sender_type?: string
           }
-          if (event === 'error') throw Error(data.message || '暂时无法收到回复，请重新发送。')
+          if (event === 'error') {
+            throw Error(
+              data.message ||
+                biStatic('暂时无法收到回复，请重新发送。', 'Unable to receive a response right now. Please resend.', getLocale()),
+            )
+          }
           if (event === 'status' && data.message) setHint(data.message)
           if (event === 'answer' && data.reply) {
             const answerReply = data.reply
@@ -268,13 +310,12 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
         for (;;) {
           const { value, done } = await reader.read()
           if (done) {
-            // EOF flush：处理流末尾可能残留的完整块，避免提前误判连接断开
             if (buffer.trim()) {
               processBlock(buffer)
               buffer = ''
             }
             if (finished) return
-            throw Error('连接已断开，请重新发送。')
+            throw Error(biStatic('连接已断开，请重新发送。', 'Connection closed unexpectedly. Please resend.', getLocale()))
           }
           window.clearTimeout(timer)
           timer = resetWatchdog()
@@ -286,10 +327,15 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           }
         }
       } catch (error) {
+        const curLoc = getLocale()
         setHint('')
         setFailure({
           ...outgoing,
-          problem: controller.signal.aborted ? '等待回复超时，请重试。' : error instanceof TypeError ? '网络连接中断，请重新发送。' : (error as Error).message,
+          problem: controller.signal.aborted
+            ? biStatic('等待回复超时，请重试。', 'Response timed out. Please try again.', curLoc)
+            : error instanceof TypeError
+              ? biStatic('网络连接中断，请重新发送。', 'Network connection interrupted. Please resend.', curLoc)
+              : (error as Error).message,
         })
       } finally {
         window.clearTimeout(timer)
@@ -382,11 +428,11 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
 
   async function confirmIntake() {
     if (!fullName.trim()) {
-      setHint('请输入就诊人姓名')
+      setHint(bi('请输入就诊人姓名', 'Please enter patient full name.'))
       return
     }
     if (!isSmsPhone(phone)) {
-      setHint('请输入有效的 11 位手机号')
+      setHint(bi('请输入有效的 11 位手机号', 'Please enter a valid 11-digit mobile number.'))
       return
     }
     setIntakeBusy(true)
@@ -403,7 +449,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
       setPhone('')
       setChief('')
       setFullName('')
-      setHint('新客档案已建立并同步至 AI 智能客服')
+      setHint(bi('新客档案已建立并同步至 AI 智能客服', 'New patient profile created and synced to AI Concierge.'))
     } catch (error) {
       setHint((error as Error).message)
     } finally {
@@ -420,17 +466,17 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
             {status === 'DOCTOR_ACTIVE' ? <Stethoscope size={20} /> : <Bot size={20} />}
           </span>
           <div>
-            <h1>{status === 'DOCTOR_ACTIVE' ? '执业医师在线接诊' : 'AI 口腔智能客服'}</h1>
+            <h1>{status === 'DOCTOR_ACTIVE' ? bi('执业医师在线接诊', 'Attending Dentist Live') : bi('AI 口腔智能客服', 'AI Dental Concierge')}</h1>
             <span className="consult-state">
               <Sparkles size={11} />
-              {states[status] || '正在连接'}
+              {getThreadStateLabel(status, locale)}
             </span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {status === 'AI_ACTIVE' && !failure && (
             <button type="button" disabled={busy || intakeBusy} onClick={() => void requestHandoff()}>
-              转接执业医师
+              {bi('转接执业医师', 'Transfer to Dentist')}
             </button>
           )}
           {(status === 'HANDOFF_REQUESTED' || status === 'RESOLVED') && (
@@ -442,7 +488,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
                 else void create()
               }}
             >
-              新建咨询
+              {bi('新建咨询', 'New Consult')}
             </button>
           )}
         </div>
@@ -454,12 +500,12 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           {hasProfile && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-semibold text-emerald-800">
               <CheckCircle2 size={13} className="text-emerald-600" />
-              已关联个人就诊档案 · AI 客服实时协同
+              {bi('已关联个人就诊档案 · AI 客服实时协同', 'Patient Profile Linked · Live AI Sync')}
             </span>
           )}
           {threads.length > 1 && (
             <select
-              aria-label="切换咨询"
+              aria-label={bi('切换咨询', 'Switch consultation')}
               className="!min-h-[40px] !py-0 !px-2.5 !text-[12px] !rounded-full"
               disabled={busy || intakeBusy}
               value={id}
@@ -472,62 +518,73 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
             >
               {threads.map((thread, index) => (
                 <option key={thread.thread_id} value={thread.thread_id}>
-                  咨询 {threads.length - index} · {states[thread.status]}
+                  {bi(`咨询 ${threads.length - index}`, `Consult #${threads.length - index}`)} · {getThreadStateLabel(thread.status, locale)}
                 </option>
               ))}
             </select>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {status === 'AI_ACTIVE' && id && <button type="button" disabled={busy || intakeBusy}
-            className="!min-h-[36px] !py-1 !px-3 !text-[12px] !rounded-full"
-            onClick={() => {followLatest.current = true; void send(id, {clientId: crypto.randomUUID(), text: '查诊所价目'})}}>查诊所价目</button>}
-          {hasProfile && (
-            <a
-              className="button !min-h-[32px] !py-1 !px-3 !text-[12px] !rounded-full"
-              href="/clinic/bills"
+          {status === 'AI_ACTIVE' && id && (
+            <button
+              type="button"
+              disabled={busy || intakeBusy}
+              className="!min-h-[36px] !py-1 !px-3 !text-[12px] !rounded-full"
+              onClick={() => {
+                followLatest.current = true
+                void send(id, { clientId: crypto.randomUUID(), text: isEn ? 'Check clinic active pricing' : '查诊所价目' })
+              }}
             >
+              {bi('查诊所价目', 'Check Pricing')}
+            </button>
+          )}
+          {hasProfile && (
+            <a className="button !min-h-[32px] !py-1 !px-3 !text-[12px] !rounded-full" href="/clinic/bills">
               <CalendarDays size={13} />
-              就诊与账单
+              {bi('就诊与账单', 'Visits & Bills')}
             </a>
           )}
           {hasProfile && id && (
-            <a
-              className="button !min-h-[32px] !py-1 !px-3 !text-[12px] !rounded-full"
-              href={'/clinic/records'}
-            >
-              查看我的档案与 3D 牙位
+            <a className="button !min-h-[32px] !py-1 !px-3 !text-[12px] !rounded-full" href={'/clinic/records'}>
+              {bi('查看我的档案与 3D 牙位', 'Records & 3D Chart')}
             </a>
           )}
         </div>
       </div>
 
-      {dialogOpen && <dialog onClose={()=>setDialogOpen(false)} ref={newConsultDialog} aria-labelledby="new-consult-title">
-        <h2 id="new-consult-title">开启新的咨询？</h2>
-        <p>当前医师转接会继续保留在医生接诊队列中。你可以通过上方「切换咨询」随时返回查看进度。</p>
-        <div className="consult-dialog-actions">
-          <button type="button" onClick={() => newConsultDialog.current?.close()}>
-            取消
-          </button>
-          <button
-            type="button"
-            className="primary !w-auto !mt-0"
-            onClick={() => {
-              newConsultDialog.current?.close()
-              void create()
-            }}
-          >
-            开启新咨询
-          </button>
-        </div>
-      </dialog>}
+      {dialogOpen && (
+        <dialog onClose={() => setDialogOpen(false)} ref={newConsultDialog} aria-labelledby="new-consult-title">
+          <h2 id="new-consult-title">{bi('开启新的咨询？', 'Start a New Consultation?')}</h2>
+          <p>
+            {bi(
+              '当前医师转接会继续保留在医生接诊队列中。你可以通过上方「切换咨询」随时返回查看进度。',
+              'Your current dentist handoff remains in the doctor queue. You can return anytime via the thread switcher above.',
+            )}
+          </p>
+          <div className="consult-dialog-actions">
+            <button type="button" onClick={() => newConsultDialog.current?.close()}>
+              {bi('取消', 'Cancel')}
+            </button>
+            <button
+              type="button"
+              className="primary !w-auto !mt-0"
+              onClick={() => {
+                newConsultDialog.current?.close()
+                void create()
+              }}
+            >
+              {bi('开启新咨询', 'Start New')}
+            </button>
+          </div>
+        </dialog>
+      )}
 
       {/* 对话消息流 */}
       <div
         ref={chatScroll}
         className="consult-scroll"
         tabIndex={0}
-        aria-label="咨询记录"
+        aria-label={bi('咨询记录', 'Consultation transcript')}
         onScroll={(event) => {
           const view = event.currentTarget
           followLatest.current = view.scrollHeight - view.clientHeight - view.scrollTop < 48
@@ -536,26 +593,33 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
         <Transcript messages={msgs} consultThreadId={id} />
         {!msgs.length && status === 'AI_ACTIVE' && (
           <div className="consult-empty space-y-2">
-            <p className="m-0 font-semibold text-slate-800">你好，我是诊所全自动 AI 口腔客服</p>
+            <p className="m-0 font-semibold text-slate-800">
+              {bi('你好，我是诊所全自动 AI 口腔客服', 'Hello, I am your Automated AI Dental Concierge')}
+            </p>
             <p className="m-0 text-[13px]">
-              可以描述口腔问题、查询项目价格，或直接询问待付账单。
+              {bi(
+                '可以描述口腔问题、查询项目价格，或直接询问待付账单。',
+                'Describe dental symptoms, check active clinic pricing, or ask about pending bills.',
+              )}
             </p>
           </div>
         )}
         {failure && (
           <div className="quote" role="alert">
-            <strong>本条消息未收到完整回复</strong>
-            <p>{failure.problem}</p>
-            {!msgs.some((item) => item.sender_type === 'PATIENT' && item.content === failure.text) && <p>{failure.text}</p>}
+            <strong>{bi('本条消息未收到完整回复', 'Response incomplete for this message')}</strong>
+            <p>{localizeClinicalText(failure.problem, locale)}</p>
+            {!msgs.some((item) => item.sender_type === 'PATIENT' && item.content === failure.text) && (
+              <p>{isEn ? localizeClinicalText(failure.text, 'en') : failure.text}</p>
+            )}
             <div className="flex flex-wrap gap-2 mt-2">
               {status !== 'RESOLVED' && status !== 'HANDOFF_REQUESTED' && (
                 <button type="button" disabled={busy || intakeBusy} onClick={() => void send(id, failure)}>
-                  重新发送
+                  {bi('重新发送', 'Resend')}
                 </button>
               )}
               {status === 'AI_ACTIVE' && (
                 <button type="button" disabled={busy || intakeBusy} onClick={() => void requestHandoff()}>
-                  转执业医师
+                  {bi('转执业医师', 'Transfer to Dentist')}
                 </button>
               )}
             </div>
@@ -565,7 +629,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
         {!hasProfile && id && status !== 'RESOLVED' && (account.demo_new || account.phone_masked) && (
           <details className="intake-card" onToggle={(e) => setIntake(e.currentTarget.open)}>
             <summary>
-              首次就诊，补充新客建档 <ChevronDown size={16} aria-hidden="true" />
+              {bi('首次就诊，补充新客建档', 'First visit — complete patient intake')} <ChevronDown size={16} aria-hidden="true" />
             </summary>
             {intake && (
               <form
@@ -575,11 +639,13 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
                 }}
               >
                 <label>
-                  就诊人姓名
+                  {bi('就诊人姓名', 'Patient Full Name')}
                   <input required maxLength={64} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
                 </label>
                 <label>
-                  {account.demo_new ? '联系手机号（待核实）' : '本人已验证的手机号'}
+                  {account.demo_new
+                    ? bi('联系手机号（待核实）', 'Mobile Phone (Pending Verification)')
+                    : bi('本人已验证的手机号', 'Verified Mobile Phone')}
                   <input
                     required
                     type="tel"
@@ -589,11 +655,11 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
                   />
                 </label>
                 <label>
-                  就诊诉求
+                  {bi('就诊诉求', 'Chief Complaint')}
                   <input required maxLength={500} value={chief} onChange={(e) => setChief(e.target.value)} />
                 </label>
                 <button className="primary !w-auto" disabled={busy || intakeBusy}>
-                  {intakeBusy ? '正在建档' : '确认建档'}
+                  {intakeBusy ? bi('正在建档', 'Registering…') : bi('确认建档', 'Confirm Registration')}
                 </button>
               </form>
             )}
@@ -603,7 +669,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
 
       {hint && (
         <p className="consult-hint" role="status">
-          {hint}
+          {localizeClinicalText(hint, locale)}
         </p>
       )}
 
@@ -614,7 +680,12 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           className="rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-[13px] font-medium text-amber-900 flex items-center gap-2"
         >
           <Stethoscope size={16} className="text-amber-700 shrink-0" />
-          <span>已转接主治医师，AI 自动回复已暂停；医师接诊后即可继续沟通，或点击右上角「新建咨询」另开会话。</span>
+          <span>
+            {bi(
+              '已转接主治医师，AI 自动回复已暂停；医师接诊后即可继续沟通，或点击右上角「新建咨询」另开会话。',
+              'Transferred to an attending dentist; AI auto-replies are paused. Continue once the dentist joins, or click "New Consult" above.',
+            )}
+          </span>
         </div>
       )}
       {status !== 'RESOLVED' && status !== 'HANDOFF_REQUESTED' && (
@@ -630,8 +701,8 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           }}
         >
           <textarea
-            aria-label="咨询内容"
-            placeholder="输入口腔问题、价格或账单…"
+            aria-label={bi('咨询内容', 'Consultation message')}
+            placeholder={bi('输入口腔问题、价格或账单…', 'Ask about symptoms, pricing, or bills…')}
             rows={1}
             required
             maxLength={2000}
@@ -646,7 +717,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           />
           <button className="primary !mt-0 !w-auto" disabled={busy || intakeBusy || !id || !message.trim()}>
             <Send size={16} aria-hidden="true" />
-            发送
+            {bi('发送', 'Send')}
           </button>
         </form>
       )}

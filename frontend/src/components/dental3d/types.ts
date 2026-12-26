@@ -1,3 +1,5 @@
+import { getLocale, type Locale } from '../../../../shared/i18n'
+
 export type ToothCondition =
   | 'HEALTHY'
   | 'MISSING'
@@ -250,6 +252,68 @@ export const TOOTH_CONDITION_META: Record<
   },
 }
 
+export const TOOTH_CONDITION_META_EN: Record<
+  ToothCondition,
+  {
+    label: string
+    shortLabel: string
+    description: string
+  }
+> = {
+  HEALTHY: {
+    label: 'Healthy',
+    shortLabel: 'OK',
+    description: 'Intact tooth structure with no recorded lesions or restorations.',
+  },
+  MISSING: {
+    label: 'Missing (True Socket)',
+    shortLabel: 'Miss',
+    description: 'Physically removed from the 3D arch, retaining a clickable extraction socket and history.',
+  },
+  IMPLANT: {
+    label: 'Dental Implant',
+    shortLabel: 'Impl',
+    description: 'Intraosseous titanium implant + abutment + all-ceramic crown (fixture visible in X-Ray mode).',
+  },
+  ROOT_CANAL: {
+    label: 'Root Canal Therapy',
+    shortLabel: 'RCT',
+    description: 'Pulp chamber and canals obturated (illuminated canal core visible in X-Ray mode).',
+  },
+  CROWN: {
+    label: 'All-Ceramic Crown',
+    shortLabel: 'Crwn',
+    description: 'Full-coverage all-ceramic crown with cervical teal margin ring.',
+  },
+  FILLING: {
+    label: 'Composite Filling',
+    shortLabel: 'Fill',
+    description: 'Occlusal composite resin restoration patch highlighted on crown.',
+  },
+  CARIES: {
+    label: 'Caries / Lesion',
+    shortLabel: 'Cary',
+    description: 'Amber caries lesion marker on occlusal surface requiring clinical treatment.',
+  },
+  IMPACTED: {
+    label: 'Impacted Tooth',
+    shortLabel: 'Impc',
+    description: 'Mesially inclined impacted orientation with rose warning halo in 3D view.',
+  },
+  PERIO: {
+    label: 'Periodontal Alert',
+    shortLabel: 'Perio',
+    description: 'Cervical orange monitoring ring indicating periodontal inflammation.',
+  },
+}
+
+export function getToothConditionMeta(cond: ToothCondition, locale: Locale = getLocale()) {
+  const base = TOOTH_CONDITION_META[cond]
+  if (locale !== 'en') return base
+  const en = TOOTH_CONDITION_META_EN[cond]
+  return { ...base, ...en }
+}
+
 export const CONDITION_ORDER: ToothCondition[] = [
   'HEALTHY',
   'MISSING',
@@ -271,6 +335,16 @@ export const SCAN_MODALITY_OPTIONS: Array<{
   { value: 'PANORAMIC_MAPPED', label: '全景片 3D 牙位映射' },
   { value: 'CLINICAL_CHART', label: '临床全口牙位建档' },
 ]
+
+export function getScanModalityOptions(locale: Locale = getLocale()) {
+  if (locale !== 'en') return SCAN_MODALITY_OPTIONS
+  return [
+    { value: 'INTRAORAL_3D' as const, label: 'Intraoral 3D Optical Scan' },
+    { value: 'CBCT_3D' as const, label: 'CBCT 3D Volumetric Reconstruction' },
+    { value: 'PANORAMIC_MAPPED' as const, label: 'Panoramic-to-3D Tooth Mapping' },
+    { value: 'CLINICAL_CHART' as const, label: 'Clinical Full-Mouth Charting' },
+  ]
+}
 
 export const UPPER_ARCH_FDI_ORDER = [
   '18', '17', '16', '15', '14', '13', '12', '11',
