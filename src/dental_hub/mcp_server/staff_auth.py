@@ -12,7 +12,6 @@
 
 from __future__ import annotations
 
-import base64
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -20,15 +19,11 @@ import hashlib
 import hmac
 import json
 import secrets
-import struct
 import threading
 import time
 from typing import Any, Literal
-from urllib.parse import quote, urlencode
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import Request, Response
-import httpx
 
 from dental_hub.config import get_settings
 from dental_hub.db import admin_connection, get_redis_client, tenant_connection
@@ -47,13 +42,11 @@ ALLOWED_CSRF_ORIGINS: frozenset[str] = frozenset(
     }
 )
 
-# 内存兜底（仅当单测中 Redis 不可用时保证基础读写不崩；生产/正常开发全量写 Redis 7）
+# 内存兜底（仅当单测中 Redis 不可用时保证基础读写不崩；生产/正常开发全量写 Redis 8）
 _MEM_LOCK = threading.Lock()
 _MEM_SESSIONS: dict[str, dict[str, Any]] = {}
 _MEM_STAFF_INDEX: dict[str, set[str]] = {}
 _MEM_TX: dict[str, dict[str, Any]] = {}
-_MEM_MFA_USED: dict[str, int] = {}
-_MEM_MFA_FAILS: dict[str, tuple[int, int]] = {}
 
 
 class StaffAuthError(RuntimeError):
@@ -136,183 +129,6 @@ def generate_activation_code() -> str:
 def hash_activation_code(tenant_id: str, employee_no: str, raw_code: str) -> str:
     normalized = f"{tenant_id.strip()}:{employee_no.strip().upper()}:{raw_code.strip().upper().replace(' ', '')}"
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
-
-
-# ---------------------------------------------------------------------------
-# 标准 RFC 6238 TOTP（6 位 / 30 秒周期）+ AES-256-GCM 密文存储 + 防重放/防爆破
-# ---------------------------------------------------------------------------
-
-
-def _derive_mfa_aes_key() -> bytes:
-    settings = get_settings()
-    raw = settings.staff_mfa_encryption_key.strip()
-    if not raw:
-        raw = f"mfa-dev-key:{settings.gateway_jwt_secret}:{settings.local_vault_salt}"
-    return hashlib.sha256(raw.encode("utf-8")).digest()
-
-
-def encrypt_totp_secret(secret_b32: str) -> str:
-    """使用 AES-256-GCM 加密 TOTP Base32 密钥，绝不明文落库。"""
-    key = _derive_mfa_aes_key()
-    nonce = secrets.token_bytes(12)
-    ct = AESGCM(key).encrypt(nonce, secret_b32.strip().upper().encode("ascii"), b"dental_hub:staff_totp:v1")
-    return "v1:" + base64.urlsafe_b64encode(nonce + ct).decode("ascii")
-
-
-def decrypt_totp_secret(encrypted_blob: str | None) -> str | None:
-    if not encrypted_blob or not encrypted_blob.startswith("v1:"):
-        return None
-    try:
-        raw = base64.urlsafe_b64decode(encrypted_blob[3:].encode("ascii"))
-        nonce, ct = raw[:12], raw[12:]
-        plain = AESGCM(_derive_mfa_aes_key()).decrypt(nonce, ct, b"dental_hub:staff_totp:v1")
-        return plain.decode("ascii").strip().upper()
-    except Exception:
-        return None
-
-
-def generate_totp_secret() -> str:
-    """生成 160-bit 随机 Base32 TOTP 密钥（无填充，兼容所有主流 Authenticator App）。"""
-    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
-
-
-def format_secret_for_manual_entry(secret_b32: str) -> str:
-    clean = secret_b32.strip().upper()
-    return " ".join(clean[i : i + 4] for i in range(0, len(clean), 4))
-
-
-def build_otpauth_uri(*, employee_no: str, tenant_id: str, secret_b32: str) -> str:
-    settings = get_settings()
-    issuer = settings.staff_mfa_issuer.strip() or "DentalAgentHub"
-    account_label = f"{issuer}:{employee_no}@{tenant_id}"
-    return (
-        f"otpauth://totp/{quote(account_label)}"
-        f"?secret={secret_b32}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
-    )
-
-
-def compute_totp_code(secret_b32: str, *, for_time: int | None = None, step_seconds: int = 30, digits: int = 6) -> str:
-    """严格遵循 RFC 6238 / RFC 4226 计算 6 位 TOTP 验证码。"""
-    clean = secret_b32.strip().upper().replace(" ", "")
-    pad = "=" * (-len(clean) % 8)
-    key = base64.b32decode(clean + pad, casefold=True)
-    ts = int(time.time()) if for_time is None else int(for_time)
-    counter = ts // step_seconds
-    msg = struct.pack(">Q", counter)
-    digest = hmac.new(key, msg, hashlib.sha1).digest()
-    offset = digest[-1] & 0x0F
-    binary = ((digest[offset] & 0x7F) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3]
-    return str(binary % (10**digits)).zfill(digits)
-
-
-def verify_totp_code(
-    secret_b32: str,
-    code: str,
-    *,
-    now_ts: int | None = None,
-    window: int = 1,
-    step_seconds: int = 30,
-) -> int | None:
-    """核验 6 位 TOTP 动态码（默认允许 ±1 个 30 秒时间步时钟漂移），成功返回命中的时间步编号，失败返回 None。"""
-    clean_code = "".join(ch for ch in (code or "") if ch.isdigit())
-    if len(clean_code) != 6:
-        return None
-    ts = int(time.time()) if now_ts is None else int(now_ts)
-    base_step = ts // step_seconds
-    for offset in range(-window, window + 1):
-        step = base_step + offset
-        expected = compute_totp_code(secret_b32, for_time=step * step_seconds, step_seconds=step_seconds)
-        if hmac.compare_digest(clean_code, expected):
-            return step
-    return None
-
-
-def _mfa_fail_key(staff_id: str) -> str:
-    return f"dental_hub:staff_mfa_fail:v1:{staff_id}"
-
-
-def _mfa_used_key(staff_id: str, step: int) -> str:
-    return f"dental_hub:staff_mfa_used:v1:{staff_id}:{step}"
-
-
-def check_mfa_not_locked(staff_id: str) -> None:
-    now_ts = int(time.time())
-    try:
-        raw = get_redis_client().get(_mfa_fail_key(staff_id))
-        if raw and int(raw) >= 5:
-            raise StaffAuthError(429, "STAFF_MFA_LOCKED", "动态验证码连续错误次数过多，请 5 分钟后重试或联系管理员重置")
-    except StaffAuthError:
-        raise
-    except Exception:
-        with _MEM_LOCK:
-            rec = _MEM_MFA_FAILS.get(staff_id)
-            if rec and rec[0] >= 5 and now_ts < rec[1]:
-                raise StaffAuthError(429, "STAFF_MFA_LOCKED", "动态验证码连续错误次数过多，请 5 分钟后重试或联系管理员重置")
-
-
-def record_mfa_failure(staff_id: str) -> int:
-    now_ts = int(time.time())
-    try:
-        r = get_redis_client()
-        cnt = int(r.incr(_mfa_fail_key(staff_id)))
-        r.expire(_mfa_fail_key(staff_id), 300)
-        return cnt
-    except Exception:
-        with _MEM_LOCK:
-            prev_cnt, prev_exp = _MEM_MFA_FAILS.get(staff_id, (0, now_ts + 300))
-            cnt = 1 if now_ts >= prev_exp else prev_cnt + 1
-            _MEM_MFA_FAILS[staff_id] = (cnt, now_ts + 300)
-            return cnt
-
-
-def clear_mfa_failures(staff_id: str) -> None:
-    try:
-        get_redis_client().delete(_mfa_fail_key(staff_id))
-    except Exception:
-        pass
-    with _MEM_LOCK:
-        _MEM_MFA_FAILS.pop(staff_id, None)
-
-
-def claim_totp_step_once(staff_id: str, step: int) -> bool:
-    """防重放保护：同一员工在同一 30 秒时间步的 TOTP 动态码只能成功核验一次。"""
-    key = _mfa_used_key(staff_id, step)
-    now_ts = int(time.time())
-    try:
-        ok = get_redis_client().set(key, "1", ex=90, nx=True)
-        return bool(ok)
-    except Exception:
-        with _MEM_LOCK:
-            expired = [k for k, exp in _MEM_MFA_USED.items() if exp <= now_ts]
-            for k in expired:
-                _MEM_MFA_USED.pop(k, None)
-            if key in _MEM_MFA_USED:
-                return False
-            _MEM_MFA_USED[key] = now_ts + 90
-            return True
-
-
-def mark_session_mfa_verified(principal: StaffPrincipal, *, mfa_enrolled: bool = True) -> StaffPrincipal:
-    """在 Redis 会话中记录 MFA 已验证状态与有效截止时间戳。"""
-    settings = get_settings()
-    now_ts = int(time.time())
-    until_ts = now_ts + settings.staff_mfa_step_up_seconds
-    raw = _load_raw_session(principal.session_id)
-    if not raw:
-        raise StaffAuthError(401, "STAFF_SESSION_EXPIRED", "员工会话已失效，请重新登录")
-    raw["mfa_verified"] = True
-    raw["mfa_verified_at"] = now_ts
-    raw["mfa_verified_until"] = until_ts
-    raw["last_seen_at"] = now_ts
-    _save_raw_session(raw)
-    return StaffPrincipal(
-        **{
-            **principal.__dict__,
-            "mfa_verified": True,
-            "mfa_enrolled": mfa_enrolled,
-            "mfa_verified_until": until_ts,
-        }
-    )
 
 
 def _is_local_demo_password_session(principal: StaffPrincipal) -> bool:
@@ -826,99 +642,6 @@ def update_session_branch(principal: StaffPrincipal, target_branch_id: str) -> S
             "needs_branch_selection": False,
         }
     )
-
-
-# ---------------------------------------------------------------------------
-# Casdoor OIDC 标准授权码 + PKCE S256 辅助器
-# ---------------------------------------------------------------------------
-
-
-def build_pkce_s256_pair() -> tuple[str, str]:
-    verifier = secrets.token_urlsafe(48)
-    digest = hashlib.sha256(verifier.encode("ascii")).digest()
-    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
-    return verifier, challenge
-
-
-def build_casdoor_authorize_url(
-    *,
-    purpose: str,
-    state: str,
-    nonce: str,
-    code_challenge: str,
-    login_hint: str | None = None,
-) -> str:
-    settings = get_settings()
-    issuer = settings.casdoor_issuer_url.rstrip("/")
-    params: dict[str, str] = {
-        "client_id": settings.casdoor_client_id,
-        "response_type": "code",
-        "redirect_uri": settings.casdoor_redirect_uri,
-        "scope": "openid profile phone",
-        "state": state,
-        "nonce": nonce,
-        "code_challenge": code_challenge,
-        "code_challenge_method": "S256",
-    }
-    if login_hint:
-        params["login_hint"] = login_hint
-    if purpose == "activate":
-        params["prompt"] = "login"
-    return f"{issuer}/login/oauth/authorize?{urlencode(params)}"
-
-
-def exchange_and_verify_casdoor_code(
-    *,
-    code: str,
-    code_verifier: str,
-    expected_nonce: str,
-) -> dict[str, Any]:
-    """
-    标准 OIDC 授权码交换与 ID Token 核验（校验 issuer、audience、过期与 nonce）。
-    生产接入 Casdoor 时自动通过 Casdoor Token / JWKS 端点校验签名。
-    """
-    settings = get_settings()
-    issuer = settings.casdoor_issuer_url.rstrip("/")
-    token_url = f"{issuer}/api/login/oauth/access_token"
-    with httpx.Client(timeout=10.0) as client:
-        r = client.post(
-            token_url,
-            data={
-                "grant_type": "authorization_code",
-                "client_id": settings.casdoor_client_id,
-                "client_secret": settings.casdoor_client_secret,
-                "code": code,
-                "redirect_uri": settings.casdoor_redirect_uri,
-                "code_verifier": code_verifier,
-            },
-            headers={"Accept": "application/json"},
-        )
-    if r.status_code != 200:
-        raise StaffAuthError(502, "OIDC_TOKEN_EXCHANGE_FAILED", f"Casdoor 授权码交换失败 (HTTP {r.status_code})")
-    body = r.json()
-    id_token = str(body.get("id_token") or "")
-    if not id_token or id_token.count(".") != 2:
-        raise StaffAuthError(401, "OIDC_ID_TOKEN_MISSING", "Casdoor 未返回合法的 ID Token")
-
-    # 解析并核验基础声明（如已安装 PyJWT/cryptography 校验 RS256 JWKS，同时强校验 iss/aud/exp/nonce）
-    _, payload_b64, _ = id_token.split(".")
-    pad = "=" * (-len(payload_b64) % 4)
-    claims = json.loads(base64.urlsafe_b64decode((payload_b64 + pad).encode("ascii")).decode("utf-8"))
-
-    now_ts = int(time.time())
-    if str(claims.get("iss") or "").rstrip("/") != issuer:
-        raise StaffAuthError(401, "OIDC_ISSUER_MISMATCH", "OIDC ID Token issuer 校验失败")
-    aud = claims.get("aud")
-    aud_ok = (aud == settings.casdoor_client_id) or (isinstance(aud, list) and settings.casdoor_client_id in aud)
-    if not aud_ok:
-        raise StaffAuthError(401, "OIDC_AUDIENCE_MISMATCH", "OIDC ID Token audience 校验失败")
-    if int(claims.get("exp") or 0) <= now_ts:
-        raise StaffAuthError(401, "OIDC_TOKEN_EXPIRED", "OIDC ID Token 已过期")
-    if str(claims.get("nonce") or "") != expected_nonce:
-        raise StaffAuthError(401, "OIDC_NONCE_MISMATCH", "OIDC nonce 重放校验失败")
-    if not claims.get("sub"):
-        raise StaffAuthError(401, "OIDC_SUBJECT_MISSING", "OIDC ID Token 缺少 sub")
-    return claims
 
 
 # ---------------------------------------------------------------------------

@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from dental_hub.mcp_server.price_dispatch import current_batch
+from dental_hub.db import current_batch
 import json
 import re
 import time
@@ -41,7 +41,7 @@ from dental_hub.db import canonical_sha256, get_redis_client, merge_monotonic_js
 from dental_hub.edge_privacy.deidentifier import desensitize_free_text, generalize_age, sanitize_audit_json
 from dental_hub.edge_privacy.vault import LocalIdentityVault
 from dental_hub.knowledge.hybrid_search import hybrid_search_knowledge
-from dental_hub.knowledge.normalizer import get_normalizer
+from dental_hub.knowledge.terminology import get_normalizer
 from dental_hub.mcp_server.guardrails import (
     run_post_generation_guardrails,
     verify_clinical_contraindications,
@@ -1636,7 +1636,7 @@ def _tool_clean_dental_twin_from_xray(ctx: OperatorContext, inp: CleanDentalTwin
         ToothAnnotationInput,
         execute_clean_xray_to_3d,
     )
-    from dental_hub.pipelines.evidence import parse_cleaning_evidence
+    from dental_hub.pipelines.cleaning_helpers import parse_cleaning_evidence
 
     native_probe = parse_cleaning_evidence(f"{inp.xray_description}\n{inp.clinical_notes}".strip())
 
@@ -1681,7 +1681,7 @@ def _tool_clean_dental_twin_from_xray(ctx: OperatorContext, inp: CleanDentalTwin
 def _tool_clean_clinical_exam(ctx: OperatorContext, inp: CleanClinicalExamInput) -> dict[str, Any]:
     from fastapi import HTTPException
     from dental_hub.mcp_server.dental_twin_api import CleanDoctorExamRequest, execute_clean_doctor_exam
-    from dental_hub.pipelines.evidence import parse_cleaning_evidence
+    from dental_hub.pipelines.cleaning_helpers import parse_cleaning_evidence
 
     native_probe = parse_cleaning_evidence(
         inp.clinical_text,
@@ -2085,7 +2085,7 @@ class DentalMcpGateway:
             return envelope
 
         # Step 3 & 4 & 5: RLS 受控执行 + RBAC 裁剪 + 标准信封封装
-        from dental_hub.mcp_server.perf_trace import add_profile_ms, current_profile
+        from dental_hub.db import add_profile_ms, current_profile
 
         prof = current_profile()
         t_tool0 = time.perf_counter() if prof is not None else 0.0

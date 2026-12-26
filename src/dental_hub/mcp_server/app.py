@@ -21,8 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from .dispatcher import McpDispatcher
-from .price_dispatch import http_price_groups
-from dental_hub.agent_core.turn_progress import progress_sink
+from dental_hub.db import http_price_groups
+from dental_hub.agent_core.role_agent import progress_sink
 
 from dental_hub.config import get_settings
 from dental_hub.mcp_server.agent_runtime import router as agent_runtime_router
@@ -39,7 +39,7 @@ from dental_hub.knowledge.terminology import (
     stop_term_reload_listener,
     sync_pg_dictionaries_to_core,
 )
-from dental_hub.mcp_server.staff_auth_api import router as staff_auth_router
+from dental_hub.mcp_server.staff_auth_service import router as staff_auth_router
 from dental_hub.pipelines.incremental_scheduler import IncrementalSyncScheduler
 
 _background_scheduler: IncrementalSyncScheduler | None = None
@@ -49,7 +49,7 @@ def _verify_hub_native_core_startup() -> dict[str, Any]:
     """启动期真实样本自检：覆盖 Schema v1、金额/日期噪声、缺牙、局部否定、混合充填、计划隔离与隐私脱敏。"""
     import os
     from dental_hub.edge_privacy.deidentifier import desensitize_free_text
-    from dental_hub.knowledge.normalizer import get_normalizer
+    from dental_hub.knowledge.terminology import get_normalizer
     from dental_hub.mcp_server.dental_twin import extract_explicitly_healthy_fdi, extract_teeth_findings_from_text
 
     strict_rust = os.getenv("DENTAL_TERM_ENGINE", "auto").strip().lower() == "rust"
@@ -277,7 +277,7 @@ async def mcp_streamable_http_endpoint(request: Request) -> Response:
     t_enq = time.perf_counter() if want_profile else 0.0
 
     def _sync_handle_http_mcp():
-        from dental_hub.mcp_server.perf_trace import bind_profile
+        from dental_hub.db import bind_profile
 
         queue_ms = round((time.perf_counter() - t_enq) * 1000.0, 3) if want_profile else 0.0
         x_operator_id = hdrs_in.get("x-operator-id")

@@ -28,7 +28,7 @@ from dental_hub.knowledge.terminology import get_dental_core
 from dental_hub.memory import refresh_patient_l1_memory
 from dental_hub.pipelines.agentic_cleaner import AgenticCleaningEngine, get_agentic_cleaning_engine
 
-from .cleaning_decisions import (
+from .cleaning_helpers import (
     allow_master_alert,
     grounded_alert,
     is_payment_only,
@@ -176,8 +176,8 @@ def _load_patient_cleaning_context(
     return list(history_rows), existing_alerts, billing_summary
 
 
-from .evidence import local_description
-from .feedback_facts import Fact, extract_fact, patient_facts
+from .cleaning_helpers import local_description
+from .cleaning_helpers import Fact, extract_fact, patient_facts
 
 
 def _judge_fact(payload, role_upper, fact, outcome, verdict, history_rows):
@@ -721,28 +721,3 @@ def process_agent_feedback(
     }
 
 
-def clean_and_ingest_dirty_clinical_text(
-    *,
-    patient_uuid: str,
-    raw_text: str,
-    speaker: str = "DOCTOR",
-    interaction_date: str = "2026-12-07",
-    source_channel: str = "UNSTRUCTURED_EMR_INGEST",
-    tenant_id: str = "LOCAL_TEST_TENANT",
-    branch_id: str = "BRANCH_DEMO_01",
-    doctor_id: str | None = None,
-    force_judge: bool = True,
-) -> dict[str, Any]:
-    """任意无格式脏病历/语音转写自由文本一键自主清洗入湖入口（复用统一多 Agent 管线）。"""
-    return process_agent_feedback(
-        AgentFeedbackPayload(
-            tenant_id=tenant_id,
-            branch_id=branch_id,
-            patient_uuid=patient_uuid,
-            source_channel=source_channel,
-            interaction_date=interaction_date,
-            doctor_id=doctor_id,
-            messages=[FeedbackMessage(speaker=speaker, text=raw_text)],
-        ),
-        force_judge=force_judge,
-    )

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Toaster, toast } from 'sonner'
 import { bi, useI18n } from '../../shared/i18n'
 import { FloatingShell } from './components/FloatingShell'
-import { SessionSettingsDrawer } from './components/SessionSettingsDrawer'
+import { SessionSettingsDrawer } from './components/FloatingShell'
 import { SpotlightCommand, type KnowledgeTab, type NavPage, type ReviewTab } from './components/FloatingShell'
 import { api, ApiError, DEFAULT_SESSION, isAbortError, subscribeStaffUnauthorized } from './lib/api'
 import { classifyApiError, type RequestErrorInfo } from './lib/api'

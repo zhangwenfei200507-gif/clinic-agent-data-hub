@@ -5,16 +5,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from ..appointments.appointment_api import PROCEDURE_LABELS
 from ..auth.doctor_bridge import bridge_state, doctor, staff_mcp_resource, staff_mcp_tool
 from ..auth.patient_auth_api import _resolve_local_patient_name
 from ..config import settings
 from ..config import transaction
 from ..hub_client import display_text
-from .thread_service import append,get_thread,messages
-from .thread_service import enqueue_feedback, has_clinical_context, redact_for_feedback
+from .patient_chat_api import append,get_thread,messages
+from .patient_chat_api import enqueue_feedback, has_clinical_context, redact_for_feedback
 
 router=APIRouter(prefix="/api/doctor")
+PROCEDURE_LABELS = {
+    "PROC_EXAM_COMPREHENSIVE": "口腔检查", "PROC_PREV_PROPHYLAXIS": "洁牙", "PROC_PERIO_SRP": "龈下刮治",
+    "PROC_EXTRACTION": "拔牙", "PROC_EXTRACTION_IMPACTED": "拔智齿", "PROC_ROOT_CANAL": "根管治疗",
+    "PROC_CROWN": "全瓷冠", "PROC_FILLING": "补牙", "PROC_IMPLANT_STAGE1": "种植一期",
+    "PROC_IMPLANT_IMMEDIATE": "即刻种植", "PROC_IMPLANT_STAGE2": "种植二期", "PROC_IMPLANT_CROWN": "种植戴冠",
+    "PROC_SUTURE_REMOVAL": "术后拆线", "PROC_ORTHO_ALIGNER_START": "隐形正畸开启",
+    "PROC_ORTHO_FOLLOWUP": "正畸复诊", "PROC_PED_EARLY_ORTHO": "儿童早矫",
+}
 
 
 def queue(principal):
@@ -249,37 +256,6 @@ def assist(thread_id:UUID,body:Message,request:Request,principal=Depends(doctor)
         },
     )
     return {"draft": turn["reply"], "trace_id": turn["trace_id"]}
-
-
-class Review(BaseModel):
-    decision: str=Field(pattern=r"^(APPROVED|REJECTED)$")
-    thread_id:UUID
-
-
-@router.post("/drafts/{draft_id}/review")
-def review(draft_id:UUID,body:Review,request:Request,principal=Depends(doctor)):
-    with transaction() as conn:
-        thread=assigned(conn,body.thread_id,principal,True)
-        draft=conn.execute("""SELECT detail FROM clinic_platform_audit_log WHERE action='APPOINTMENT_PENDING' AND
-            target_ref=%s AND detail->>'patient_uuid'=%s AND detail->>'branch_id'=%s""",
-            (str(draft_id),str(thread["patient_uuid"]),thread["branch_id"])).fetchone()
-        if not draft: raise HTTPException(404,"未找到此患者的预约草稿")
-        staff_mcp_tool(
-            bridge_state(request),
-            "review_action_draft",
-            {"draft_id": str(draft_id), "decision": body.decision},
-        )
-        conn.execute("""INSERT INTO clinic_platform_audit_log(tenant_id,actor_type,actor_id,action,target_ref,decision)
-           VALUES(%s,'DOCTOR',%s,%s,%s,'ALLOW')""",(thread["tenant_id"],str(principal["staff_id"]),
-           "APPOINTMENT_"+body.decision,str(draft_id)))
-        detail = draft["detail"]
-        procedure = detail.get("procedure_type") or "预约项目"
-        date_and_time = " ".join(filter(None, (detail.get("appointment_date"), detail.get("start_time"))))
-        booking_label = " · ".join(filter(None, (PROCEDURE_LABELS.get(procedure, procedure),
-                                                detail.get("doctor_name") or detail.get("doctor_id"), date_and_time)))
-        decision_label = "预约草稿审批通过，待院内确认" if body.decision == "APPROVED" else "预约申请已驳回"
-        append(conn, thread, "SYSTEM", principal["staff_id"], f"{decision_label}：{booking_label}")
-    return {"message":"已处理"}
 
 
 @router.post("/threads/{thread_id}/resolve")

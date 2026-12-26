@@ -3,10 +3,10 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Bot, CheckCircle2, Cpu, FileText,
 import { formatLocalizedDateTime, useI18n, type Locale } from '../../../shared/i18n'
 import { localizeClinicalText, localizeOutcomeLabel, localizeToothName } from '../../../shared/i18nData'
 import { api } from '../lib/api'
-import { getFactLabel } from '../lib/cleaningLabels'
+import { getFactLabel } from '../lib/utils'
 import { clinicalLabel, clinicalText } from '../lib/utils'
 import type { CleaningFeedResponse, ConflictItem, OperatorSession } from '../types/api'
-import { StatusBadge, getVerificationBadgeProps } from '../components/StatusBadge'
+import { StatusBadge, getVerificationBadgeProps } from '../components/UiPrimitives'
 
 function getResultFilters(locale: Locale): ReadonlyArray<readonly [string, string]> {
   if (locale === 'en') {

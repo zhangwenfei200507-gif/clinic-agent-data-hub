@@ -44,7 +44,7 @@ from dental_hub.mcp_server.dental_twin import (
 )
 from dental_hub.mcp_server.governance_api import CURRENT_STAFF_PRINCIPAL, resolve_verified_context
 from dental_hub.mcp_server.schemas import OperatorContext, OperatorRole
-from dental_hub.pipelines.evidence import utf8_bytes_to_char_and_utf16_span
+from dental_hub.pipelines.cleaning_helpers import utf8_bytes_to_char_and_utf16_span
 
 router = APIRouter()
 

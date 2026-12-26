@@ -1,8 +1,8 @@
 # Complete UI Screenshot Gallery — Full English Edition (Clinical Light Theme)
 
-This folder contains the complete **100% English UI** screenshot gallery for **Clinic Agent Data Hub & Smart Dental Clinic Platform** (**24 screens total**, rendered in Clinical Light Mode at `1440×900` logical viewport / `2160×1350` retina PNG, audited with **zero residual Chinese characters** across every view). All screens use synthetic local records with zero real patient PII.
+This folder contains the complete **100% English UI** screenshot gallery for **Clinic Agent Data Hub & Smart Dental Clinic Platform** (**24 screens total**, rendered in Clinical Light Mode at `1440×900` PNG, audited with **zero residual Chinese characters** across every view). All screens use synthetic local records with zero real patient PII.
 
-> Looking for the **Simplified Chinese (24 screens)** gallery? See **[`ui/zh/` 全中文截图集](../zh/README.md)**, or return to the **[Bilingual UI Index](../README.md)**.
+> Looking for the **Simplified Chinese (24 screens)** gallery? See **[`ui/zh/` 全中文截图集](../zh/README.md)**, or return to the **[Project README](../../README.md)**.
 
 ---
 

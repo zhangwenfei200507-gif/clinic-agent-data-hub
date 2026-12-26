@@ -3,7 +3,7 @@ import { Bot, CalendarDays, CheckCircle2, ChevronDown, Send, ShieldCheck, Sparkl
 import { bi as biStatic, getLocale, useI18n, type Locale } from '../../../../shared/i18n'
 import { localizeClinicalText } from '../../../../shared/i18nData'
 import { api, headers, isSmsPhone, normalizeSmsPhone, type Account } from '../../lib/api'
-import { ReadableText } from '../../components/ReadableText'
+import { ReadableText } from '../../components/StaffHeader'
 
 interface Card {
   kind: string

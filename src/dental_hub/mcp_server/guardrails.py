@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 from dental_hub.db import tenant_connection
-from dental_hub.knowledge.normalizer import get_contraindication_checker
+from dental_hub.knowledge.terminology import get_contraindication_checker
 from dental_hub.knowledge.terminology import get_dental_core
 
 CITATION_BLOCK_RE = re.compile(r"[\[［【]\s*依据\s*[:：]\s*([^\]］】]+)[\]］】]")

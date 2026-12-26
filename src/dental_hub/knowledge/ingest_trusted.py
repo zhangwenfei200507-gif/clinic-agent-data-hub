@@ -15,7 +15,7 @@ from dental_hub.config import get_settings
 from dental_hub.db import admin_connection, canonical_sha256
 from dental_hub.knowledge.embeddings import reembed_all_knowledge_chunks
 from dental_hub.knowledge.manifest import TRUSTED_ROOT, file_sha256, verify_manifest
-from dental_hub.knowledge.taxonomy import (
+from dental_hub.knowledge.manifest import (
     CLINICAL_CATEGORY_LABELS,
     CONTRA_RULE_TITLES_ZH,
     SEVERITY_LABELS_ZH,

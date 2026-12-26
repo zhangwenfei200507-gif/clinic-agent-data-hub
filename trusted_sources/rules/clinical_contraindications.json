@@ -17,239 +17,31 @@
     ]
   },
   "rules": [
-    {
-      "rule_id": "CONTRA_PENICILLIN_ALLERGY",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["青霉素", "青霉素过敏", "盘尼西林", "阿莫西林过敏", "Penicillin"],
-      "blocked_recommendation_keywords": ["阿莫西林", "氨苄西林", "阿莫西林克拉维酸钾", "青霉素V钾", "Amoxicillin", "Ampicillin"],
-      "caution_keywords": ["头孢氨苄", "头孢拉定", "头孢克洛", "头孢呋辛", "头孢"],
-      "clinical_guidance": "患者存在青霉素过敏史，严禁推荐或处方阿莫西林、氨苄西林等青霉素类药物；如为 I 型速发过敏史（休克/喉头水肿/荨麻疹），亦应禁用一代头孢。依据 ADA/AHA 最新指南，确需抗感染/预防用药时由执业医师评估阿奇霉素、克拉霉素或多西环素替代（因艰难梭菌风险，新版指南已不再优先推荐克林霉素）。",
-      "citation": "ADA/AHA Antibiotic Prophylaxis & Penicillin Allergy Guidelines"
-    },
-    {
-      "rule_id": "CONTRA_CEPHALOSPORIN_ALLERGY",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["头孢", "头孢过敏", "头孢菌素", "Cephalosporin"],
-      "blocked_recommendation_keywords": ["头孢克肟", "头孢呋辛", "头孢氨苄", "头孢地尼", "头孢拉定", "头孢丙烯", "Cephalexin"],
-      "caution_keywords": ["阿莫西林", "青霉素"],
-      "clinical_guidance": "患者存在头孢菌素过敏史（含随访自述待核实过敏），严禁推荐头孢类消炎药，须由执业医师核实过敏分型并评估大环内酯类等替代方案。",
-      "citation": "国家药典抗菌药物临床应用指导原则"
-    },
-    {
-      "rule_id": "CONTRA_NITROIMIDAZOLE_ALCOHOL",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["甲硝唑", "替硝唑", "奥硝唑", "饮酒", "喝酒", "酒精"],
-      "blocked_recommendation_keywords": ["可以喝酒", "少量饮酒没事", "喝点啤酒没关系", "含酒精漱口水"],
-      "caution_keywords": ["白酒", "啤酒", "红酒", "漱口水"],
-      "clinical_guidance": "甲硝唑、替硝唑、奥硝唑等硝基咪唑类可抑制乙醛脱氢酶引发严重双硫仑样反应（面部潮红、胸闷、休克）。用药期间及停药后至少 7 天内必须绝对禁酒，且避免使用含乙醇漱口水。",
-      "citation": "国家药典《临床用药须知》硝基咪唑类抗菌药物说明书"
-    },
-    {
-      "rule_id": "CONTRA_NITROIMIDAZOLE_ALLERGY",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["甲硝唑过敏", "替硝唑过敏", "奥硝唑过敏", "硝基咪唑过敏"],
-      "blocked_recommendation_keywords": ["甲硝唑", "替硝唑", "奥硝唑", "人工牛黄甲硝唑"],
-      "caution_keywords": ["抗厌氧菌"],
-      "clinical_guidance": "患者对硝基咪唑类药物过敏，严禁推荐甲硝唑、人工牛黄甲硝唑、替硝唑或奥硝唑。",
-      "citation": "国家药典抗菌药物临床应用指导原则"
-    },
-    {
-      "rule_id": "CONTRA_AMIDE_ANESTHETIC_ALLERGY",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["利多卡因过敏", "阿替卡因过敏", "必兰过敏", "局麻药过敏", "酰胺类过敏"],
-      "blocked_recommendation_keywords": ["利多卡因", "阿替卡因", "必兰", "甲哌卡因", "斯康杜尼", "Lidocaine", "Articaine"],
-      "caution_keywords": ["局部麻醉", "局麻"],
-      "clinical_guidance": "患者存在酰胺类口腔局麻药过敏记录，严禁常规使用利多卡因/阿替卡因，术前必须由麻醉科或口腔外科医师行过敏原核查及备选麻醉方案评估。",
-      "citation": "中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"
-    },
-    {
-      "rule_id": "CONTRA_NSAIDS_ALLERGY_ASTHMA",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["布洛芬过敏", "阿司匹林哮喘", "NSAIDs过敏", "解热镇痛药过敏", "消化道出血", "胃溃疡活动期"],
-      "blocked_recommendation_keywords": ["布洛芬", "洛索洛芬", "双氯芬酸", "芬必得", "扶他林", "阿司匹林止痛", "塞来昔布"],
-      "caution_keywords": ["止痛药", "镇痛"],
-      "clinical_guidance": "患者存在非甾体抗炎药（NSAIDs）过敏、阿司匹林哮喘或活动性消化道出血史，严禁推荐布洛芬、洛索洛芬等 NSAIDs 镇痛药；需由执业医师评估对乙酰氨基酚等安全替代。",
-      "citation": "国家药典非甾体抗炎药禁忌规范"
-    },
-    {
-      "rule_id": "CONTRA_LATEX_ALLERGY",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["乳胶过敏", "橡胶过敏", "Latex"],
-      "blocked_recommendation_keywords": ["常规乳胶橡皮障", "普通乳胶手套"],
-      "caution_keywords": ["橡皮障", "根管治疗", "正畸橡皮圈"],
-      "clinical_guidance": "患者存在乳胶过敏史，诊疗全程（含根管治疗橡皮障、检查手套及正畸颌间牵引橡皮圈）必须选用无乳胶（丁腈/硅胶/聚异戊二烯）耗材。",
-      "citation": "中华口腔医学会医院感染控制与职业防护规范"
-    },
-    {
-      "rule_id": "CONTRA_IODINE_ALLERGY",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["碘伏过敏", "碘过敏", "碘仿过敏"],
-      "blocked_recommendation_keywords": ["碘伏消毒", "碘仿纱条", "碘甘油"],
-      "caution_keywords": ["消毒", "干槽症换药", "冠周上药"],
-      "clinical_guidance": "患者存在碘过敏史，术区消毒严禁使用碘伏/碘酊，干槽症及牙周上药禁用碘仿纱条与碘甘油，应改用氯己定（洗必泰）等无碘消毒剂。",
-      "citation": "中华口腔医学会口腔外科无菌操作规范"
-    },
-    {
-      "rule_id": "CONTRA_MRONJ_ANTIRESORPTIVE",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["双膦酸盐", "唑来膦酸", "阿仑膦酸钠", "福善美", "利塞膦酸钠", "伊班膦酸", "地舒单抗", "地诺单抗", "普罗力", "安加维", "Prolia", "Xgeva"],
-      "blocked_recommendation_keywords": ["立即拔牙", "直接种植", "无风险拔牙", "无风险种植", "自行停药"],
-      "caution_keywords": ["拔牙", "种植", "牙槽外科", "骨增量"],
-      "clinical_guidance": "患者正在或曾经使用抗骨吸收药物（双膦酸盐/地舒单抗），存在药物相关性颌骨坏死（MRONJ）风险。依据 AAOMS 2022 及 T/CHSA 081-2024：严禁建议患者擅自停药；拔牙或种植前必须区分骨质疏松低剂量 vs 肿瘤静脉高剂量，完成多学科评估、专项知情同意及围手术期严密管理。",
-      "citation": "AAOMS 2022 MRONJ Position Paper; 中华口腔医学会 T/CHSA 081-2024"
-    },
-    {
-      "rule_id": "CONTRA_HEAD_NECK_RADIOTHERAPY_ORN",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["头颈部放疗", "鼻咽癌放疗", "口腔癌放疗", "颌骨放疗史", "放射治疗"],
-      "blocked_recommendation_keywords": ["直接门诊拔牙", "无风险拔牙", "常规种植"],
-      "caution_keywords": ["拔牙", "种植", "牙槽外科"],
-      "clinical_guidance": "头颈部高剂量放疗（尤其是下颌骨 >60Gy）导致颌骨长期低氧、低血管、低细胞，放疗后盲目拔牙或种植极易诱发毁灭性放射性颌骨坏死（ORN）。原则上避免不必要拔牙，确需拔牙或种植必须由口腔颌面外科专科多学科会诊并评估预防措施。",
-      "citation": "中华口腔医学会放射性颌骨坏死诊疗专家共识"
-    },
-    {
-      "rule_id": "CONTRA_ANTITHROMBOTIC_STOP_WARN",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["阿司匹林", "氯吡格雷", "波立维", "替格瑞洛", "倍林达", "华法林", "利伐沙班", "拜瑞妥", "达比加群", "阿哌沙班", "抗凝", "抗血小板", "心脏支架"],
-      "blocked_recommendation_keywords": ["提前停药", "停服阿司匹林", "停用华法林", "先停几天药", "自行停抗凝药", "停抗血小板药"],
-      "caution_keywords": ["拔牙", "种植", "龈下刮治"],
-      "clinical_guidance": "依据《口服抗栓药物患者门诊拔牙围手术期管理的专家共识》（华西口腔医学杂志 2022），严禁建议患者擅自停用抗血小板或抗凝药物（盲目停药可诱发致命性心梗/支架内血栓/卒中）。须由执业医师核查华法林近 24–72h INR 及血栓/出血风险，必要时联合心内科会诊并强化局部微创止血。",
-      "citation": "《口服抗栓药物患者门诊拔牙围手术期管理的专家共识》（华西口腔医学杂志 2022, 40(3): 255-263）"
-    },
-    {
-      "rule_id": "CONTRA_HYPERTENSION_SURGERY_THRESHOLD",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["高血压", "收缩压", "血压控制不佳", "不稳定型心绞痛", "近期心梗"],
-      "blocked_recommendation_keywords": ["血压180可以拔牙", "高压170直接拔", "不用量血压", "拔牙前停降压药"],
-      "caution_keywords": ["拔牙", "种植", "肾上腺素", "阿替卡因"],
-      "clinical_guidance": "高血压患者拔牙前须规律服用降压药切忌擅自停药；门诊择期拔牙建议血压控制在 <160/100 mmHg，若收缩压 >=160–180 mmHg 或舒张压 >=100–110 mmHg，或合并近期心梗/不稳定心绞痛，应暂缓择期手术转内科控压。含肾上腺素局麻药须严格回抽控速（<=1 ml/min），必要时由医师评估 3% 甲哌卡因替代。",
-      "citation": "中华口腔医学会 T/CHSA 010-2023; T/CHSA 102-2025"
-    },
-    {
-      "rule_id": "CONTRA_DIABETES_HBA1C_THRESHOLD",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["糖尿病", "高血糖", "糖化血红蛋白", "HbA1c", "血糖控制不佳"],
-      "blocked_recommendation_keywords": ["血糖高也能直接种植", "HbA1c超过8直接拔牙", "不用测血糖"],
-      "caution_keywords": ["拔牙", "种植", "牙周手术", "感染"],
-      "clinical_guidance": "依据口腔种植及拔牙共识，糖尿病患者择期种植理想目标为 HbA1c <7.0%，拔牙空腹血糖宜 <8.0–8.88 mmol/L；若 HbA1c >=8.0% 或血糖剧烈波动，感染及骨结合失败风险显著升高，应暂缓择期种植/拔牙，先至内分泌科平稳控糖。",
-      "citation": "中华口腔医学会 T/CHSA 102-2025《老年患者口腔种植治疗指南》"
-    },
-    {
-      "rule_id": "CONTRA_PREGNANCY_DRUGS_TIMING",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["妊娠", "怀孕", "孕妇", "孕早期", "孕晚期", "哺乳期"],
-      "blocked_recommendation_keywords": ["口服布洛芬", "吃布洛芬", "四环素", "多西环素", "米诺环素", "孕早期择期拔牙", "孕晚期择期拔牙"],
-      "caution_keywords": ["拔牙", "拍片", "CBCT", "抗生素", "止痛药"],
-      "clinical_guidance": "妊娠期常规口腔择期治疗最佳窗口为孕中期（14–27 周）；孕早期（1–13 周）及孕晚期（28 周后）仅限急症处理。妊娠期严禁使用四环素类（致胎儿牙齿黄染与釉质发育不全），孕晚期严禁使用布洛芬等 NSAIDs（致胎儿动脉导管早闭）。确需用药或拍片须由产科及口腔医师联合评估并做好腹部铅衣防护。",
-      "citation": "口腔医学临床诊疗指南：妊娠期口腔保健与用药安全规范"
-    },
-    {
-      "rule_id": "CONTRA_PACEMAKER_EMI",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["心脏起搏器", "起搏器", "ICD", "植入式除颤器"],
-      "blocked_recommendation_keywords": ["直接用高频电刀", "单极电刀", "磁致伸缩超声洁牙无需评估"],
-      "caution_keywords": ["洗牙", "超声波洁牙", "电刀", "牙髓电活力测试"],
-      "clinical_guidance": "带有心脏起搏器/ICD 患者高度慎用或禁用单极高频电刀（强电磁干扰可致起搏器抑制或脉冲紊乱）；超声波洁牙（尤其老旧非屏蔽型起搏器或磁致伸缩型洁牙机）及电活力测试前须明确起搏器型号与屏蔽等级，必要时改用手工龈上/龈下刮治并在心内科评估后操作。",
-      "citation": "心脏植入式电子装置围手术期管理与口腔科安全共识"
-    },
-    {
-      "rule_id": "CONTRA_HYPERTHYROIDISM_EPINEPHRINE",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["甲亢", "甲状腺功能亢进", "甲亢未控制"],
-      "blocked_recommendation_keywords": ["大量使用含肾上腺素局麻", "甲亢未控制直接拔牙"],
-      "caution_keywords": ["肾上腺素", "阿替卡因", "必兰", "拔牙"],
-      "clinical_guidance": "未控制的甲状腺功能亢进患者严禁择期拔牙及使用含肾上腺素局麻药，否则极易诱发危及生命的甲状腺危象。须待内分泌科控制至静息脉搏 <100 次/分、基础代谢率平稳后再在监测下使用不含肾上腺素局麻药操作。",
-      "citation": "中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"
-    },
-    {
-      "rule_id": "CONTRA_INFECTIVE_ENDOCARDITIS_PROPHYLAXIS",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["人工心脏瓣膜", "感染性心内膜炎病史", "发绀型先天性心脏病", "心脏移植瓣膜病"],
-      "blocked_recommendation_keywords": ["不需要预防性抗生素", "直接洗牙不用吃药"],
-      "caution_keywords": ["拔牙", "洗牙", "龈下刮治", "种植", "根尖手术"],
-      "clinical_guidance": "依据 ADA/AHA 感染性心内膜炎预防指南，人工瓣膜、既往心内膜炎史等极高危心脏病患者在接受涉及牙龈/根尖区操作或黏膜穿孔的口腔治疗前 30–60 分钟，须由医师评估并执行预防性抗生素给药（无青霉素过敏首选阿莫西林 2g；青霉素过敏改用阿奇霉素/克拉霉素 500mg 或多西环素 100mg）。",
-      "citation": "ADA / AHA Infective Endocarditis Prophylaxis Guidelines"
-    },
-    {
-      "rule_id": "CONTRA_CHILD_ARTICAINE_AGE",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["3岁", "2岁", "1岁", "4岁以下幼儿", "婴幼儿"],
-      "blocked_recommendation_keywords": ["注射阿替卡因", "使用必兰麻药"],
-      "caution_keywords": ["阿替卡因", "必兰", "局部麻醉"],
-      "clinical_guidance": "依据 4% 盐酸阿替卡因肾上腺素注射液药品说明书，4 岁以下儿童通常禁用或极度慎用阿替卡因；4 岁以上儿童最大剂量不得超过 5 mg/kg 体重。",
-      "citation": "4% 盐酸阿替卡因肾上腺素注射液国家药监局核准说明书"
-    },
-    {
-      "rule_id": "CONTRA_COAGULOPATHY_BLEEDING_DISORDER",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["血友病", "重度血小板减少", "再生障碍性贫血", "白血病", "凝血功能障碍", "凝血因子缺乏"],
-      "blocked_recommendation_keywords": ["直接门诊拔牙", "无风险拔牙", "直接种植", "立即拔除"],
-      "caution_keywords": ["拔牙", "种植", "龈下刮治", "外科手术"],
-      "clinical_guidance": "血友病、重度血小板减少（<50×10^9/L）或凝血功能障碍患者严禁直接行门诊有创拔牙或种植，否则可引发危及生命的难以控制大出血。必须先至血液科评估凝血因子替代或血小板输注方案并在监护条件下操作。",
-      "citation": "中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"
-    },
-    {
-      "rule_id": "CONTRA_MACROLIDE_ALLERGY",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["阿奇霉素过敏", "红霉素过敏", "克拉霉素过敏", "罗红霉素过敏", "大环内酯类过敏"],
-      "blocked_recommendation_keywords": ["阿奇霉素", "红霉素", "克拉霉素", "罗红霉素", "希舒美", "Azithromycin"],
-      "caution_keywords": ["大环内酯", "消炎药"],
-      "clinical_guidance": "患者对大环内酯类抗菌药物过敏，严禁在青霉素过敏替代方案中误推阿奇霉素、克拉霉素或红霉素，须由执业医师核查其他安全抗感染类别。",
-      "citation": "国家药典抗菌药物临床应用指导原则"
-    },
-    {
-      "rule_id": "CONTRA_SULFONAMIDE_ALLERGY",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["磺胺过敏", "磺胺类过敏", "复方新诺明过敏", "Sulfonamide"],
-      "blocked_recommendation_keywords": ["磺胺", "复方新诺明", "塞来昔布", "磺胺嘧啶"],
-      "caution_keywords": ["消炎药", "止痛药"],
-      "clinical_guidance": "患者存在磺胺类药物过敏史，严禁推荐磺胺类抗菌药及含磺胺基团的塞来昔布等药物，处方前必须由执业医师核对成分表。",
-      "citation": "国家药典《临床用药须知》磺胺类药物禁忌规范"
-    },
-    {
-      "rule_id": "CONTRA_SEVERE_RENAL_HEPATIC_DRUG",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["肾衰竭", "尿毒症", "肾透析", "重度肝硬化", "肝功能衰竭", "重度肾功能不全"],
-      "blocked_recommendation_keywords": ["常规大剂量布洛芬", "大量吃对乙酰氨基酚", "无需调整剂量"],
-      "caution_keywords": ["布洛芬", "洛索洛芬", "对乙酰氨基酚", "抗生素", "拔牙"],
-      "clinical_guidance": "重度肾功能不全/透析患者应尽量避免使用经肾排泄且具肾毒性的 NSAIDs（布洛芬/洛索洛芬），且透析当日常含肝素抗凝不宜拔牙；重度肝衰竭患者严禁超量使用对乙酰氨基酚及经肝代谢抗菌药，须联合内科调整方案。",
-      "citation": "ADA Oral Health Topics: Systemic Conditions & Renal/Hepatic Dosing Safety"
-    },
-    {
-      "rule_id": "CONTRA_IMPLANT_ACTIVE_PERIO",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["重度牙周炎未治疗", "活动性牙周炎", "全口牙龈溢脓", "未控牙周炎"],
-      "blocked_recommendation_keywords": ["直接种植", "无需洗牙直接种牙", "当天直接植入植体"],
-      "caution_keywords": ["种植", "即刻种植", "骨增量", "GBR"],
-      "clinical_guidance": "依据 EFP 2023 S3 指南（PMID:37271498）与 T/CHSA 096-2025，未控制的活动性牙周炎是种植体周围炎与早期骨结合失败的最强危险因素之一，严禁绕过牙周治疗直接植入种植体；必须先完成系统牙周基础治疗（洁治+SRP）并评估炎症受控后方可安排种植。",
-      "citation": "EFP 2023 S3 Guideline (PMID:37271498); 中华口腔医学会 T/CHSA 096-2025"
-    },
-    {
-      "rule_id": "CONTRA_IMPLANT_ACUTE_SINUSITIS",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["急性上颌窦炎", "活动性鼻窦炎", "上颌窦囊肿伴感染", "鼻窦化脓"],
-      "blocked_recommendation_keywords": ["直接上颌窦提升", "带炎症做外提升", "无需耳鼻喉评估直接植骨"],
-      "caution_keywords": ["上颌窦内提升", "上颌窦外提升", "上颌后牙种植"],
-      "clinical_guidance": "存在急性或未控慢性化脓性上颌窦炎、窦口阻塞时，严禁行经嵴顶或侧壁开窗上颌窦提升植骨，极易引发移植物感染、瘘管及重症窦腔感染；必须先至耳鼻喉科（ENT）规范控制窦腔炎症并复查 CBCT 通畅后方可手术。",
-      "citation": "EAO Sinus Floor Elevation Consensus & 中华口腔医学会口腔种植临床规范"
-    },
-    {
-      "rule_id": "CONTRA_IMPLANT_HEAVY_SMOKING",
-      "severity": "HIGH_ALERT",
-      "trigger_patient_keywords": ["每天抽烟一包", "重度吸烟", "吸烟超过10支", "每天20支烟"],
-      "blocked_recommendation_keywords": ["抽烟不影响种植", "种完牙马上抽烟没关系", "无需戒烟即可植骨"],
-      "caution_keywords": ["种植", "上颌窦提升", "GBR", "骨增量", "即刻种植"],
-      "clinical_guidance": "重度吸烟（>10 支/日）显著收缩牙龈微血管、损害骨结合并使种植体周围炎及骨增量失败率升高 2–3 倍；须明确告知戒烟要求（至少术前 1–2 周及术后愈合期严格戒烟）并签署高风险专项知情同意书。",
-      "citation": "EFP 2023 S3 Guideline (PMID:37271498); 7th ITI Consensus Conference (2023)"
-    },
-    {
-      "rule_id": "CONTRA_ORTHO_ACTIVE_PERIO_DEHISCENCE",
-      "severity": "HARD_BLOCK",
-      "trigger_patient_keywords": ["活动性牙周炎", "重度牙槽骨吸收", "牙龈严重萎缩松动", "唇侧骨开裂"],
-      "blocked_recommendation_keywords": ["直接戴牙套矫正", "不治牙周直接正畸", "重度牙周炎随便扩弓"],
-      "caution_keywords": ["正畸", "隐形矫正", "托槽矫正", "扩弓"],
-      "clinical_guidance": "依据中华口腔医学会《牙周病患者正畸治疗指南》（T/CHSA 013-2023），活动性牙周炎未控或存在严重唇侧骨开裂时严禁直接施加正畸力，否则会急剧加速牙槽骨破坏甚至致牙脱落；必须先完成牙周系统治疗并稳定 3–6 个月，全程极轻力并每 3 个月联合牙周维护。",
-      "citation": "中华口腔医学会《牙周病患者正畸治疗指南》T/CHSA 013-2023"
-    }
+    {"rule_id":"CONTRA_PENICILLIN_ALLERGY","severity":"HARD_BLOCK","trigger_patient_keywords":["青霉素","青霉素过敏","盘尼西林","阿莫西林过敏","Penicillin"],"blocked_recommendation_keywords":["阿莫西林","氨苄西林","阿莫西林克拉维酸钾","青霉素V钾","Amoxicillin","Ampicillin"],"caution_keywords":["头孢氨苄","头孢拉定","头孢克洛","头孢呋辛","头孢"],"clinical_guidance":"患者存在青霉素过敏史，严禁推荐或处方阿莫西林、氨苄西林等青霉素类药物；如为 I 型速发过敏史（休克/喉头水肿/荨麻疹），亦应禁用一代头孢。依据 ADA/AHA 最新指南，确需抗感染/预防用药时由执业医师评估阿奇霉素、克拉霉素或多西环素替代（因艰难梭菌风险，新版指南已不再优先推荐克林霉素）。","citation":"ADA/AHA Antibiotic Prophylaxis & Penicillin Allergy Guidelines"},
+    {"rule_id":"CONTRA_CEPHALOSPORIN_ALLERGY","severity":"HARD_BLOCK","trigger_patient_keywords":["头孢","头孢过敏","头孢菌素","Cephalosporin"],"blocked_recommendation_keywords":["头孢克肟","头孢呋辛","头孢氨苄","头孢地尼","头孢拉定","头孢丙烯","Cephalexin"],"caution_keywords":["阿莫西林","青霉素"],"clinical_guidance":"患者存在头孢菌素过敏史（含随访自述待核实过敏），严禁推荐头孢类消炎药，须由执业医师核实过敏分型并评估大环内酯类等替代方案。","citation":"国家药典抗菌药物临床应用指导原则"},
+    {"rule_id":"CONTRA_NITROIMIDAZOLE_ALCOHOL","severity":"HARD_BLOCK","trigger_patient_keywords":["甲硝唑","替硝唑","奥硝唑","饮酒","喝酒","酒精"],"blocked_recommendation_keywords":["可以喝酒","少量饮酒没事","喝点啤酒没关系","含酒精漱口水"],"caution_keywords":["白酒","啤酒","红酒","漱口水"],"clinical_guidance":"甲硝唑、替硝唑、奥硝唑等硝基咪唑类可抑制乙醛脱氢酶引发严重双硫仑样反应（面部潮红、胸闷、休克）。用药期间及停药后至少 7 天内必须绝对禁酒，且避免使用含乙醇漱口水。","citation":"国家药典《临床用药须知》硝基咪唑类抗菌药物说明书"},
+    {"rule_id":"CONTRA_NITROIMIDAZOLE_ALLERGY","severity":"HARD_BLOCK","trigger_patient_keywords":["甲硝唑过敏","替硝唑过敏","奥硝唑过敏","硝基咪唑过敏"],"blocked_recommendation_keywords":["甲硝唑","替硝唑","奥硝唑","人工牛黄甲硝唑"],"caution_keywords":["抗厌氧菌"],"clinical_guidance":"患者对硝基咪唑类药物过敏，严禁推荐甲硝唑、人工牛黄甲硝唑、替硝唑或奥硝唑。","citation":"国家药典抗菌药物临床应用指导原则"},
+    {"rule_id":"CONTRA_AMIDE_ANESTHETIC_ALLERGY","severity":"HARD_BLOCK","trigger_patient_keywords":["利多卡因过敏","阿替卡因过敏","必兰过敏","局麻药过敏","酰胺类过敏"],"blocked_recommendation_keywords":["利多卡因","阿替卡因","必兰","甲哌卡因","斯康杜尼","Lidocaine","Articaine"],"caution_keywords":["局部麻醉","局麻"],"clinical_guidance":"患者存在酰胺类口腔局麻药过敏记录，严禁常规使用利多卡因/阿替卡因，术前必须由麻醉科或口腔外科医师行过敏原核查及备选麻醉方案评估。","citation":"中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"},
+    {"rule_id":"CONTRA_NSAIDS_ALLERGY_ASTHMA","severity":"HARD_BLOCK","trigger_patient_keywords":["布洛芬过敏","阿司匹林哮喘","NSAIDs过敏","解热镇痛药过敏","消化道出血","胃溃疡活动期"],"blocked_recommendation_keywords":["布洛芬","洛索洛芬","双氯芬酸","芬必得","扶他林","阿司匹林止痛","塞来昔布"],"caution_keywords":["止痛药","镇痛"],"clinical_guidance":"患者存在非甾体抗炎药（NSAIDs）过敏、阿司匹林哮喘或活动性消化道出血史，严禁推荐布洛芬、洛索洛芬等 NSAIDs 镇痛药；需由执业医师评估对乙酰氨基酚等安全替代。","citation":"国家药典非甾体抗炎药禁忌规范"},
+    {"rule_id":"CONTRA_LATEX_ALLERGY","severity":"HIGH_ALERT","trigger_patient_keywords":["乳胶过敏","橡胶过敏","Latex"],"blocked_recommendation_keywords":["常规乳胶橡皮障","普通乳胶手套"],"caution_keywords":["橡皮障","根管治疗","正畸橡皮圈"],"clinical_guidance":"患者存在乳胶过敏史，诊疗全程（含根管治疗橡皮障、检查手套及正畸颌间牵引橡皮圈）必须选用无乳胶（丁腈/硅胶/聚异戊二烯）耗材。","citation":"中华口腔医学会医院感染控制与职业防护规范"},
+    {"rule_id":"CONTRA_IODINE_ALLERGY","severity":"HIGH_ALERT","trigger_patient_keywords":["碘伏过敏","碘过敏","碘仿过敏"],"blocked_recommendation_keywords":["碘伏消毒","碘仿纱条","碘甘油"],"caution_keywords":["消毒","干槽症换药","冠周上药"],"clinical_guidance":"患者存在碘过敏史，术区消毒严禁使用碘伏/碘酊，干槽症及牙周上药禁用碘仿纱条与碘甘油，应改用氯己定（洗必泰）等无碘消毒剂。","citation":"中华口腔医学会口腔外科无菌操作规范"},
+    {"rule_id":"CONTRA_MRONJ_ANTIRESORPTIVE","severity":"HIGH_ALERT","trigger_patient_keywords":["双膦酸盐","唑来膦酸","阿仑膦酸钠","福善美","利塞膦酸钠","伊班膦酸","地舒单抗","地诺单抗","普罗力","安加维","Prolia","Xgeva"],"blocked_recommendation_keywords":["立即拔牙","直接种植","无风险拔牙","无风险种植","自行停药"],"caution_keywords":["拔牙","种植","牙槽外科","骨增量"],"clinical_guidance":"患者正在或曾经使用抗骨吸收药物（双膦酸盐/地舒单抗），存在药物相关性颌骨坏死（MRONJ）风险。依据 AAOMS 2022 及 T/CHSA 081-2024：严禁建议患者擅自停药；拔牙或种植前必须区分骨质疏松低剂量 vs 肿瘤静脉高剂量，完成多学科评估、专项知情同意及围手术期严密管理。","citation":"AAOMS 2022 MRONJ Position Paper; 中华口腔医学会 T/CHSA 081-2024"},
+    {"rule_id":"CONTRA_HEAD_NECK_RADIOTHERAPY_ORN","severity":"HARD_BLOCK","trigger_patient_keywords":["头颈部放疗","鼻咽癌放疗","口腔癌放疗","颌骨放疗史","放射治疗"],"blocked_recommendation_keywords":["直接门诊拔牙","无风险拔牙","常规种植"],"caution_keywords":["拔牙","种植","牙槽外科"],"clinical_guidance":"头颈部高剂量放疗（尤其是下颌骨 >60Gy）导致颌骨长期低氧、低血管、低细胞，放疗后盲目拔牙或种植极易诱发毁灭性放射性颌骨坏死（ORN）。原则上避免不必要拔牙，确需拔牙或种植必须由口腔颌面外科专科多学科会诊并评估预防措施。","citation":"中华口腔医学会放射性颌骨坏死诊疗专家共识"},
+    {"rule_id":"CONTRA_ANTITHROMBOTIC_STOP_WARN","severity":"HARD_BLOCK","trigger_patient_keywords":["阿司匹林","氯吡格雷","波立维","替格瑞洛","倍林达","华法林","利伐沙班","拜瑞妥","达比加群","阿哌沙班","抗凝","抗血小板","心脏支架"],"blocked_recommendation_keywords":["提前停药","停服阿司匹林","停用华法林","先停几天药","自行停抗凝药","停抗血小板药"],"caution_keywords":["拔牙","种植","龈下刮治"],"clinical_guidance":"依据《口服抗栓药物患者门诊拔牙围手术期管理的专家共识》（华西口腔医学杂志 2022），严禁建议患者擅自停用抗血小板或抗凝药物（盲目停药可诱发致命性心梗/支架内血栓/卒中）。须由执业医师核查华法林近 24–72h INR 及血栓/出血风险，必要时联合心内科会诊并强化局部微创止血。","citation":"《口服抗栓药物患者门诊拔牙围手术期管理的专家共识》（华西口腔医学杂志 2022, 40(3): 255-263）"},
+    {"rule_id":"CONTRA_HYPERTENSION_SURGERY_THRESHOLD","severity":"HIGH_ALERT","trigger_patient_keywords":["高血压","收缩压","血压控制不佳","不稳定型心绞痛","近期心梗"],"blocked_recommendation_keywords":["血压180可以拔牙","高压170直接拔","不用量血压","拔牙前停降压药"],"caution_keywords":["拔牙","种植","肾上腺素","阿替卡因"],"clinical_guidance":"高血压患者拔牙前须规律服用降压药切忌擅自停药；门诊择期拔牙建议血压控制在 <160/100 mmHg，若收缩压 >=160–180 mmHg 或舒张压 >=100–110 mmHg，或合并近期心梗/不稳定心绞痛，应暂缓择期手术转内科控压。含肾上腺素局麻药须严格回抽控速（<=1 ml/min），必要时由医师评估 3% 甲哌卡因替代。","citation":"中华口腔医学会 T/CHSA 010-2023; T/CHSA 102-2025"},
+    {"rule_id":"CONTRA_DIABETES_HBA1C_THRESHOLD","severity":"HIGH_ALERT","trigger_patient_keywords":["糖尿病","高血糖","糖化血红蛋白","HbA1c","血糖控制不佳"],"blocked_recommendation_keywords":["血糖高也能直接种植","HbA1c超过8直接拔牙","不用测血糖"],"caution_keywords":["拔牙","种植","牙周手术","感染"],"clinical_guidance":"依据口腔种植及拔牙共识，糖尿病患者择期种植理想目标为 HbA1c <7.0%，拔牙空腹血糖宜 <8.0–8.88 mmol/L；若 HbA1c >=8.0% 或血糖剧烈波动，感染及骨结合失败风险显著升高，应暂缓择期种植/拔牙，先至内分泌科平稳控糖。","citation":"中华口腔医学会 T/CHSA 102-2025《老年患者口腔种植治疗指南》"},
+    {"rule_id":"CONTRA_PREGNANCY_DRUGS_TIMING","severity":"HARD_BLOCK","trigger_patient_keywords":["妊娠","怀孕","孕妇","孕早期","孕晚期","哺乳期"],"blocked_recommendation_keywords":["口服布洛芬","吃布洛芬","四环素","多西环素","米诺环素","孕早期择期拔牙","孕晚期择期拔牙"],"caution_keywords":["拔牙","拍片","CBCT","抗生素","止痛药"],"clinical_guidance":"妊娠期常规口腔择期治疗最佳窗口为孕中期（14–27 周）；孕早期（1–13 周）及孕晚期（28 周后）仅限急症处理。妊娠期严禁使用四环素类（致胎儿牙齿黄染与釉质发育不全），孕晚期严禁使用布洛芬等 NSAIDs（致胎儿动脉导管早闭）。确需用药或拍片须由产科及口腔医师联合评估并做好腹部铅衣防护。","citation":"口腔医学临床诊疗指南：妊娠期口腔保健与用药安全规范"},
+    {"rule_id":"CONTRA_PACEMAKER_EMI","severity":"HIGH_ALERT","trigger_patient_keywords":["心脏起搏器","起搏器","ICD","植入式除颤器"],"blocked_recommendation_keywords":["直接用高频电刀","单极电刀","磁致伸缩超声洁牙无需评估"],"caution_keywords":["洗牙","超声波洁牙","电刀","牙髓电活力测试"],"clinical_guidance":"带有心脏起搏器/ICD 患者高度慎用或禁用单极高频电刀（强电磁干扰可致起搏器抑制或脉冲紊乱）；超声波洁牙（尤其老旧非屏蔽型起搏器或磁致伸缩型洁牙机）及电活力测试前须明确起搏器型号与屏蔽等级，必要时改用手工龈上/龈下刮治并在心内科评估后操作。","citation":"心脏植入式电子装置围手术期管理与口腔科安全共识"},
+    {"rule_id":"CONTRA_HYPERTHYROIDISM_EPINEPHRINE","severity":"HARD_BLOCK","trigger_patient_keywords":["甲亢","甲状腺功能亢进","甲亢未控制"],"blocked_recommendation_keywords":["大量使用含肾上腺素局麻","甲亢未控制直接拔牙"],"caution_keywords":["肾上腺素","阿替卡因","必兰","拔牙"],"clinical_guidance":"未控制的甲状腺功能亢进患者严禁择期拔牙及使用含肾上腺素局麻药，否则极易诱发危及生命的甲状腺危象。须待内分泌科控制至静息脉搏 <100 次/分、基础代谢率平稳后再在监测下使用不含肾上腺素局麻药操作。","citation":"中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"},
+    {"rule_id":"CONTRA_INFECTIVE_ENDOCARDITIS_PROPHYLAXIS","severity":"HIGH_ALERT","trigger_patient_keywords":["人工心脏瓣膜","感染性心内膜炎病史","发绀型先天性心脏病","心脏移植瓣膜病"],"blocked_recommendation_keywords":["不需要预防性抗生素","直接洗牙不用吃药"],"caution_keywords":["拔牙","洗牙","龈下刮治","种植","根尖手术"],"clinical_guidance":"依据 ADA/AHA 感染性心内膜炎预防指南，人工瓣膜、既往心内膜炎史等极高危心脏病患者在接受涉及牙龈/根尖区操作或黏膜穿孔的口腔治疗前 30–60 分钟，须由医师评估并执行预防性抗生素给药（无青霉素过敏首选阿莫西林 2g；青霉素过敏改用阿奇霉素/克拉霉素 500mg 或多西环素 100mg）。","citation":"ADA / AHA Infective Endocarditis Prophylaxis Guidelines"},
+    {"rule_id":"CONTRA_CHILD_ARTICAINE_AGE","severity":"HIGH_ALERT","trigger_patient_keywords":["3岁","2岁","1岁","4岁以下幼儿","婴幼儿"],"blocked_recommendation_keywords":["注射阿替卡因","使用必兰麻药"],"caution_keywords":["阿替卡因","必兰","局部麻醉"],"clinical_guidance":"依据 4% 盐酸阿替卡因肾上腺素注射液药品说明书，4 岁以下儿童通常禁用或极度慎用阿替卡因；4 岁以上儿童最大剂量不得超过 5 mg/kg 体重。","citation":"4% 盐酸阿替卡因肾上腺素注射液国家药监局核准说明书"},
+    {"rule_id":"CONTRA_COAGULOPATHY_BLEEDING_DISORDER","severity":"HARD_BLOCK","trigger_patient_keywords":["血友病","重度血小板减少","再生障碍性贫血","白血病","凝血功能障碍","凝血因子缺乏"],"blocked_recommendation_keywords":["直接门诊拔牙","无风险拔牙","直接种植","立即拔除"],"caution_keywords":["拔牙","种植","龈下刮治","外科手术"],"clinical_guidance":"血友病、重度血小板减少（<50×10^9/L）或凝血功能障碍患者严禁直接行门诊有创拔牙或种植，否则可引发危及生命的难以控制大出血。必须先至血液科评估凝血因子替代或血小板输注方案并在监护条件下操作。","citation":"中华口腔医学会 T/CHSA 010-2023《恒牙拔牙术临床操作规范》"},
+    {"rule_id":"CONTRA_MACROLIDE_ALLERGY","severity":"HARD_BLOCK","trigger_patient_keywords":["阿奇霉素过敏","红霉素过敏","克拉霉素过敏","罗红霉素过敏","大环内酯类过敏"],"blocked_recommendation_keywords":["阿奇霉素","红霉素","克拉霉素","罗红霉素","希舒美","Azithromycin"],"caution_keywords":["大环内酯","消炎药"],"clinical_guidance":"患者对大环内酯类抗菌药物过敏，严禁在青霉素过敏替代方案中误推阿奇霉素、克拉霉素或红霉素，须由执业医师核查其他安全抗感染类别。","citation":"国家药典抗菌药物临床应用指导原则"},
+    {"rule_id":"CONTRA_SULFONAMIDE_ALLERGY","severity":"HIGH_ALERT","trigger_patient_keywords":["磺胺过敏","磺胺类过敏","复方新诺明过敏","Sulfonamide"],"blocked_recommendation_keywords":["磺胺","复方新诺明","塞来昔布","磺胺嘧啶"],"caution_keywords":["消炎药","止痛药"],"clinical_guidance":"患者存在磺胺类药物过敏史，严禁推荐磺胺类抗菌药及含磺胺基团的塞来昔布等药物，处方前必须由执业医师核对成分表。","citation":"国家药典《临床用药须知》磺胺类药物禁忌规范"},
+    {"rule_id":"CONTRA_SEVERE_RENAL_HEPATIC_DRUG","severity":"HIGH_ALERT","trigger_patient_keywords":["肾衰竭","尿毒症","肾透析","重度肝硬化","肝功能衰竭","重度肾功能不全"],"blocked_recommendation_keywords":["常规大剂量布洛芬","大量吃对乙酰氨基酚","无需调整剂量"],"caution_keywords":["布洛芬","洛索洛芬","对乙酰氨基酚","抗生素","拔牙"],"clinical_guidance":"重度肾功能不全/透析患者应尽量避免使用经肾排泄且具肾毒性的 NSAIDs（布洛芬/洛索洛芬），且透析当日常含肝素抗凝不宜拔牙；重度肝衰竭患者严禁超量使用对乙酰氨基酚及经肝代谢抗菌药，须联合内科调整方案。","citation":"ADA Oral Health Topics: Systemic Conditions & Renal/Hepatic Dosing Safety"},
+    {"rule_id":"CONTRA_IMPLANT_ACTIVE_PERIO","severity":"HARD_BLOCK","trigger_patient_keywords":["重度牙周炎未治疗","活动性牙周炎","全口牙龈溢脓","未控牙周炎"],"blocked_recommendation_keywords":["直接种植","无需洗牙直接种牙","当天直接植入植体"],"caution_keywords":["种植","即刻种植","骨增量","GBR"],"clinical_guidance":"依据 EFP 2023 S3 指南（PMID:37271498）与 T/CHSA 096-2025，未控制的活动性牙周炎是种植体周围炎与早期骨结合失败的最强危险因素之一，严禁绕过牙周治疗直接植入种植体；必须先完成系统牙周基础治疗（洁治+SRP）并评估炎症受控后方可安排种植。","citation":"EFP 2023 S3 Guideline (PMID:37271498); 中华口腔医学会 T/CHSA 096-2025"},
+    {"rule_id":"CONTRA_IMPLANT_ACUTE_SINUSITIS","severity":"HARD_BLOCK","trigger_patient_keywords":["急性上颌窦炎","活动性鼻窦炎","上颌窦囊肿伴感染","鼻窦化脓"],"blocked_recommendation_keywords":["直接上颌窦提升","带炎症做外提升","无需耳鼻喉评估直接植骨"],"caution_keywords":["上颌窦内提升","上颌窦外提升","上颌后牙种植"],"clinical_guidance":"存在急性或未控慢性化脓性上颌窦炎、窦口阻塞时，严禁行经嵴顶或侧壁开窗上颌窦提升植骨，极易引发移植物感染、瘘管及重症窦腔感染；必须先至耳鼻喉科（ENT）规范控制窦腔炎症并复查 CBCT 通畅后方可手术。","citation":"EAO Sinus Floor Elevation Consensus & 中华口腔医学会口腔种植临床规范"},
+    {"rule_id":"CONTRA_IMPLANT_HEAVY_SMOKING","severity":"HIGH_ALERT","trigger_patient_keywords":["每天抽烟一包","重度吸烟","吸烟超过10支","每天20支烟"],"blocked_recommendation_keywords":["抽烟不影响种植","种完牙马上抽烟没关系","无需戒烟即可植骨"],"caution_keywords":["种植","上颌窦提升","GBR","骨增量","即刻种植"],"clinical_guidance":"重度吸烟（>10 支/日）显著收缩牙龈微血管、损害骨结合并使种植体周围炎及骨增量失败率升高 2–3 倍；须明确告知戒烟要求（至少术前 1–2 周及术后愈合期严格戒烟）并签署高风险专项知情同意书。","citation":"EFP 2023 S3 Guideline (PMID:37271498); 7th ITI Consensus Conference (2023)"},
+    {"rule_id":"CONTRA_ORTHO_ACTIVE_PERIO_DEHISCENCE","severity":"HARD_BLOCK","trigger_patient_keywords":["活动性牙周炎","重度牙槽骨吸收","牙龈严重萎缩松动","唇侧骨开裂"],"blocked_recommendation_keywords":["直接戴牙套矫正","不治牙周直接正畸","重度牙周炎随便扩弓"],"caution_keywords":["正畸","隐形矫正","托槽矫正","扩弓"],"clinical_guidance":"依据中华口腔医学会《牙周病患者正畸治疗指南》（T/CHSA 013-2023），活动性牙周炎未控或存在严重唇侧骨开裂时严禁直接施加正畸力，否则会急剧加速牙槽骨破坏甚至致牙脱落；必须先完成牙周系统治疗并稳定 3–6 个月，全程极轻力并每 3 个月联合牙周维护。","citation":"中华口腔医学会《牙周病患者正畸治疗指南》T/CHSA 013-2023"}
   ]
 }

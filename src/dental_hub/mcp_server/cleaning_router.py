@@ -5,7 +5,7 @@ import json
 from typing import Any, Literal
 from uuid import UUID
 
-from .clinical_labels import labels
+from .schemas import labels
 from fastapi import APIRouter, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
@@ -15,11 +15,11 @@ from dental_hub.edge_privacy.deidentifier import desensitize_free_text
 from dental_hub.edge_privacy.vault import LocalIdentityVault
 from dental_hub.mcp_server.schemas import OperatorContext, OperatorRole
 from dental_hub.pipelines.agentic_cleaner import get_agentic_cleaning_engine
-from dental_hub.pipelines.evidence import evidence_spans, parse_cleaning_evidence
-from dental_hub.pipelines.cleaning_decisions import quality_summary
+from dental_hub.pipelines.cleaning_helpers import evidence_spans, parse_cleaning_evidence
+from dental_hub.pipelines.cleaning_helpers import quality_summary
 from dental_hub.pipelines.feedback_cleaner import _load_patient_cleaning_context, resolve_cleaning_verification_contract
 
-from .auth_deps import resolve_verified_context
+from .auth_and_quota import resolve_verified_context
 router=APIRouter()
 
 

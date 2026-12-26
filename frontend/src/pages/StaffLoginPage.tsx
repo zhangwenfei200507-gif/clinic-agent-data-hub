@@ -17,7 +17,7 @@ import {
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { getRoleLabel } from '../../../shared/clinicalDict'
+import { getRoleLabel } from '../../../shared/i18nData'
 import { bi as biStatic, useI18n, type Locale } from '../../../shared/i18n'
 import { localizeBranchName, localizeClinicalText, localizePersonName } from '../../../shared/i18nData'
 import { LanguageSwitch } from '../../../shared/LanguageSwitch'

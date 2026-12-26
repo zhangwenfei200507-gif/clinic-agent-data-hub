@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,7 +19,6 @@ from .auth.patient_session import patient
 from .config import settings
 from .config import transaction
 from .encounters.encounter_api import add_event, require_doctor, visit_row
-from .encounters.imaging_orders import task_row
 from .hub_client import read_resource
 from .profile.profile_link_api import verified_link
 
@@ -45,13 +44,6 @@ class ToothAnnotationPayload(BaseModel):
     patient_note: str = Field(default="", max_length=300)
 
 
-class Capture3DScanBody(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    scan_modality: Literal["INTRAORAL_3D", "CBCT_3D", "PANORAMIC_MAPPED", "CLINICAL_CHART"] = "INTRAORAL_3D"
-    teeth_state: list[ToothAnnotationPayload] = Field(default_factory=list, max_length=32)
-    summary_note: str = Field(default="", max_length=1000)
-
 
 class Release3DToPatientBody(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -75,101 +67,9 @@ def _audit_clinic_3d(conn, *, actor_role: str, actor_id: str, action: str, targe
     )
 
 
-def _imaging_or_doctor(request: Request):
-    return actor(request, {"IMAGING", "DOCTOR"})
-
 
 def _doctor_only(request: Request):
     return actor(request, {"DOCTOR"})
-
-
-def _imaging_only(request: Request):
-    return actor(request, {"IMAGING"})
-
-
-# =========================================================================
-# 1. 影像部门：读取患者中台 3D 牙位基准 & 拍片标注直接存储至数据中台
-# =========================================================================
-
-@router.get("/api/imaging/tasks/{task_id}/dental-twin")
-def imaging_task_dental_twin(task_id: UUID, request: Request, principal=Depends(_imaging_or_doctor)):
-    state = bridge_state(request)
-    with transaction() as conn:
-        task = task_row(conn, task_id)
-        if principal["role"] == "DOCTOR":
-            visit = visit_row(conn, task["encounter_id"])
-            require_doctor(visit, principal)
-        patient_uuid = str(task["patient_uuid"])
-        encounter_id = str(task["encounter_id"])
-        order_id = str(task["order_id"])
-    data = staff_mcp_resource(state, f"dental-hub://patients/{patient_uuid}/dental-twin?view=clinical")
-    return {
-        "encounter_id": encounter_id,
-        "order_id": order_id,
-        "task_id": str(task_id),
-        "dental_twin": data.get("dental_twin"),
-    }
-
-
-@router.post("/api/imaging/tasks/{task_id}/dental-twin/capture", status_code=201)
-def imaging_task_capture_dental_twin(
-    task_id: UUID,
-    body: Capture3DScanBody,
-    request: Request,
-    principal=Depends(_imaging_only),
-):
-    state = bridge_state(request)
-    with transaction() as conn:
-        task = task_row(conn, task_id)
-        if task["order_status"] == "CANCELLED":
-            raise HTTPException(409, "该影像检查单已取消，无法同步 3D 牙位模型")
-        patient_uuid = str(task["patient_uuid"])
-        encounter_id = str(task["encounter_id"])
-        order_id = str(task["order_id"])
-        asset_rows = conn.execute(
-            "SELECT asset_id FROM clinic_image_assets WHERE order_id=%s AND status<>'REVOKED' ORDER BY created_at DESC LIMIT 12",
-            (task["order_id"],),
-        ).fetchall()
-        asset_ids = [str(r["asset_id"]) for r in asset_rows]
-
-    payload = {
-        "patient_uuid": patient_uuid,
-        "scan_modality": body.scan_modality,
-        "teeth_state": [t.model_dump() for t in body.teeth_state],
-        "summary_note": body.summary_note,
-        "source_encounter_id": encounter_id,
-        "source_order_id": order_id,
-        "source_asset_ids": asset_ids,
-        "auto_release_for_patient": False,
-        "staff_display_name": principal.get("display_name"),
-    }
-    res = staff_mcp_tool(state, "save_dental_snapshot", payload)
-    snap = res.get("snapshot") or {}
-
-    with transaction() as conn:
-        visit = visit_row(conn, UUID(encounter_id))
-        add_event(
-            conn,
-            visit,
-            "DENTAL_3D_CAPTURED",
-            "IMAGING",
-            principal["staff_id"],
-            {
-                "order_id": order_id,
-                "snapshot_id": snap.get("snapshot_id"),
-                "scan_modality": body.scan_modality,
-                "annotated_teeth_count": snap.get("annotated_teeth_count", len(body.teeth_state)),
-            },
-        )
-        _audit_clinic_3d(
-            conn,
-            actor_role="IMAGING",
-            actor_id=str(principal["staff_id"]),
-            action="DENTAL_3D_CAPTURED_TO_HUB",
-            target_ref=str(snap.get("snapshot_id") or patient_uuid),
-            detail={"patient_uuid": patient_uuid, "order_id": order_id, "scan_modality": body.scan_modality},
-        )
-    return res
 
 
 # =========================================================================

@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { LogOut } from 'lucide-react'
-import { useI18n, useLocale } from '../../../shared/i18n'
+import { useI18n, useLocale, getLocale, type Locale } from '../../../shared/i18n'
 import { localizeClinicalText, localizePersonName } from '../../../shared/i18nData'
 import { LanguageSwitch } from '../../../shared/LanguageSwitch'
 import { api } from '../lib/api'
 
+// --- Merged from StaffHeader.tsx ---
 export function StaffHeader({ name, title, links = [] }: { name: string; title: string; links?: { href: string; title: string }[] }) {
   const { locale, bi } = useI18n()
   const [busy, setBusy] = useState(false)
@@ -71,4 +72,34 @@ export function WorkTime({ value }: { value: string }) {
 
 export function ToothMark({size=34}:{size?:number}){
  return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 9C17 7 14 3 8 7C2 12 6 24 9 32C12 43 15 46 18 37C22 25 26 25 30 37C33 46 36 42 39 31C42 21 46 10 39 6C32 2 29 9 24 9Z" stroke="currentColor" strokeWidth="3.6" strokeLinejoin="round"/><path d="M17 40C20 27 28 24 41 22" stroke="#30bbac" strokeWidth="3.4" strokeLinecap="round"/></svg>
+}
+
+// --- Merged from ReadableText.tsx ---
+export function ReadableText({ text, repeatedHeading }: { text: string; repeatedHeading?: string }) {
+  const locale = useLocale()
+  return <div className="readable-text">
+    {readableBlocks(text, repeatedHeading, locale).map((line, index) => <p key={index}>{line}</p>)}
+  </div>
+}
+
+
+export function readableBlocks(text: string, repeatedHeading?: string, locale: Locale = getLocale()): string[] {
+  const redacted = locale === 'en' ? '(PII Redacted)' : '（隐私信息已隐藏）'
+  const heading = repeatedHeading && locale === 'en' ? localizeClinicalText(repeatedHeading, 'en') : repeatedHeading
+  const cleaned = text
+    .replace(/\[(?:PHONE|ID_CARD|IDCARD|NAME|PER|ADDRESS|ADDR|EMAIL|BANK_CARD|BANKCARD)_\d+\]/gi, redacted)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[,，；;][ \t]*(?=\*{1,2}(?:严禁|禁止|切勿|务必))/g, '。\n')
+    .replace(/\*+/g, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*[-+•][ \t]+/gm, '')
+    .replace(/(?<=[。！？])(?=[^\s”’」』])/gu, '\n')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line && line !== repeatedHeading)
+
+  if (locale !== 'en') return cleaned
+  return cleaned
+    .map(line => localizeClinicalText(line, 'en'))
+    .filter(line => line && line !== heading)
 }

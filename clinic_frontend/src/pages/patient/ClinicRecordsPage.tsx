@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import { AlertTriangle, BookOpen, CalendarClock, FileHeart, Image as ImageIcon, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useState, useRef } from 'react'
+import { AlertTriangle, BookOpen, CalendarClock, FileHeart, Image as ImageIcon, MessageCircle, ShieldCheck, Sparkles, LogOut, UserRound } from 'lucide-react'
 import { useI18n, type Locale } from '../../../../shared/i18n'
 import { localizeClinicalText, localizeKnowledgeMeta, localizePersonName } from '../../../../shared/i18nData'
-import { api, type Account } from '../../lib/api'
-import { ReadableText } from '../../components/ReadableText'
+import { api, type Account, ApiError, headers } from '../../lib/api'
+import { ReadableText } from '../../components/StaffHeader'
 import { DentalTwinStudio } from '@dental/DentalTwinStudio'
 import type { PatientReleasedDentalTwin } from '@dental/types'
 
+// --- Merged from ClinicRecordsPage.tsx ---
 interface Entry {
   raw_description?: string
   event_type?: string
@@ -369,5 +370,277 @@ export function ClinicRecordsPage({ account }: { account: Account }) {
         </section>
       )}
     </div>
+  )
+}
+
+// --- Merged from ClinicAccountPage.tsx ---
+export function ClinicAccountPage({ account }: { account: Account }) {
+  const { locale, bi } = useI18n()
+  const [hint, setHint] = useState('')
+  const [devices, setDevices] = useState<{ current: boolean; issued: number }[]>([])
+  const [deviceBusy, setDeviceBusy] = useState(false)
+
+  useEffect(() => {
+    api<typeof devices>('clinic/auth/devices')
+      .then(setDevices)
+      .catch((e) => setHint(e.message))
+  }, [])
+
+  async function revokeDevices() {
+    setDeviceBusy(true)
+    setHint('')
+    try {
+      const result = await api<{ message: string }>('clinic/auth/devices/revoke-others', 'POST')
+      setDevices(await api<typeof devices>('clinic/auth/devices'))
+      setHint(result.message)
+    } catch (error) {
+      setHint((error as Error).message)
+    } finally {
+      setDeviceBusy(false)
+    }
+  }
+
+  const primaryProfile = account.profiles.find((p) => p.relation_type === 'SELF') || account.profiles[0]
+  const rawName = account.display_name || primaryProfile?.patient_name || ''
+  const displayName = rawName ? localizePersonName(rawName, locale) : bi('就诊患者', 'Patient')
+
+  return (
+    <section className="panel space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-700 text-white shadow-md">
+            <UserRound size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="!m-0 text-[22px] font-extrabold text-slate-900">{displayName}</h1>
+            <p className="!m-0 mt-1 text-[13px] text-slate-500 flex flex-wrap items-center gap-2">
+              {account.phone_masked && (
+                <span>
+                  {bi('手机号：', 'Mobile: ')}
+                  {account.phone_masked}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[12px] font-semibold text-teal-800">
+                <ShieldCheck size={13} aria-hidden="true" />
+                {primaryProfile
+                  ? bi('已同步数据中台个人档案', 'Synced with Data Hub Profile')
+                  : bi('暂未绑定中台档案', 'No Linked Data Hub Profile')}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="button" href="/clinic/records">
+            <FileHeart size={15} aria-hidden="true" />
+            {bi('查看我的 3D 口腔档案', 'My 3D Dental Records')}
+          </a>
+          <a className="button" href="/clinic/chat">
+            <MessageCircle size={15} aria-hidden="true" />
+            {bi('AI 智能客服', 'AI Concierge')}
+          </a>
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              api('clinic/auth/logout', 'POST')
+                .then(() => location.assign('/clinic/login'))
+                .catch((e) => setHint(e.message))
+            }
+          >
+            <LogOut size={15} aria-hidden="true" />
+            {bi('切换患者 / 退出登录', 'Switch Patient / Sign Out')}
+          </button>
+        </div>
+      </div>
+
+      {devices.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="!m-0 text-[15px] font-bold text-slate-800">{bi('当前活跃登录', 'Active Sessions')}</h2>
+            {devices.some((device) => !device.current) && (
+              <button type="button" disabled={deviceBusy} onClick={() => void revokeDevices()}>
+                {deviceBusy ? bi('正在下线…', 'Signing out…') : bi('下线其他设备', 'Sign Out Other Devices')}
+              </button>
+            )}
+          </div>
+          <div className="space-y-1 text-[13px] text-slate-600">
+            {devices.map((d, i) => (
+              <p key={i} className="!m-0">
+                {d.current ? bi('当前设备', 'This Device') : bi('其他设备', 'Other Device')} ·{' '}
+                {bi('登录于 ', 'Signed in ')}
+                {new Date(d.issued * 1000).toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {hint && (
+        <p role="status" className="!m-0 text-[13px] text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3.5 py-2">
+          {localizeClinicalText(hint, locale)}
+        </p>
+      )}
+    </section>
+  )
+}
+
+// --- Merged from ImagingPage.tsx ---
+interface ImagingEncounter {
+  thread_id: string
+  patient_ref: string
+  status: string
+  updated_at: string
+}
+
+interface PatientImageAsset {
+  simulated?: boolean
+  asset_id: string
+  thread_id: string
+  patient_ref: string
+  modality: string
+  width: number
+  height: number
+  byte_size: number
+  description: string
+  status: 'PENDING_REVIEW' | 'REVIEWED' | 'REJECTED' | 'RELEASED' | 'REVOKED' | 'ORIGINAL_UPLOADED' | 'RETAKE_REQUIRED'
+  review_note?: string | null
+  uploader_role: 'PATIENT' | 'IMAGING' | 'DOCTOR'
+  created_at: string
+}
+
+const IMG_STATUS_ZH: Record<PatientImageAsset['status'], string> = {
+  PENDING_REVIEW: '待医生复核', REVIEWED: '已复核', REJECTED: '已退回', RELEASED: '已发送给患者',
+  REVOKED: '已撤回', ORIGINAL_UPLOADED: '已补传原片', RETAKE_REQUIRED: '需重拍',
+}
+const IMG_STATUS_EN: Record<PatientImageAsset['status'], string> = {
+  PENDING_REVIEW: 'Pending Review', REVIEWED: 'Reviewed', REJECTED: 'Returned', RELEASED: 'Released to Patient',
+  REVOKED: 'Revoked', ORIGINAL_UPLOADED: 'Original Uploaded', RETAKE_REQUIRED: 'Retake Required',
+}
+const IMG_MODES_ZH: Record<string, string> = { PHOTO: '口腔照片', PANORAMIC: '全景片', PERIAPICAL: '根尖片', OTHER: '其他图像' }
+const IMG_MODES_EN: Record<string, string> = { PHOTO: 'Oral Photo', PANORAMIC: 'Panoramic X-Ray', PERIAPICAL: 'Periapical X-Ray', OTHER: 'Other Image' }
+
+export function ImagingPage({ patientView: _patientView = true }: { patientView?: boolean }) {
+  const { locale, isEn, bi } = useI18n()
+  const [encounters, setEncounters] = useState<ImagingEncounter[]>([])
+  const [selected, setSelected] = useState('')
+  const [items, setItems] = useState<PatientImageAsset[]>([])
+  const [file, setFile] = useState<File>()
+  const [modality, setModality] = useState('PHOTO')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const locText = (raw?: string | null) => (raw ? (isEn ? localizeClinicalText(raw, 'en') : raw) : '')
+  const modeLabel = (m: string) => (isEn ? IMG_MODES_EN[m] : IMG_MODES_ZH[m]) || m
+
+  useEffect(() => {
+    let active = true
+    Promise.all([api<ImagingEncounter[]>('clinic/imaging/encounters'), api<PatientImageAsset[]>('clinic/imaging')])
+      .then(([rows, list]) => {
+        if (!active) return
+        setEncounters(rows)
+        setSelected(rows[0]?.thread_id ?? '')
+        setItems(list)
+      })
+      .catch((reason: Error) => {
+        if (!active) return
+        if (reason instanceof ApiError && reason.status === 401) { location.replace('/clinic/login'); return }
+        setError(reason.message)
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  return (
+    <section className="image-workspace image-patient">
+      <section className="work-panel image-controls">
+        <div>
+          <h1>{bi('我的影像', 'My Dental Imaging')}</h1>
+          <p>{bi('查看诊所发送的影像，或向接诊医生上传照片。', 'View clinic-released radiographs or upload photos for your attending dentist.')}</p>
+        </div>
+        {!selected && <a className="button" href="/clinic/encounters?upload=1">{bi('前往就诊上传外院影像', 'Go to Visits to Upload External Imaging')}</a>}
+        {!!encounters.length && (
+          <label>
+            {bi('关联就诊', 'Linked Encounter')}
+            <select disabled={busy} value={selected} onChange={(e) => setSelected(e.target.value)}>
+              {encounters.map((row) => (
+                <option key={row.thread_id} value={row.thread_id}>{localizePersonName(row.patient_ref, locale)}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!!selected && (
+          <form className="image-upload" onSubmit={async (event) => {
+            event.preventDefault()
+            if (!file || !selected) return
+            const formEl = event.currentTarget
+            setError(''); setNotice(''); setBusy(true)
+            try {
+              const q = new URLSearchParams({ thread_id: selected, modality })
+              const res = await fetch(`/api/clinic/imaging?${q}`, {
+                method: 'POST', credentials: 'same-origin', body: file,
+                headers: { ...headers(false), 'Content-Type': file.type },
+              })
+              if (!res.ok) {
+                const body = await res.json().catch(() => ({}))
+                throw new ApiError(res.status, typeof body.detail === 'string' ? body.detail : bi('图片上传失败，请重试。', 'Image upload failed.'))
+              }
+              const item = (await res.json()) as PatientImageAsset
+              setItems((rows) => [item, ...rows.filter((r) => r.asset_id !== item.asset_id)])
+              setFile(undefined); formEl.reset()
+              setNotice(bi('图片已接收，文字说明已保存。', 'Image received and description saved.'))
+            } catch (reason) { setError((reason as Error).message) }
+            finally { setBusy(false) }
+          }}>
+            <label>
+              {bi('图片类型', 'Image Type')}
+              <select value={modality} onChange={(e) => setModality(e.target.value)}>
+                {Object.entries(isEn ? IMG_MODES_EN : IMG_MODES_ZH).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <div className="image-file">
+              <span>{bi('图片文件', 'Image File')}</span>
+              <div>
+                <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{bi('选择图片', 'Choose File')}</button>
+                <span title={file?.name}>{file?.name ?? bi('未选择', 'No file chosen')}</span>
+              </div>
+              <input ref={fileInput} type="file" accept="image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0])} hidden />
+            </div>
+            <button className="primary" disabled={busy || !file}>{busy ? bi('正在处理', 'Processing…') : bi('上传并整理', 'Upload & Process')}</button>
+          </form>
+        )}
+      </section>
+      {error && <p className="work-feedback error" role="alert">{locText(error)}</p>}
+      {notice && <p className="work-feedback" role="status">{locText(notice)}</p>}
+      {loading && !error && <p role="status">{bi('正在读取影像', 'Loading imaging records…')}</p>}
+      {!items.length && !error && !loading && (
+        <section className="panel"><p>{bi('暂无关联影像。您可在进行中的就诊中补充外院片。', 'No linked images yet. You can upload external radiographs during an active visit.')}</p></section>
+      )}
+      <div className="image-list">
+        {items.map((image) => {
+          const fileUrl = `/api/clinic/imaging/${image.asset_id}/file`
+          const title = modeLabel(image.modality)
+          return (
+            <article className="image-entry" key={image.asset_id}>
+              <div className="image-media">
+                {image.status !== 'REVOKED' && <img src={fileUrl} alt={`${title} preview`} loading="lazy" />}
+              </div>
+              <div className="image-detail">
+                <div className="image-line">
+                  <strong>{title}</strong>
+                  <span className={`image-chip ${image.status}`}>{isEn ? IMG_STATUS_EN[image.status] : IMG_STATUS_ZH[image.status]}</span>
+                </div>
+                <p className="image-meta">{image.simulated ? bi('影像 AI Agent', 'Imaging AI Agent') : image.uploader_role === 'PATIENT' ? bi('患者上传', 'Uploaded by Patient') : bi('诊所影像', 'Clinic Imaging')} · {image.width}×{image.height}</p>
+                <p className="image-description">{locText(image.description)}</p>
+                {!image.simulated && image.review_note && <p className="image-review-note">{bi('医生复核', 'Dentist Review')} · {locText(image.review_note)}</p>}
+                {image.status !== 'REVOKED' && <div className="image-actions"><a href={fileUrl} download className="button">{bi('下载图片', 'Download')}</a></div>}
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
   )
 }

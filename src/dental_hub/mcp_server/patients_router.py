@@ -6,7 +6,7 @@ import time
 from typing import Any
 from uuid import UUID, uuid4
 
-from .clinical_labels import labels
+from .schemas import labels
 from fastapi import APIRouter, Header, HTTPException, Query, Response
 
 from dental_hub.config import get_settings
@@ -24,9 +24,9 @@ from dental_hub.memory import (
     _contains_restricted_keyword,
     assemble_patient_memory_bundle,
 )
-from dental_hub.pipelines.cleaning_decisions import profile_excerpt
+from dental_hub.pipelines.cleaning_helpers import profile_excerpt
 
-from .auth_deps import resolve_verified_context,CURRENT_STAFF_PRINCIPAL
+from .auth_and_quota import resolve_verified_context,CURRENT_STAFF_PRINCIPAL
 router=APIRouter()
 
 

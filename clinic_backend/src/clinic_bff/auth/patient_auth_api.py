@@ -7,47 +7,23 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import patient_session as sms
 from .patient_session import CSRF, SESSION, establish, key, local_patient_demo, patient, same_origin
 from ..config import settings
 from ..config import cache, transaction
 from ..hub_client import hub, read_resource, resolve_delivery_identities, tool
-from ..consult.thread_service import enqueue_feedback
-from ..consult.thread_service import append
+from ..consult.patient_chat_api import enqueue_feedback
+from ..consult.patient_chat_api import append
 
 router = APIRouter(prefix="/api/clinic")
 
 
-class Phone(BaseModel):
-    phone: str = Field(pattern=r"^1[3-9][0-9]{9}$")
-
-    @field_validator("phone", mode="before")
-    @classmethod
-    def normalize_phone(cls, value):
-        if isinstance(value, str):
-            return re.sub(r"[\s-]+", "", normalize("NFKC", value)).removeprefix("+86")
-        return value
-
-
-class Verification(Phone):
-    code: str = Field(pattern=r"^[0-9]{6}$")
-
-    @field_validator("code", mode="before")
-    @classmethod
-    def normalize_code(cls, value):
-        if isinstance(value, str):
-            return "".join(normalize("NFKC", value).split())
-        return value
-
-
 @router.get("/auth/start")
 def capabilities(request: Request):
-    from .oidc_casdoor import channel
     cfg = settings()
     demo_ready = local_patient_demo(request)
-    return dict(sms_enabled=sms.enabled(), sms_test_mode=cfg.clinic_sms_test_mode,
+    return dict(sms_enabled=False, sms_test_mode=False,
                 patient_demo_login=demo_ready, linked_demo_available=demo_ready,
-                wechat_enabled=bool(channel("WECHAT")), alipay_enabled=bool(channel("ALIPAY")), clinic_name=cfg.clinic_name,
+                wechat_enabled=False, alipay_enabled=False, clinic_name=cfg.clinic_name,
                 default_branch_id=cfg.clinic_branch_id)
 
 
@@ -238,7 +214,7 @@ def demo_new_patient_register(body: DemoNewPatientRegister, request: Request, re
             thread,
             "AI_CUSTOMER_SERVICE",
             "诊所智能客服",
-            f"您好，您的档案已建立，主诉已提交整理。您可以继续咨询，或在「我的账单」查看主治医生已执行的项目与发放物品。",
+            "您好，您的档案已建立，主诉已提交整理。您可以继续咨询，或在「我的账单」查看主治医生已执行的项目与发放物品。",
             flags={"source": "NEW_PATIENT_INTAKE_ACK"},
         )
         # 立即入队数据中台全自动清洗引擎（不阻塞前台响应）
@@ -313,35 +289,6 @@ def demo_login(request: Request, response: Response, choice: DemoSelection | Non
     return {"authenticated": True}
 
 
-@router.post("/auth/sms/send")
-def send(body: Phone, request: Request):
-    same_origin(request)
-    delivery = sms.send(body.phone, request.client.host)
-    return {"cooldown_seconds": 60, "expires_in_seconds": 300, "delivery": delivery}
-
-
-@router.post("/auth/sms/verify")
-def login(body: Verification, request: Request, response: Response):
-    same_origin(request)
-    if not sms.enabled():
-        raise HTTPException(503, "短信登录暂不可用")
-    sms.verify(body.phone, body.code)
-    digest = sms.phone_hash(body.phone)
-    tenant = settings().clinic_tenant_id
-    with transaction() as conn:
-        row = conn.execute("""INSERT INTO clinic_patient_accounts(tenant_id,phone_sha256,phone_masked)
-            VALUES(%s,%s,%s) ON CONFLICT(tenant_id,phone_sha256) DO UPDATE SET updated_at=now()
-            RETURNING *""", (tenant, digest, body.phone[:3]+"****"+body.phone[-4:])).fetchone()
-        conn.execute("""INSERT INTO clinic_patient_identities(tenant_id,account_id,provider,provider_subject)
-                    VALUES(%s,%s,'SMS',%s) ON CONFLICT DO NOTHING""", (tenant,row["account_id"],digest))
-        identity = conn.execute("""SELECT is_active FROM clinic_patient_identities WHERE provider='SMS'
-                               AND provider_subject=%s AND account_id=%s""", (digest,row["account_id"])).fetchone()
-        if not identity or not identity["is_active"]:
-            raise HTTPException(403, "该登录方式已解绑")
-        establish(row, response)
-    return {"authenticated": True}
-
-
 @router.get("/me")
 def me(request: Request, row=Depends(patient)):
     from ..profile.profile_link_api import profiles
@@ -388,26 +335,6 @@ def devices(request:Request,row=Depends(patient)):
             if state["version"]==row["auth_version"] and state["tenant"]==row["tenant_id"]:
                 result.append({"current":token==request.cookies.get(SESSION),"issued":state["issued"]})
     return result
-
-
-@router.post("/auth/bind-sms")
-def bind_sms(body:Verification,response:Response,row=Depends(patient)):
-    if not sms.enabled(): raise HTTPException(503,"未开通短信渠道")
-    sms.verify(body.phone,body.code)
-    digest=sms.phone_hash(body.phone)
-    with transaction() as conn:
-        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",(digest,))
-        existing=conn.execute("SELECT account_id FROM clinic_patient_identities WHERE provider='SMS' AND provider_subject=%s",
-                              (digest,)).fetchone()
-        if existing and existing["account_id"]!=row["account_id"]: raise HTTPException(409,"此手机号已被其他账号绑定")
-        if row["phone_sha256"] and row["phone_sha256"]!=digest: raise HTTPException(409,"更换预留手机号请联系诊所核验")
-        conn.execute("""INSERT INTO clinic_patient_identities(tenant_id,account_id,provider,provider_subject)
-            VALUES(%s,%s,'SMS',%s) ON CONFLICT(tenant_id,provider,provider_subject) DO UPDATE SET is_active=true""",
-            (row["tenant_id"],row["account_id"],digest))
-        row=conn.execute("""UPDATE clinic_patient_accounts SET phone_sha256=%s,phone_masked=%s,auth_version=auth_version+1
-            WHERE account_id=%s RETURNING *""",(digest,body.phone[:3]+"****"+body.phone[-4:],row["account_id"])).fetchone()
-        establish(row,response)
-    return {"message":"已绑定手机号"}
 
 
 @router.post('/auth/devices/revoke-others')

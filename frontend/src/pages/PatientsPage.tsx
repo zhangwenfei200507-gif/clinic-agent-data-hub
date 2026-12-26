@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { clinicalLabel, clinicalText } from '../../../shared/clinicalDict'
+import { clinicalLabel, clinicalText } from '../../../shared/i18nData'
 import { bi as biStatic, useI18n, type Locale } from '../../../shared/i18n'
 import {
   localizeAge,
@@ -40,8 +40,8 @@ import type {
 } from '../types/api'
 import { DentalTwinStudio } from '../components/dental3d/DentalTwinStudio'
 import type { DentalTwinData } from '../components/dental3d/types'
-import { Pagination } from '../components/Pagination'
-import { ServiceStateBanner, StatusBadge, getVerificationBadgeProps } from '../components/StatusBadge'
+import { Pagination } from '../components/UiPrimitives'
+import { ServiceStateBanner, StatusBadge, getVerificationBadgeProps } from '../components/UiPrimitives'
 
 export type PatientDetailTab = 'dental3d' | 'overview' | 'visits' | 'alerts'
 

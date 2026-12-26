@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dental_hub.config import business_today_iso
 from dental_hub.config import PROJECT_ROOT, get_settings
 from dental_hub.db import admin_connection, tenant_connection
-from dental_hub.diagnostics.scenarios import (
+from dental_hub.diagnostics import (
     build_turn_evidence,
     get_diagnostic_run_manager,
     list_diagnostic_cases,
@@ -54,8 +54,8 @@ from dental_hub.mcp_server.staff_auth import (
 )
 from dental_hub.pipelines.agentic_cleaner import get_agentic_cleaning_engine
 from dental_hub.pipelines.feedback_cleaner import AgentFeedbackPayload, _judge_fact, _load_patient_cleaning_context
-from dental_hub.pipelines.feedback_facts import Fact, extract_fact, patient_facts
-from dental_hub.mcp_server.clinic_agents import ClinicAgentRole
+from dental_hub.pipelines.cleaning_helpers import Fact, extract_fact, patient_facts
+from dental_hub.agent_core.role_agent import ClinicAgentRole
 
 router = APIRouter(prefix="/diagnostics", tags=["测试与诊断（管理员隔离沙箱）"])
 
@@ -104,7 +104,7 @@ def _resolve_diagnostics_admin(
             },
         )
 
-    from .auth_deps import resolve_verified_context
+    from .auth_and_quota import resolve_verified_context
     ctx,principal = resolve_verified_context(response=response,x_operator_id=x_operator_id,
         x_operator_role=x_operator_role or "ADMIN",x_tenant_id=x_tenant_id,x_branch_id=x_branch_id,
         x_api_key=x_api_key,authorization=authorization,allowed_roles=frozenset({"ADMIN"}),

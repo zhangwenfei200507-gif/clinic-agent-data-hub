@@ -67,7 +67,6 @@ flowchart TB
 ## 双端界面预览（医疗亮白主题 · 支持全中 / 全英一键切换）
 
 > 本仓库提供**全中文（24 张）**与**全英文（24 张，0 汉字残留）**两套独立高清截图集（共 **48 张**）：
-> - **[`ui/` 双语 UI 截图总览（中英对照）](ui/README.md)**
 > - **[`ui/zh/` 全中文 24 张完整截图集](ui/zh/README.md)** · **[`ui/en/` Full English 24-Screen Gallery](ui/en/README.md)**
 
 ### 数据中台控制台（`http://127.0.0.1:5173`）
@@ -115,7 +114,7 @@ flowchart TB
 ### 2. MCP `2026-07-28` 统一控制面
 - **单一严格协议**：由唯一契约源 [`shared/mcp-contract.json`](shared/mcp-contract.json) 统一约束中台 Python、诊所 Python 与前端 TypeScript 常量，移除旧版协议与未鉴权端点。
 - **三大原语全闭环**：18 个 RBAC 受控临床工具 + 5 组患者/知识/价目业务模板 Resources + 公开/内部隔离的版本化 Prompts，支持 Streamable HTTP 5 秒进度心跳防断流与异步独立落库。
-- **高并发传输与进程架构**：网关内并发查价合并（`price_dispatch.py`）+ 四进程架构（Windows `local_workers.py` / Linux `uvicorn --workers 4`）+ 诊所患者端与员工端全接入 `HubPool` 持久连接池（30,000 次 1/8/32 并发交替压测全 15/15 轮额外 P95 `< 10.0 ms`，峰值 `806.2 RPS`，零超时零错误）。
+- **高并发传输与进程架构**：网关内并发查价合并（`db.py` `PriceGroups`）+ 四进程架构（Windows `local_workers.py` / Linux `uvicorn --workers 4`）+ 诊所患者端与员工端全接入 `HubPool` 持久连接池（30,000 次 1/8/32 并发交替压测全 15/15 轮额外 P95 `< 10.0 ms`，峰值 `806.2 RPS`，零超时零错误）。
 
 ### 3. 3D 32 颗牙位数字孪生与混合知识检索
 - **3D 牙位闭环**：基于 Three.js 与单源解剖模型（[`frontend/public/models/dental_arch_core.glb`](frontend/public/models/dental_arch_core.glb)）实现真实缺牙空槽、补牙/根管/牙冠/种植/阻生/龋坏可视化，贯通主治医师开单 → AI 影像出片 → 中台清洗建 3D → 医师核验签发 → 患者只读查看。
@@ -212,7 +211,6 @@ npm --prefix clinic_frontend run dev
 
 ## 文档导航
 
-- [全链路浅色主题 UI 界面双语截图集（全中 `ui/zh/` + 全英 `ui/en/` · 共 48 张）](ui/README.md)
-- [系统架构与核心引擎说明（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
-- [业务术语表（GLOSSARY.md）](GLOSSARY.md)
+- [全中文 24 张完整 UI 截图集（ui/zh/）](ui/zh/README.md) · [Full English 24-Screen Gallery（ui/en/）](ui/en/README.md)
+- [系统架构、核心引擎与业务术语（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
 - [容器化与生产部署手册（deploy/README.md）](deploy/README.md)

@@ -7,18 +7,15 @@ import { localizeClinicalText, localizePersonName } from '../../shared/i18nData'
 import { LanguageSwitch } from '../../shared/LanguageSwitch'
 import { api, type Account } from './lib/api'
 import { ClinicLoginPage } from './pages/patient/ClinicLoginPage'
-import { ClinicAccountPage } from './pages/patient/ClinicAccountPage'
+import { ClinicAccountPage } from './pages/patient/ClinicRecordsPage'
 import { ClinicChatPage } from './pages/patient/ClinicChatPage'
 import { ClinicBillsPage } from './pages/patient/ClinicBillsPage'
 import { ClinicRecordsPage } from './pages/patient/ClinicRecordsPage'
 import { ToothMark } from './components/StaffHeader'
 import { DoctorWorkspace } from './pages/doctor/DoctorWorkspace'
-import { PilotOperationsPage } from './pages/operations/PilotOperationsPage'
-import { ImagingPage } from './pages/imaging/ImagingPage'
+import { ImagingPage } from './pages/patient/ClinicRecordsPage'
 import { PatientEncounterPage, PatientProgressLink } from './pages/outpatient/EncounterWorkspaces'
-import { ImagingQueuePage } from './pages/imaging/ImagingPage'
-import { SettlementPage } from './pages/outpatient/SettlementPage'
-import { NursingPage } from './pages/outpatient/SettlementPage'
+import { SettlementPage } from './pages/outpatient/EncounterWorkspaces'
 import './style.css'
 
 const navigation = [
@@ -37,17 +34,12 @@ function StaffRoleGuard({route}:{route:string}){
     api<Employee>('staff/session').then(data=>{if(active)setEmployee(data)}).catch(e=>{if(active)setError(e.message)})
     return ()=>{ active=false }
   },[])
-  const allowed = route==='/settlement'?['ADMIN']:route==='/operations'?['ADMIN','DOCTOR']:
-    route==='/doctor/nursing'?['NURSE']:route.startsWith('/imaging')?['DOCTOR','IMAGING']:['DOCTOR']
+  const allowed = route==='/settlement'?['ADMIN']:['DOCTOR']
   const redirect = employee && !allowed.includes(employee.role) ? employee.default_route : ''
   useEffect(()=>{if(redirect)location.replace(redirect)},[redirect])
   if(!employee || redirect)return <main role="status">{error ? localizeClinicalText(error, locale) : bi('正在确认员工工作区…', 'Verifying staff workspace…')}</main>
   if(route==='/doctor/inbox'||route==='/doctor/encounters')return <DoctorWorkspace/>
-  if(route==='/doctor/nursing')return <NursingPage/>
   if(route==='/settlement')return <SettlementPage/>
-  if(route==='/operations')return <PilotOperationsPage/>
-  if(route==='/imaging/attachments' || route==='/imaging' && new URLSearchParams(location.search).has('thread_id'))return <ImagingPage/>
-  if(route==='/imaging')return <ImagingQueuePage/>
   return <a href={employee.default_route}>{bi('返回工作区', 'Return to Workspace')}</a>
 }
 
@@ -63,12 +55,12 @@ function ClinicApp() {
   const [errorMessage,setErrorMessage]=useState('')
   useEffect(()=>{if(location.pathname==='/clinic/appointments'){location.replace('/clinic/bills');return}
     if(location.pathname==='/doctor/login'){location.replace('/staff/login');return}
-    if(!['/clinic/login','/staff/login','/settlement','/operations','/imaging','/imaging/attachments'].includes(location.pathname) && !location.pathname.startsWith('/doctor/')) api<Account>('clinic/me').then(setAccount).catch(e=>{
+    if(!['/clinic/login','/staff/login','/settlement'].includes(location.pathname) && !location.pathname.startsWith('/doctor/')) api<Account>('clinic/me').then(setAccount).catch(e=>{
     if(e.status===401)location.replace('/clinic/login')
     else setErrorMessage(e.message)
   })},[])
   if(route==='/clinic/login' || route==='/staff/login')return <ClinicLoginPage/>
-  if(route.startsWith('/doctor/') || route.startsWith('/imaging') || ['/settlement','/operations'].includes(route))return <StaffRoleGuard route={route}/>
+  if(route.startsWith('/doctor/') || route==='/settlement')return <StaffRoleGuard route={route}/>
   function consult(q:string){setQuestion(q);history.pushState(null,'','/clinic/chat');setRoute('/clinic/chat')}
   const patientDisplayName = account?.display_name ? localizePersonName(account.display_name, locale) : ''
   return <main className="workspace"><header className="masthead"><a className="wordmark" href="/"><ToothMark/>{bi('诊所服务平台', 'Dental Clinic')}</a><div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0"><nav aria-label={bi('主要功能', 'Primary Navigation')}><a className="nav-home" href="/" aria-current={route==='/'?'page':undefined} aria-label={bi('返回首页', 'Home')} title={bi('返回首页', 'Home')}><Home size={19} aria-hidden="true"/></a>{navigation.map(([url,zhTitle,enTitle,Icon])=><a key={url} aria-current={route===url?'page':undefined} href={url}><Icon size={19} aria-hidden="true"/>{bi(zhTitle, enTitle)}</a>)}</nav><LanguageSwitch variant="clinic-header" />{patientDisplayName && <a href="/clinic/me" className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50/90 px-3 py-1 text-[13px] font-bold text-teal-900 no-underline hover:bg-teal-100 whitespace-nowrap shrink-0" title={bi('当前登录患者', 'Signed-in Patient')}><UserRound size={14} aria-hidden="true"/>{patientDisplayName}</a>}</div></header>

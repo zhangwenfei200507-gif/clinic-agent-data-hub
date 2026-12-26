@@ -12,17 +12,12 @@ from .hub_client import hub
 from .auth.patient_auth_api import router as auth
 from .profile.profile_link_api import router as profiles
 from .profile.profile_link_api import records_router as records
-from .auth.doctor_bridge import router as doctors
+from .auth.doctor_bridge import actor, router as doctors
 from .consult.patient_chat_api import router as consult
-from .appointments.appointment_api import router as appointments
 from .consult.doctor_inbox_api import router as inbox
-from .auth.doctor_bridge import actor
-from .pilot.pilot_api import router as pilot
 from .imaging import router as imaging
 from .encounters.encounter_api import router as outpatient
-from .encounters.imaging_orders import router as imaging_orders, patient_router as external_images
 from .encounters.patient_billing import router as billing
-from .encounters.care_api import router as care
 from .dental_twin_api import router as dental_twin
 
 from .config import settings
@@ -40,27 +35,17 @@ app.include_router(profiles)
 app.include_router(records)
 app.include_router(doctors)
 app.include_router(consult)
-app.include_router(appointments)
 app.include_router(inbox)
-from .auth.oidc_casdoor import identity_router
-app.include_router(identity_router)
-if settings().clinic_oidc_issuer and settings().clinic_oidc_public_key:
-    from .auth.oidc_casdoor import router as social
-    app.include_router(social)
 
 @app.get("/api/staff/session")
 def staff_session(request: Request):
-    landing = {"ADMIN":"/settlement","DOCTOR":"/doctor/encounters","IMAGING":"/imaging","NURSE":"/doctor/nursing"}
+    landing = {"ADMIN":"/settlement","DOCTOR":"/doctor/encounters"}
     staff = actor(request, set(landing))
     return {"role":staff["role"], "display_name":staff["display_name"],
             "branch_id":staff["current_branch_id"],"default_route":landing[staff["role"]]}
 
-app.include_router(pilot)
 app.include_router(imaging)
 app.include_router(outpatient)
-app.include_router(imaging_orders)
-app.include_router(external_images)
-app.include_router(care)
 app.include_router(billing)
 app.include_router(dental_twin)
 

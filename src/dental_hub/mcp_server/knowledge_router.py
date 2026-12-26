@@ -16,7 +16,7 @@ from dental_hub.knowledge.embeddings import (
     get_embedding_service,
     vector_literal,
 )
-from dental_hub.knowledge.taxonomy import (
+from dental_hub.knowledge.manifest import (
     CLINICAL_CATEGORY_LABELS,
     CLINICAL_CATEGORY_ORDER,
     DICTIONARY_SYSTEM_LABELS,
@@ -29,7 +29,7 @@ from dental_hub.knowledge.taxonomy import (
 from dental_hub.knowledge.terminology import publish_term_snapshot_reload
 from dental_hub.mcp_server.schemas import OperatorRole
 
-from .auth_deps import resolve_verified_context
+from .auth_and_quota import resolve_verified_context
 router=APIRouter()
 
 

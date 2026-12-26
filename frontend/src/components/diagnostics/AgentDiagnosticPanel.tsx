@@ -16,7 +16,7 @@ import type {
   DiagnosticVerdict,
   OperatorSession,
 } from '../../types/api'
-import { ServiceStateBanner, StatusBadge } from '../StatusBadge'
+import { ServiceStateBanner, StatusBadge } from '../UiPrimitives'
 
 interface AgentDiagnosticPanelProps {
   session: OperatorSession

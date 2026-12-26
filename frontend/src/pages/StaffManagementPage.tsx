@@ -13,15 +13,15 @@ import {
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { getRoleLabel } from '../../../shared/clinicalDict'
+import { getRoleLabel } from '../../../shared/i18nData'
 import { bi as biStatic, useI18n, type Locale } from '../../../shared/i18n'
 import { localizeBranchName, localizeClinicalText, localizePersonName } from '../../../shared/i18nData'
 import { api, ApiError, classifyApiError, isAbortError, type RequestErrorInfo } from '../lib/api'
 import { cn, formatDateTime } from '../lib/utils'
 import type { StaffAccountItem, StaffAuditItem, StaffRole, StaffSessionUser } from '../types/api'
-import { FloatingModal } from '../components/FloatingModal'
-import { Pagination } from '../components/Pagination'
-import { ServiceStateBanner, StatusBadge } from '../components/StatusBadge'
+import { FloatingModal } from '../components/UiPrimitives'
+import { Pagination } from '../components/UiPrimitives'
+import { ServiceStateBanner, StatusBadge } from '../components/UiPrimitives'
 
 interface StaffManagementPageProps {
   currentStaff: StaffSessionUser

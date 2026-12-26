@@ -133,28 +133,12 @@ services:
       CLINIC_HUB_KEY_FILE: /credential/hub-key
       CLINIC_HUB_CA_FILE: /trust/hub.pem
       CLINIC_PHONE_SECRET: ${CLINIC_PHONE_SECRET:?需配置强密钥}
-      CLINIC_PILOT_HIS_DB_PATH: ${CLINIC_PILOT_HIS_DB_PATH:-}
-      CLINIC_PILOT_MAX_FRESH_MINUTES: ${CLINIC_PILOT_MAX_FRESH_MINUTES:-120}
       CLINIC_COOKIE_SECURE: "true"
       ENFORCE_HTTPS: "true"
       CLINIC_TRUST_PROXY_HEADERS: "true"
       CLINIC_TRUSTED_PROXY_IPS: "127.0.0.1,::1,${CLINIC_EDGE_PROXY_IP:-172.29.249.2}"
       CLINIC_PATIENT_DEMO_LOGIN: "false"
-      CLINIC_SMS_TEST_MODE: "false"
-      CLINIC_SMS_PROVIDER: ${CLINIC_SMS_PROVIDER:-}
-      CLINIC_SMS_SIGN: ${CLINIC_SMS_SIGN:-}
-      CLINIC_SMS_TEMPLATE: ${CLINIC_SMS_TEMPLATE:-}
-      CLINIC_SMS_ACCESS_KEY: ${CLINIC_SMS_ACCESS_KEY:-}
-      CLINIC_SMS_SECRET: ${CLINIC_SMS_SECRET:-}
-      CLINIC_WECHAT_ENABLED: ${CLINIC_WECHAT_ENABLED:-false}
-      CLINIC_ALIPAY_ENABLED: ${CLINIC_ALIPAY_ENABLED:-false}
-      CLINIC_OIDC_ISSUER: ${CLINIC_OIDC_ISSUER:-}
-      CLINIC_OIDC_PUBLIC_KEY: ${CLINIC_OIDC_PUBLIC_KEY:-}
-      CLINIC_WECHAT_CLIENT_ID: ${CLINIC_WECHAT_CLIENT_ID:-}
-      CLINIC_WECHAT_CLIENT_SECRET: ${CLINIC_WECHAT_CLIENT_SECRET:-}
-      CLINIC_ALIPAY_CLIENT_ID: ${CLINIC_ALIPAY_CLIENT_ID:-}
-      CLINIC_ALIPAY_CLIENT_SECRET: ${CLINIC_ALIPAY_CLIENT_SECRET:-}
-    volumes: [trust:/trust:ro, credential:/credential:ro, "${HIS_SOURCE_DIR:-./his}:/his:ro"]
+    volumes: [trust:/trust:ro, credential:/credential:ro]
     networks:
       default: {}
       clinic-edge:
@@ -196,11 +180,6 @@ services:
       clinic-edge:
         ipv4_address: ${CLINIC_EDGE_PROXY_IP:-172.29.249.2}
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data, caddyconfig:/config, trust:/trust:ro]
-  casdoor:
-    profiles: [identity]
-    image: casbin/casdoor@sha256:7c7113de5b67a69cdb3cd2986219eb7fa603678ef52d0dc85818759395cf3720
-    restart: unless-stopped
-    volumes: ["${CASDOOR_CONFIG_FILE:-./casdoor/app.conf}:/conf/app.conf:ro"]
 networks:
   clinic-edge:
     internal: true

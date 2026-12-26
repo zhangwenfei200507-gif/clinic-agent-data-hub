@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from .patient_session import same_origin, local_patient_demo
 from ..config import settings
 from ..config import cache
-from ..hub_pool import hub_pool
+from ..hub_client import hub_pool
 from ..mcp_transport import (
     ExpectedReply,
     McpInputRequired,

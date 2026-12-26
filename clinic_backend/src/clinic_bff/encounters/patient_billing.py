@@ -10,7 +10,7 @@ from pydantic import Field
 from ..auth.patient_session import patient, local_patient_demo
 from ..config import settings
 from ..config import transaction
-from .care_api import Action, Fields, apply_action
+from .encounter_api import Action, Fields, apply_action
 
 from .encounter_api import billing_staff, add_event, find_events, owned_visit, clinician
 

@@ -9,7 +9,6 @@ import { DentalTwinStudio } from '@dental/DentalTwinStudio'
 import type { DentalTwinData } from '@dental/types'
 import { DoctorEncounter } from '../outpatient/EncounterWorkspaces'
 import { Feedback, getStateLabel, useLoad, type Visit } from '../outpatient/workflow'
-import '../../staff.css'
 
 type Status = 'HANDOFF_REQUESTED' | 'DOCTOR_ACTIVE' | 'RESOLVED'
 interface Job {
@@ -211,7 +210,7 @@ export function DoctorWorkspace() {
   const { bi } = useI18n()
   const session = useLoad<{role:string; display_name:string}>('staff/session')
   useEffect(() => {
-    if (session.data?.role === 'ADMIN') location.replace('/operations')
+    if (session.data?.role === 'ADMIN') location.replace('/settlement')
   }, [session.data?.role])
   if (session.data?.role !== 'DOCTOR') return <main><Feedback value={session.error}/>{!session.error && bi('正在核对岗位…', 'Verifying role access…')}</main>
   return <DoctorQueue name={session.data.display_name}/>
@@ -254,7 +253,7 @@ function DoctorQueue({name}: {name: string}) {
   const shown = current
   useEffect(()=>{if(current && !selected) select(current.key)},[current,selected])
   return <main className={'staff-workspace outpatient-staff dw'+(mobile ? ' dw-open':'')}>
-    <StaffHeader title={bi('主治医生工作台', 'Attending Dentist Workspace')} name={name} links={[{href:'/operations',title:bi('经营看板', 'Operations')}]}/>
+    <StaffHeader title={bi('主治医生工作台', 'Attending Dentist Workspace')} name={name} links={[]}/>
     <Feedback value={queue.error}/>
     <div className="dw-grid">
       <aside className="dw-list">

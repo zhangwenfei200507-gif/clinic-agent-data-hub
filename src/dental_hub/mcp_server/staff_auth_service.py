@@ -12,8 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import HTTPException, Query, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from dental_hub.config import get_settings
@@ -22,8 +21,6 @@ from dental_hub.mcp_server.staff_auth import (
     StaffAuthError,
     StaffPrincipal,
     StaffRole,
-    build_casdoor_authorize_url,
-    build_pkce_s256_pair,
     clear_staff_session_cookies,
     count_active_staff_sessions,
     create_staff_session,
@@ -32,7 +29,6 @@ from dental_hub.mcp_server.staff_auth import (
     demo_doctor_password_login,
     demo_imaging_password_login,
     demo_staff_password_login,
-    exchange_and_verify_casdoor_code,
     generate_activation_code,
     hash_activation_code,
     hash_password,
@@ -47,6 +43,8 @@ from dental_hub.mcp_server.staff_auth import (
     verify_password,
     write_staff_audit,
 )
+
+router = APIRouter()
 
 
 def _no_store(response: Response) -> None:
@@ -197,54 +195,30 @@ class UpdateStaffRequest(BaseModel):
     phone_last4: str | None = Field(default=None, max_length=8)
 
 
+@router.get("/auth/staff/start", tags=["员工工号认证"])
 def staff_auth_start(
     response: Response,
     purpose: Literal["login", "activate"] = Query(default="login"),
     login_hint: str | None = Query(default=None, max_length=64),
     tx_id: str | None = Query(default=None, max_length=128),
 ) -> dict[str, Any]:
-    """返回当前登录认证模式；若启用 Casdoor OIDC，生成 PKCE S256 + state + nonce 并返回授权地址。"""
+    """返回当前登录认证模式。"""
     _no_store(response)
     settings = get_settings()
-    is_synthetic_dev = settings.demo_login_helpers_enabled
-    payload: dict[str, Any] = {
+    return {
         "status": "success",
         "tenant_id": settings.default_tenant_id,
-        "oidc_enabled": bool(settings.staff_oidc_enabled and settings.casdoor_issuer_url.strip()),
-        "local_password_enabled": not bool(settings.staff_oidc_enabled and settings.casdoor_issuer_url.strip()),
-        "is_synthetic_dev": is_synthetic_dev,
+        "oidc_enabled": False,
+        "local_password_enabled": True,
+        "is_synthetic_dev": settings.demo_login_helpers_enabled,
         "mfa_enforced": settings.staff_mfa_enforced,
         "https_enforced": settings.enforce_https,
         "auth_required": settings.gateway_auth_required,
         "authorize_url": None,
     }
-    if payload["oidc_enabled"]:
-        state = secrets.token_urlsafe(24)
-        nonce = secrets.token_urlsafe(24)
-        verifier, challenge = build_pkce_s256_pair()
-        save_short_tx(
-            "oidc",
-            state,
-            {
-                "state": state,
-                "nonce": nonce,
-                "code_verifier": verifier,
-                "purpose": purpose,
-                "activation_tx_id": tx_id,
-                "tenant_id": settings.default_tenant_id,
-            },
-            ttl_seconds=600,
-        )
-        payload["authorize_url"] = build_casdoor_authorize_url(
-            purpose=purpose,
-            state=state,
-            nonce=nonce,
-            code_challenge=challenge,
-            login_hint=login_hint,
-        )
-    return payload
 
 
+@router.get("/auth/staff/demo-accounts", tags=["员工工号认证"])
 def list_demo_staff_accounts(
     response: Response,
     scope: Literal["hub", "clinic"] = Query(default="hub"),
@@ -295,6 +269,7 @@ def list_demo_staff_accounts(
     return {"status": "success", "items": items}
 
 
+@router.post("/auth/staff/login", tags=["员工工号认证"])
 def staff_login_local(body: StaffLoginRequest, response: Response) -> dict[str, Any]:
     """员工工号登录（本地合成模式支持下拉选择免密直登，核验后签发 Redis 可撤销会话与 HttpOnly Cookie）。"""
     _no_store(response)
@@ -437,132 +412,7 @@ def staff_login_local(body: StaffLoginRequest, response: Response) -> dict[str, 
     return {"status": "success", "authenticated": True, "staff": _serialize_principal(principal)}
 
 
-def staff_oidc_callback(
-    code: str = Query(..., min_length=1),
-    state: str = Query(..., min_length=1),
-) -> RedirectResponse:
-    """标准 Casdoor OIDC 授权码回调（核验 state/nonce/PKCE/issuer/subject 并签发员工 HttpOnly 会话）。"""
-    tx = load_short_tx("oidc", state)
-    if not tx:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"status": "denied", "error_code": "OIDC_STATE_INVALID", "message": "登录状态已失效或重放，请重新发起登录"},
-        )
-    delete_short_tx("oidc", state)
-
-    try:
-        claims = exchange_and_verify_casdoor_code(
-            code=code,
-            code_verifier=str(tx["code_verifier"]),
-            expected_nonce=str(tx["nonce"]),
-        )
-    except StaffAuthError as exc:
-        _raise_staff_http(exc)
-
-    tenant_id = str(tx["tenant_id"])
-    issuer = str(claims.get("iss") or "").rstrip("/")
-    subject = str(claims.get("sub") or "")
-
-    with tenant_connection(tenant_id) as conn:
-        with conn.transaction():
-            acc = conn.execute(
-                """
-                SELECT staff_id, tenant_id, employee_no, display_name, role, status,
-                       auth_version, idp_issuer, idp_subject, mfa_required
-                FROM staff_accounts
-                WHERE idp_issuer = %s AND idp_subject = %s
-                FOR UPDATE
-                """,
-                (issuer, subject),
-            ).fetchone()
-            if not acc:
-                write_staff_audit(
-                    tenant_id=tenant_id,
-                    action="STAFF_OIDC_CALLBACK",
-                    decision="DENY",
-                    detail={"reason": "IDP_SUBJECT_NOT_BOUND"},
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail={"status": "denied", "error_code": "STAFF_SUBJECT_UNBOUND", "message": "该外部身份未绑定机构预建工号，禁止登录"},
-                )
-
-            staff_id = str(acc["staff_id"])
-            if tx.get("purpose") == "activate" and tx.get("activation_tx_id"):
-                act_tx = load_short_tx("activate", str(tx["activation_tx_id"]))
-                if not act_tx or act_tx.get("staff_id") != staff_id:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail={"status": "denied", "error_code": "ACTIVATION_TX_MISMATCH", "message": "开通事务与身份主体不匹配"},
-                    )
-                code_row = conn.execute(
-                    """
-                    SELECT code_id, status, expires_at FROM staff_activation_codes
-                    WHERE code_id = %s AND staff_id = %s
-                    FOR UPDATE
-                    """,
-                    (act_tx["code_id"], staff_id),
-                ).fetchone()
-                if not code_row or code_row["status"] != "ISSUED" or code_row["expires_at"] <= datetime.now(timezone.utc):
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail={"status": "denied", "error_code": "ACTIVATION_CODE_UNAVAILABLE", "message": "开通码已被使用、撤销或过期"},
-                    )
-                conn.execute(
-                    "UPDATE staff_activation_codes SET status = 'CONSUMED', consumed_at = NOW() WHERE code_id = %s",
-                    (code_row["code_id"],),
-                )
-                conn.execute(
-                    """
-                    UPDATE staff_accounts
-                    SET status = 'ACTIVE', activated_at = NOW(), activated_by = 'CASDOOR_OIDC', updated_at = NOW()
-                    WHERE staff_id = %s
-                    """,
-                    (staff_id,),
-                )
-                delete_short_tx("activate", str(tx["activation_tx_id"]))
-            elif acc["status"] != "ACTIVE":
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail={"status": "denied", "error_code": "STAFF_ACCOUNT_NOT_ACTIVE", "message": "账号未激活或已停用"},
-                )
-
-            br_rows = conn.execute(
-                """
-                SELECT branch_id, is_default
-                FROM staff_branch_memberships
-                WHERE staff_id = %s AND is_active = TRUE
-                ORDER BY is_default DESC, branch_id ASC
-                """,
-                (staff_id,),
-            ).fetchall()
-
-    branches = [str(r["branch_id"]) for r in br_rows]
-    initial_branch = branches[0] if len(branches) == 1 else None
-    sess = create_staff_session(
-        staff_id=staff_id,
-        tenant_id=tenant_id,
-        employee_no=str(acc["employee_no"]),
-        auth_version=int(acc["auth_version"]),
-        current_branch_id=initial_branch,
-        auth_source="CASDOOR_OIDC",
-        mfa_verified=bool(claims.get("amr") and "mfa" in str(claims.get("amr")).lower()),
-    )
-    write_staff_audit(
-        tenant_id=tenant_id,
-        staff_id=staff_id,
-        employee_no=str(acc["employee_no"]),
-        actor_staff_id=staff_id,
-        actor_employee_no=str(acc["employee_no"]),
-        branch_id=initial_branch,
-        action="STAFF_OIDC_LOGIN",
-        decision="ALLOW",
-    )
-    redirect = RedirectResponse(url="/?page=workbench", status_code=status.HTTP_302_FOUND)
-    set_staff_session_cookies(redirect, sess)
-    return redirect
-
-
+@router.post("/auth/staff/activate/begin", tags=["员工工号认证"])
 def staff_activate_begin(body: StaffActivateBeginRequest, response: Response) -> dict[str, Any]:
     """首次开通第 1 步：校验工号与一次性开通码有效性，签发短期激活事务。"""
     _no_store(response)
@@ -678,6 +528,7 @@ def staff_activate_begin(body: StaffActivateBeginRequest, response: Response) ->
     }
 
 
+@router.post("/auth/staff/activate/complete", tags=["员工工号认证"])
 def staff_activate_complete(body: StaffActivateCompleteRequest, response: Response) -> dict[str, Any]:
     """
     首次开通第 2 步：单事务 FOR UPDATE 原子消费开通码并设置初始密码、置账号为 ACTIVE。
@@ -817,6 +668,7 @@ def staff_activate_complete(body: StaffActivateCompleteRequest, response: Respon
     return {"status": "success", "authenticated": True, "staff": _serialize_principal(principal)}
 
 
+@router.get("/auth/staff/session", tags=["员工工号认证"])
 def get_staff_session(request: Request, response: Response) -> dict[str, Any]:
     """查询当前浏览器员工会话（未登录或失效时返回 authenticated: false，绝不伪造登录态）。"""
     _no_store(response)
@@ -836,6 +688,7 @@ def get_staff_session(request: Request, response: Response) -> dict[str, Any]:
     return {"status": "success", "authenticated": True, "staff": _serialize_principal(principal)}
 
 
+@router.post("/auth/staff/scope", tags=["员工工号认证"])
 def switch_staff_branch_scope(
     body: StaffScopeSwitchRequest,
     request: Request,
@@ -851,6 +704,7 @@ def switch_staff_branch_scope(
     return {"status": "success", "staff": _serialize_principal(updated)}
 
 
+@router.post("/auth/staff/password", tags=["员工工号认证"])
 def change_own_staff_password(
     body: StaffChangePasswordRequest,
     request: Request,
@@ -929,6 +783,7 @@ def change_own_staff_password(
     }
 
 
+@router.post("/auth/staff/logout", tags=["员工工号认证"])
 def staff_logout(request: Request, response: Response) -> dict[str, Any]:
     """退出当前员工会话：服务端删除 Redis 会话并清除 HttpOnly Cookie。"""
     _no_store(response)
@@ -957,6 +812,7 @@ def staff_logout(request: Request, response: Response) -> dict[str, Any]:
     return {"status": "success", "logged_out": True}
 
 
+@router.get("/governance/staff", tags=["员工与权限管理"])
 def list_staff_accounts(
     request: Request,
     response: Response,
@@ -1072,6 +928,7 @@ def list_staff_accounts(
     }
 
 
+@router.post("/governance/staff", status_code=status.HTTP_201_CREATED, tags=["员工与权限管理"])
 def create_staff_account(body: CreateStaffRequest, request: Request, response: Response) -> dict[str, Any]:
     """机构管理员预建 PENDING 员工账号、配置岗位与授权门店，并签发一次性 24h 开通码。"""
     _no_store(response)
@@ -1183,6 +1040,7 @@ def create_staff_account(body: CreateStaffRequest, request: Request, response: R
     }
 
 
+@router.patch("/governance/staff/{staff_id}", tags=["员工与权限管理"])
 def update_staff_account(
     staff_id: UUID,
     body: UpdateStaffRequest,
@@ -1293,6 +1151,7 @@ def update_staff_account(
     }
 
 
+@router.post("/governance/staff/{staff_id}/activation-code", tags=["员工与权限管理"])
 def reissue_staff_activation_code(
     staff_id: UUID,
     request: Request,
@@ -1379,6 +1238,7 @@ def reissue_staff_activation_code(
     }
 
 
+@router.delete("/governance/staff/{staff_id}/activation-code", tags=["员工与权限管理"])
 def revoke_staff_activation_codes(
     staff_id: UUID,
     request: Request,
@@ -1420,6 +1280,7 @@ def revoke_staff_activation_codes(
     return {"status": "success", "staff_id": target_sid, "revoked_count": int(cnt or 0)}
 
 
+@router.post("/governance/staff/{staff_id}/revoke-sessions", tags=["员工与权限管理"])
 def force_revoke_staff_sessions(
     staff_id: UUID,
     request: Request,
@@ -1460,6 +1321,7 @@ def force_revoke_staff_sessions(
     return {"status": "success", "staff_id": target_sid, "revoked_sessions": revoked, "auth_version": int(row["auth_version"])}
 
 
+@router.get("/governance/staff/audit", tags=["员工与权限管理"])
 def list_staff_auth_audit(
     request: Request,
     response: Response,

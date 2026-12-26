@@ -523,7 +523,7 @@ def _read_patient_detail_for_resource(ctx: OperatorContext, patient_uuid: str) -
     from dental_hub.mcp_server.agent_observability import format_exact_age
     from dental_hub.edge_privacy.vault import LocalIdentityVault
     from dental_hub.memory import assemble_patient_memory_bundle
-    from dental_hub.pipelines.cleaning_decisions import profile_excerpt
+    from dental_hub.pipelines.cleaning_helpers import profile_excerpt
 
     policy = _resolve_patient_identity_policy(ctx, None)
     with tenant_connection(ctx.tenant_id) as conn:
@@ -944,8 +944,8 @@ def _read_mcp_resource(ctx: OperatorContext, uri: str, allowed_tools: frozenset[
                     audit_flags.append("RBAC_DENIED")
                     raise PermissionError(f"角色 {ctx.operator_role} 无权读取患者临床时间轴资源")
                 site = (qs.get("site") or "").strip() or None
-                from dental_hub.mcp_server.clinical_labels import labels
-                from dental_hub.pipelines.evidence import parse_cleaning_evidence
+                from dental_hub.mcp_server.schemas import labels
+                from dental_hub.pipelines.cleaning_helpers import parse_cleaning_evidence
 
                 with tenant_connection(ctx.tenant_id) as conn:
                     if site:
