@@ -2,12 +2,23 @@
 
 > 基于 **Rust 确定性临床内核（`dental_core`）**、**严格单一协议 MCP `2026-07-28` 控制面** 与 **交互式 3D 32 颗口腔牙位数字孪生** 的本地可信口腔医疗数据中台与诊所一体化工程。
 
+[![Live Hub](https://img.shields.io/badge/Live%20Demo-%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%8F%B0-16a34a)](https://zwf-hub.duckdns.org)
+[![Live Clinic](https://img.shields.io/badge/Live%20Demo-%E6%99%BA%E6%85%A7%E8%AF%8A%E6%89%80-0284c7)](https://zwf-clinic.duckdns.org)
 [![Rust Core](https://img.shields.io/badge/Rust%20Core-dental__core%20v0.2.0-orange?logo=rust)](#1-rust-确定性临床内核nativedental_core)
 [![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Strict-0d9488)](#2-mcp-2026-07-28-统一控制面)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776ab?logo=python&logoColor=white)](#本地快速启动)
 [![React 19 + Three.js](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Three.js-61dafb?logo=react)](#双端界面预览医疗亮白主题)
 [![PostgreSQL 19 + pgvector](https://img.shields.io/badge/Database-PG%2019%20%2B%20pgvector-336791?logo=postgresql&logoColor=white)](#架构总览)
 [![Redis 8](https://img.shields.io/badge/Cache-Redis%208-dc382d?logo=redis&logoColor=white)](#架构总览)
+
+## 在线访问（Live Demo）
+
+| 端侧入口 | 在线网址 | 说明 |
+| :--- | :--- | :--- |
+| **数据中台控制台（Data Hub）** | https://zwf-hub.duckdns.org | 多智能体神经拓扑、MCP 链路透视、权威知识库与词典、自动清洗解剖台、3D 32 颗牙位档案 |
+| **智慧口腔诊所平台（Clinic）** | https://zwf-clinic.duckdns.org | 患者 AI 咨询 / 健康档案 / 3D 牙位视图 + 主治医师接诊工作台与病历核验签发 |
+
+> 在线演示环境每日 **08:00–18:00（UTC+8）** 自动开机运行（HTTPS 证书与动态域名开机自动同步）。
 
 ---
 
