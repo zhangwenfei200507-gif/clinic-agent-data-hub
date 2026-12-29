@@ -90,7 +90,7 @@ flowchart TB
 | :---: | :---: |
 | ![MCP 链路透视抽屉](ui/zh/04_hub_mcp_trace_drawer.png) | ![3D 32 颗牙位数字孪生](ui/zh/08_hub_patient_3d_dental_twin.png) |
 
-| 权威中文医学知识库（471 篇指南 + SHA-256 溯源） | Authoritative Clinical KB & Golden Dictionary (English) |
+| 中文口腔知识库（含智齿专题与 SHA-256 溯源） | Clinical Knowledge Base & Golden Dictionary (English) |
 | :---: | :---: |
 | ![权威医学知识库](ui/zh/12_hub_knowledge_search.png) | ![Authoritative Clinical KB EN](ui/en/12_hub_knowledge_search.png) |
 
@@ -142,7 +142,7 @@ flowchart TB
 ├── frontend/                  # 数据中台控制台前端 (React 19 + Vite 8 + Tailwind 4 + Three.js)
 ├── clinic_frontend/           # 智慧口腔诊所前端 (患者端 + 主治医师端，共享 3D 牙位组件)
 ├── native/dental_core/        # Rust 五 Crate 确定性临床内核 (Cargo Workspace + PyO3)
-├── trusted_sources/           # 权威口腔黄金词典、26 条临床禁忌红线与 471 篇中文指南源
+├── trusted_sources/           # 口腔词典、临床禁忌规则与中文知识源
 ├── sql/                       # PostgreSQL 19 建表与 RLS 多租户安全迁移脚本 (01–19)
 ├── shared/                    # 跨前后端 MCP 协议契约、双端共享 i18n 双语引擎与原版英文医学目录
 ├── deploy/                    # 生产多阶段 Dockerfile、Compose 与 Caddy TLS 配置
@@ -211,6 +211,19 @@ npm --prefix clinic_frontend run dev
 > 生产容器化部署请查阅 [deploy/README.md](deploy/README.md)。
 
 ---
+
+### 本机演示智齿咨询与接诊
+
+已有知识库的本机环境可在配置好向量服务后运行以下命令。它只同步智齿专题的 4 份资料、19 个片段，重复执行会跳过未变更的内容。资料依据公开来源编写，尚未经本院临床审定。
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -c "from dental_hub.knowledge.ingest_trusted import sync_wisdom_teeth; print(sync_wisdom_teeth())"
+```
+
+仅在本机合成数据环境使用演示登录。设置 `CLINIC_PATIENT_DEMO_LOGIN=true`、`CLINIC_DEMO_AUTO_DOCTOR=true` 和 `SIM_DOCTOR_MODEL=gpt-5.4-mini`，保留独立的清洗模型配置，重启两个后端。关闭自动接诊时将 `CLINIC_DEMO_AUTO_DOCTOR` 改为 `false`。
+
+在患者端选择已建档的演示患者，咨询智齿问题后点击转接。优先沿用当前就诊的主治医生，否则按咨询内容匹配本店医生。页面会显示接诊姓名及自动回复状态。明确请求生成全景示意图后，在对话中查看图片。示意图仅展示档案标记，不是真实检查结果，不能用于诊断。医生工作台发送人工回复后，该会话停止自动回复。自动回复不会作为医生核实的病历回流。
 
 ## 安全与隐私声明
 

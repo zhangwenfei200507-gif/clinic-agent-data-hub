@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     clinic_phone_secret: SecretStr
     clinic_cookie_secure: bool = False
     clinic_patient_demo_login: bool = False
+    clinic_demo_auto_doctor: bool = True
     clinic_linked_demo_account_id: UUID | None = None
     enforce_https: bool = False
     clinic_trust_proxy_headers: bool = False

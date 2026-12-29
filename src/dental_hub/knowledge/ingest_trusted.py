@@ -176,6 +176,116 @@ def _deactivate_retired_codes(conn, code_system: str, active_codes: list[str]) -
         )
 
 
+def _write_sop(conn, batch_id, sop_path):
+    rel_key = sop_path.relative_to(TRUSTED_ROOT).as_posix()
+    md_text = sop_path.read_text(encoding="utf-8")
+    md_sha_file = file_sha256(sop_path)
+    meta, sections = _split_markdown_sections(md_text)
+    sop_raw_id, sop_raw_sha = _upsert_raw_bronze(
+        conn,
+        batch_id=batch_id,
+        tenant_id="GLOBAL",
+        source_record_id=rel_key,
+        payload={"file_sha256": md_sha_file, "raw_markdown": md_text},
+    )
+    _delete_chunks_with_lineage(
+        conn,
+        "tenant_id = 'GLOBAL' AND doc_code = %s AND doc_version = %s",
+        (meta["doc_code"], meta["doc_version"]),
+    )
+    sop_cat = resolve_clinical_category(
+        doc_code=meta["doc_code"],
+        doc_type=meta["doc_type"],
+        doc_title=meta["doc_title"],
+    )
+    for heading, sec_text, abs_start, abs_end in sections:
+        inserted_chunk = conn.execute(
+            """
+            INSERT INTO medical_knowledge_chunks (
+                tenant_id, specialty, doc_code, doc_type, doc_title, section_heading,
+                publisher, reviewed_by, file_sha256, doc_version, effective_date,
+                is_active, content, metadata, embedding
+            ) VALUES (
+                'GLOBAL', %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s, %s, %s::jsonb, NULL
+            ) RETURNING chunk_id
+            """,
+            (
+                meta.get("specialty", "DENTAL"),
+                meta["doc_code"],
+                meta["doc_type"],
+                meta["doc_title"],
+                heading,
+                normalize_publisher_zh(meta["publisher"]),
+                normalize_reviewer_zh(meta["reviewed_by"]),
+                md_sha_file,
+                meta["doc_version"],
+                str(meta["effective_date"]),
+                bool(meta.get("is_active", True)),
+                sec_text,
+                json.dumps(
+                    {
+                        "source_tier_type": "COMPILED_CLINICAL_SOP",
+                        "clinical_category": sop_cat,
+                        "clinical_category_label": CLINICAL_CATEGORY_LABELS[sop_cat],
+                        "standard_reference": meta.get("standard_reference", ""),
+                        "source_file": rel_key,
+                        **({"source_url": meta["source_url"]} if meta.get("source_url") else {}),
+                    },
+                    ensure_ascii=False,
+                ),
+            ),
+        ).fetchone()
+        conn.execute(
+            """
+            INSERT INTO data_lineage_links (
+                tenant_id, target_table, target_record_id, raw_id, raw_payload_sha256,
+                evidence_quote, char_start, char_end, extractor_model, pipeline_version
+            ) VALUES ('GLOBAL', 'medical_knowledge_chunks', %s, %s, %s, %s, %s, %s, 'MARKDOWN_SECTION_SPLITTER_v3', %s)
+            """,
+            (inserted_chunk["chunk_id"], sop_raw_id, sop_raw_sha, sec_text, abs_start, abs_end, PIPELINE_VERSION),
+        )
+    return meta['doc_type'], len(sections)
+
+
+def sync_wisdom_teeth(*, embed=True):
+    """仅追加已登记的智齿专题，重复部署保留原片段 ID，不重写其他知识或价目。"""
+    verify_manifest()
+    batch_id = uuid4()
+    codes = []
+    added = 0
+    paths = sorted((TRUSTED_ROOT / "sops").glob("wisdom_*.md"))
+    if not paths:
+        raise ValueError("缺少智齿专题文件")
+    with admin_connection() as conn, conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext('knowledge:wisdom_teeth'))")
+        for path in paths:
+            meta, parts = _split_markdown_sections(path.read_text(encoding="utf-8"))
+            code = meta["doc_code"]
+            if not code.startswith("WISDOM-") or code in codes:
+                raise ValueError(f"专题编码重复或越界 {code}")
+            codes.append(code)
+            existing = conn.execute(
+                """SELECT file_sha256, section_heading, content, is_active
+                   FROM medical_knowledge_chunks WHERE tenant_id='GLOBAL' AND doc_code=%s""",
+                (code,),
+            ).fetchall()
+            if existing:
+                expected = {(heading, text) for heading, text, _, _ in parts}
+                digest = file_sha256(path)
+                if (len(existing) != len(parts)
+                        or any(r["file_sha256"] != digest or not r["is_active"] for r in existing)
+                        or {(r["section_heading"], r["content"]) for r in existing} != expected):
+                    raise ValueError(f"{code} 已有其他版本或不完整，请通过知识版本管理更新")
+                continue
+            _, n = _write_sop(conn, batch_id, path)
+            added += n
+    result = {"added": added, "codes": codes}
+    if embed:
+        result["vectors"] = reembed_all_knowledge_chunks(doc_codes=codes, reindex_hnsw=False)
+    return result
+
+
 def ingest_all_trusted_sources() -> IngestSummary:
     """执行全量 MANIFEST 校验 + 零重合严审入库 + Bronze 存证 + 字段级血缘。"""
     settings = get_settings()
@@ -551,76 +661,10 @@ def ingest_all_trusted_sources() -> IngestSummary:
             # 6. 16 篇中文权威临床 SOP / 种植正畸深度指南（明确标注临床专科分类）
             # ---------------------------------------------------------
             for sop_path in sorted((TRUSTED_ROOT / "sops").glob("*.md")):
-                rel_key = sop_path.relative_to(TRUSTED_ROOT).as_posix()
-                md_text = sop_path.read_text(encoding="utf-8")
-                md_sha_file = file_sha256(sop_path)
-                meta, sections = _split_markdown_sections(md_text)
-                sop_raw_id, sop_raw_sha = _upsert_raw_bronze(
-                    conn,
-                    batch_id=batch_id,
-                    tenant_id="GLOBAL",
-                    source_record_id=rel_key,
-                    payload={"file_sha256": md_sha_file, "raw_markdown": md_text},
-                )
+                doc_type, count = _write_sop(conn, batch_id, sop_path)
                 raw_count += 1
-                _delete_chunks_with_lineage(
-                    conn,
-                    "tenant_id = 'GLOBAL' AND doc_code = %s AND doc_version = %s",
-                    (meta["doc_code"], meta["doc_version"]),
-                )
-                sop_cat = resolve_clinical_category(
-                    doc_code=meta["doc_code"],
-                    doc_type=meta["doc_type"],
-                    doc_title=meta["doc_title"],
-                )
-                for heading, sec_text, abs_start, abs_end in sections:
-                    inserted_chunk = conn.execute(
-                        """
-                        INSERT INTO medical_knowledge_chunks (
-                            tenant_id, specialty, doc_code, doc_type, doc_title, section_heading,
-                            publisher, reviewed_by, file_sha256, doc_version, effective_date,
-                            is_active, content, metadata, embedding
-                        ) VALUES (
-                            'GLOBAL', %s, %s, %s, %s, %s,
-                            %s, %s, %s, %s, %s, %s, %s, %s::jsonb, NULL
-                        ) RETURNING chunk_id
-                        """,
-                        (
-                            meta.get("specialty", "DENTAL"),
-                            meta["doc_code"],
-                            meta["doc_type"],
-                            meta["doc_title"],
-                            heading,
-                            normalize_publisher_zh(meta["publisher"]),
-                            normalize_reviewer_zh(meta["reviewed_by"]),
-                            md_sha_file,
-                            meta["doc_version"],
-                            str(meta["effective_date"]),
-                            bool(meta.get("is_active", True)),
-                            sec_text,
-                            json.dumps(
-                                {
-                                    "source_tier_type": "COMPILED_CLINICAL_SOP",
-                                    "clinical_category": sop_cat,
-                                    "clinical_category_label": CLINICAL_CATEGORY_LABELS[sop_cat],
-                                    "standard_reference": meta.get("standard_reference", ""),
-                                    "source_file": rel_key,
-                                },
-                                ensure_ascii=False,
-                            ),
-                        ),
-                    ).fetchone()
-                    inc_chunk(meta["doc_type"])
-                    conn.execute(
-                        """
-                        INSERT INTO data_lineage_links (
-                            tenant_id, target_table, target_record_id, raw_id, raw_payload_sha256,
-                            evidence_quote, char_start, char_end, extractor_model, pipeline_version
-                        ) VALUES ('GLOBAL', 'medical_knowledge_chunks', %s, %s, %s, %s, %s, %s, 'MARKDOWN_SECTION_SPLITTER_v3', %s)
-                        """,
-                        (inserted_chunk["chunk_id"], sop_raw_id, sop_raw_sha, sec_text, abs_start, abs_end, PIPELINE_VERSION),
-                    )
-                    lineage_count += 1
+                chunk_breakdown[doc_type] = chunk_breakdown.get(doc_type, 0) + count
+                lineage_count += count
 
             # ---------------------------------------------------------
             # 7. 官方黄金爬虫严审数据入库（全中文化展示 + 零重合 + 退役软下线）

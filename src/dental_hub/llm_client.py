@@ -78,6 +78,10 @@ class OpenAICompatibleClient:
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
+        if model.startswith("gpt-5.4-mini"):
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
+            payload.pop("temperature")
+            payload["reasoning_effort"] = "none"
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = tool_choice if tool_choice is not None else "auto"

@@ -223,6 +223,12 @@ def _run_agent_turn(
                 return cached_turn
 
         saved = _load_session_state(session_key)
+        portal_doctor = body.role == "DOCTOR" and session_id.startswith("clinic_attending_")
+        if portal_doctor:
+            # 门户患者输入绝不可触发内部医生写操作，也不能切换到其他患者。
+            restricted = frozenset({"verify_agent_response", "get_patient_memory_bundle",
+                                    "query_verified_pricing_and_inventory", "search_grounded_medical_sop"})
+            allowed_tools = restricted if allowed_tools is None else restricted & allowed_tools
         scope = sorted(allowed_tools) if allowed_tools is not None else None
         if saved and saved.get("tool_scope") != scope:
             saved = None
@@ -245,7 +251,7 @@ def _run_agent_turn(
             parent_trace_id=parent_trace_id,
             agent_id=agent_id,
             **({"allowed_tools": allowed_tools} if allowed_tools is not None else {}),
-            **({"patient_portal": True} if operator_id == "CLINIC_FRONT_DESK_APP" else {}),
+            **({"patient_portal": True} if portal_doctor or operator_id == "CLINIC_FRONT_DESK_APP" else {}),
         )
 
         if saved:

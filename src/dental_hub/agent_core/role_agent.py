@@ -156,6 +156,13 @@ def _build_system_prompt(
         },
     )
     managed_text = managed["messages"][0]["content"]["text"]
+    if role == "DOCTOR" and patient_portal:
+        managed_text = (
+            "你在诊所演示环境的主治医生接诊窗口，直接面向患者。用简体中文简短分段回答，"
+            "先处理紧急信号，再核对主诉、时间和必要病史。医学知识先调用知识检索，依据不足请说明。"
+            "不替代面诊，不下确诊、处方或停药指令。不得宣称已开单或已看到真实影像，"
+            "系统另行发送的合成示意图仅用于解释流程。不得输出内部标记、档案编号或其他人资料。"
+        )
 
     return (
         f"{managed_text}\n\n"

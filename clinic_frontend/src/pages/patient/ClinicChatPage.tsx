@@ -7,6 +7,7 @@ import { ReadableText } from '../../components/StaffHeader'
 
 interface Card {
   kind: string
+  asset_id?: string
   item_name?: string
   effective_price?: number
   standard_price?: number
@@ -20,13 +21,14 @@ export interface Msg {
   message_id: string
   sender_type: string
   sender_id?: string
+  automatic?: boolean
   content: string
   structured_cards: Card[]
 }
 
 export const names: Record<string, string> = {
   PATIENT: '我',
-  REAL_DOCTOR: '执业医师',
+  REAL_DOCTOR: '主治医生',
   AI_CUSTOMER_SERVICE: 'AI 智能客服',
   SYSTEM: '诊所进度通知',
 }
@@ -67,10 +69,12 @@ function getThreadStateLabel(status: string, locale: Locale): string {
 export function Transcript({
   messages,
   viewerRole = 'PATIENT',
+  doctorName,
 }: {
   messages: Msg[]
   consultThreadId?: string
   viewerRole?: 'PATIENT' | 'DOCTOR'
+  doctorName?: string
 }) {
   const { locale, isEn, bi } = useI18n()
   const activeNames = isEn ? namesEn : names
@@ -86,7 +90,7 @@ export function Transcript({
               ? m.sender_type === 'PATIENT'
                 ? bi('患者', 'Patient')
                 : m.sender_type === 'REAL_DOCTOR'
-                  ? bi('执业医师（我）', 'Attending Dentist (Me)')
+                  ? m.automatic ? bi('主治医生 · 自动回复', 'Dentist · Automated') : bi('主治医生（我）', 'Attending Dentist (Me)')
                   : activeNames[m.sender_type] || m.sender_type
               : activeNames[m.sender_type] || m.sender_type
         return (
@@ -94,10 +98,11 @@ export function Transcript({
             <strong>
               {m.sender_type === 'AI_CUSTOMER_SERVICE' && <Bot size={14} aria-hidden="true" />}
               {m.sender_type === 'REAL_DOCTOR' && <Stethoscope size={14} aria-hidden="true" />}
-              {senderLabel}
+              {m.sender_type === 'REAL_DOCTOR' && doctorName ? doctorName.split('（')[0] + bi('医生', '') : senderLabel}
+              {viewerRole === 'PATIENT' && m.automatic && <small>{bi('自动回复', 'Automated')}</small>}
             </strong>
 
-            {m.sender_type === 'AI_CUSTOMER_SERVICE' ? (
+            {m.sender_type === 'AI_CUSTOMER_SERVICE' || (m.sender_type === 'REAL_DOCTOR' && !isEn) ? (
               <ReadableText text={m.content} />
             ) : (
               <p className="m-0">{isEn ? localizeClinicalText(m.content, 'en') : m.content}</p>
@@ -105,7 +110,14 @@ export function Transcript({
 
             {m.structured_cards.map((c, i) => (
               <div className="quote" key={i}>
-                {c.kind === 'pricing' ? (
+                {c.kind === 'demo_image' && c.asset_id && /^[a-f0-9-]{36}$/i.test(c.asset_id) ? (
+                  <a href={`/api/${viewerRole === 'PATIENT' ? 'clinic/imaging' : 'imaging/items'}/${c.asset_id}/file`}
+                     target="_blank" rel="noreferrer" className="block">
+                    <img className="w-full rounded-lg" alt={bi('全景示意图', 'Illustrative panorama')}
+                         src={`/api/${viewerRole === 'PATIENT' ? 'clinic/imaging' : 'imaging/items'}/${c.asset_id}/file`} />
+                    <small>{bi('查看全景示意图 · 非真实检查', 'View simulation · Not a diagnostic image')}</small>
+                  </a>
+                ) : c.kind === 'pricing' ? (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="font-bold text-[14px] text-slate-900">
@@ -180,6 +192,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<FailedMessage>()
   const pending = useRef(initialMessage)
+  const [attending, setAttending] = useState<{ name?: string; automatic?: boolean }>({})
   const currentThread = useRef('')
   const actionPending = useRef(false)
   const historyRequest = useRef(0)
@@ -202,6 +215,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
     currentThread.current = thread.thread_id
     setId(thread.thread_id)
     setStatus(thread.status)
+    setAttending({})
     setMsgs([])
     setFailure(undefined)
     setHint('')
@@ -226,10 +240,11 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
     async (threadId: string) => {
       const request = ++historyRequest.current
       try {
-        const history = await api<{ status: string; messages: Msg[] }>('clinic/threads/' + threadId + '/messages')
+        const history = await api<{ status: string; messages: Msg[]; doctor_name?: string; automatic?: boolean }>('clinic/threads/' + threadId + '/messages')
         if (currentThread.current !== threadId || request < appliedHistory.current) return
         appliedHistory.current = request
         applyStatus(threadId, history.status)
+        setAttending({ name: history.doctor_name, automatic: history.automatic })
         setMsgs(history.messages)
       } catch (error) {
         if (currentThread.current === threadId && request >= appliedHistory.current) setHint((error as Error).message)
@@ -245,7 +260,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
       setFailure(undefined)
       setBusy(true)
       const loc = getLocale()
-      setHint(biStatic('AI 客服正在结合您的档案核验诊所数据…', 'AI Concierge is verifying clinic data against your profile…', loc))
+      setHint(biStatic('正在发送消息…', 'Sending message…', loc))
       let reader: ReadableStreamDefaultReader<string> | undefined
       const controller = new AbortController()
       const resetWatchdog = () => window.setTimeout(() => controller.abort(), 30000)
@@ -466,17 +481,25 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
             {status === 'DOCTOR_ACTIVE' ? <Stethoscope size={20} /> : <Bot size={20} />}
           </span>
           <div>
-            <h1>{status === 'DOCTOR_ACTIVE' ? bi('执业医师在线接诊', 'Attending Dentist Live') : bi('AI 口腔智能客服', 'AI Dental Concierge')}</h1>
+            <h1>{attending.name ? bi('主治医生 · ', 'Dentist · ') + attending.name.split('（')[0]
+                : status === 'HANDOFF_REQUESTED' ? bi('正在转接医生', 'Connecting to a dentist')
+                : status === 'DOCTOR_ACTIVE' ? bi('主治医生接诊', 'Attending Dentist') : bi('AI 口腔智能客服', 'AI Dental Concierge')}</h1>
             <span className="consult-state">
               <Sparkles size={11} />
-              {getThreadStateLabel(status, locale)}
+              {status === 'DOCTOR_ACTIVE' && !isEn && attending.name?.match(/（(.+?)）/)?.[1] || getThreadStateLabel(status, locale)}
+              {attending.automatic && status === 'DOCTOR_ACTIVE' && bi(' · 演示自动回复', ' · Automated demo')}
             </span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {status === 'AI_ACTIVE' && !failure && (
             <button type="button" disabled={busy || intakeBusy} onClick={() => void requestHandoff()}>
-              {bi('转接执业医师', 'Transfer to Dentist')}
+              {bi('转接主治医生', 'Transfer to Dentist')}
+            </button>
+          )}
+          {status === 'HANDOFF_REQUESTED' && (
+            <button type="button" disabled={busy} onClick={() => void requestHandoff()}>
+              {bi('重试转接', 'Retry handoff')}
             </button>
           )}
           {(status === 'HANDOFF_REQUESTED' || status === 'RESOLVED') && (
@@ -590,7 +613,7 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           followLatest.current = view.scrollHeight - view.clientHeight - view.scrollTop < 48
         }}
       >
-        <Transcript messages={msgs} consultThreadId={id} />
+        <Transcript messages={msgs} consultThreadId={id} doctorName={attending.name} />
         {!msgs.length && status === 'AI_ACTIVE' && (
           <div className="consult-empty space-y-2">
             <p className="m-0 font-semibold text-slate-800">
@@ -682,8 +705,8 @@ export function ClinicChatPage({ account, initialMessage = '' }: { account: Acco
           <Stethoscope size={16} className="text-amber-700 shrink-0" />
           <span>
             {bi(
-              '已转接主治医师，AI 自动回复已暂停；医师接诊后即可继续沟通，或点击右上角「新建咨询」另开会话。',
-              'Transferred to an attending dentist; AI auto-replies are paused. Continue once the dentist joins, or click "New Consult" above.',
+              '正在匹配本店医生，接诊后会在此显示姓名和科室。',
+              'Matching a dentist. Their name and specialty will appear here.',
             )}
           </span>
         </div>

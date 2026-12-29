@@ -41,7 +41,8 @@ def handoff(conn, thread, reason, high=False):
 
 
 def messages(conn, thread_id, before=None):
-    return conn.execute("""SELECT * FROM (SELECT message_id,sender_type,sender_id,content,structured_cards,created_at
+    return conn.execute("""SELECT * FROM (SELECT message_id,sender_type,sender_id,content,structured_cards,created_at,
+        COALESCE(guardrail_flags->>'automatic'='true', false) AS automatic
         FROM clinic_consult_messages WHERE thread_id=%s AND (%s::uuid IS NULL OR (created_at,message_id) <
         (SELECT created_at,message_id FROM clinic_consult_messages WHERE thread_id=%s AND message_id=%s))
         ORDER BY created_at DESC,message_id DESC LIMIT 80) page ORDER BY created_at,message_id""",
@@ -100,7 +101,7 @@ import json
 import re
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 import httpx
 from pydantic import BaseModel, Field
@@ -178,16 +179,20 @@ def history(thread_id: UUID,before: UUID|None=None,row=Depends(patient)):
         for msg in rows:
             if msg["sender_type"] == "AI_CUSTOMER_SERVICE":
                 msg["content"] = patient_reply(msg["content"])
-        return dict(status=thread["status"],messages=rows)
+        info = thread["triage_summary"] or {}
+        return dict(status=thread["status"], messages=rows, doctor_name=info.get("doctor_name"),
+                    automatic=bool(info.get("auto_doctor")))
 
 
 @router.post("/threads/{thread_id}/handoff")
-def request_handoff(thread_id: UUID,row=Depends(patient)):
+def request_handoff(thread_id: UUID,request: Request,row=Depends(patient)):
     with transaction() as conn:
         thread=get_thread(conn,thread_id,account=row["account_id"],lock=True)
         if thread["status"]=="RESOLVED":
             raise HTTPException(409,"咨询已结案，请新建咨询")
         status = handoff(conn, thread, "患者申请转接医师")
+    from .demo_attending import schedule
+    schedule(request, thread_id, row["account_id"])
     return {"message":"转接申请已受理", "status":status}
 
 
@@ -362,7 +367,8 @@ def guarded_answer(data, message):
 
 
 @router.post("/chat/stream")
-def chat(body: Turn, row=Depends(patient)):
+def chat(body: Turn, http_request: Request, row=Depends(patient)):
+    from .demo_attending import schedule
     turn_key = {"client_msg_id": body.client_msg_id} if body.client_msg_id else {}
     local_answer = None
     price = None
@@ -414,6 +420,8 @@ def chat(body: Turn, row=Depends(patient)):
         if local_answer:
             append(conn, thread, "AI_CUSTOMER_SERVICE", "诊所智能客服", local_answer,
                    flags={**turn_key, "source":"CLINIC_ENCOUNTER", "reply_to": str(message_id)})
+    if status == "HANDOFF_REQUESTED" or (status == "DOCTOR_ACTIVE" and thread["triage_summary"].get("auto_doctor")):
+        schedule(http_request, body.thread_id, row["account_id"])
     def stream():
         if status=="HANDOFF_REQUESTED":
             yield event("status",{"message":"已将信息交给主治医生，请等待接诊"})
@@ -473,6 +481,8 @@ def chat(body: Turn, row=Depends(patient)):
                             reason = ('孕期有创操作咨询需主治医生评估' if 'CLINIC_PREGNANCY_EXTRACTION_REVIEW' in flags
                                       else '中台护栏提示需医生核实')
                             handoff(conn, current, reason, True)
+                if accepted and high:
+                    schedule(http_request, body.thread_id, row["account_id"])
                 if not accepted:
                     yield event("done",{"status":current["status"]})
                     return

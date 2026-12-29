@@ -1,4 +1,5 @@
 import json
+from psycopg.types.json import Jsonb
 import time
 from uuid import UUID
 
@@ -105,8 +106,9 @@ def claim(thread_id:UUID,principal=Depends(doctor)):
             raise HTTPException(409,"该咨询已被接诊或结案")
         if thread["assigned_doctor_id"] and thread["assigned_doctor_id"]!=str(principal["staff_id"]):
             raise HTTPException(403,"该预约咨询已指派给其他主治医师，当前账号无权认领")
-        conn.execute("UPDATE clinic_consult_threads SET status='DOCTOR_ACTIVE',assigned_doctor_id=%s WHERE thread_id=%s",
-                     (str(principal["staff_id"]),thread_id))
+        conn.execute("""UPDATE clinic_consult_threads SET status='DOCTOR_ACTIVE',assigned_doctor_id=%s,
+                     triage_summary=triage_summary || %s WHERE thread_id=%s""",
+                     (str(principal["staff_id"]), Jsonb({"doctor_name": principal["display_name"]}),thread_id))
         append(conn,thread,"SYSTEM",principal["staff_id"],"执业医师 "+principal["display_name"]+" 已接诊")
     return {"status":"DOCTOR_ACTIVE"}
 
@@ -195,6 +197,8 @@ class Message(BaseModel):
 def reply(thread_id:UUID,body:Message,principal=Depends(doctor)):
     with transaction() as conn:
         thread=assigned(conn,thread_id,principal,True)
+        # 工作台实际回复后停止自动代答，避免同一咨询出现两个回答。
+        conn.execute("UPDATE clinic_consult_threads SET triage_summary=triage_summary - 'auto_doctor' WHERE thread_id=%s", (thread_id,))
         append(conn,thread,"REAL_DOCTOR",principal["staff_id"],body.message)
     return {"message":"已发送执业医师回复"}
 
@@ -267,13 +271,15 @@ def resolve(thread_id:UUID,principal=Depends(doctor)):
         if thread["patient_uuid"]:
             rows=conn.execute("""SELECT m.message_id,m.sender_type,m.content FROM clinic_consult_messages m
                 WHERE m.thread_id=%s AND m.sender_type IN ('PATIENT','REAL_DOCTOR')
+                  AND (m.guardrail_flags->>'automatic') IS DISTINCT FROM 'true'
                   AND NOT EXISTS(SELECT 1 FROM clinic_feedback_jobs j
                       WHERE j.tenant_id=m.tenant_id AND j.actor_type='SYSTEM'
                         AND j.event_id=m.message_id)
                 ORDER BY m.created_at,m.message_id""",(thread_id,)).fetchall()
             pending = [item['message_id'] for item in rows
                        if item["sender_type"] == "REAL_DOCTOR" or has_clinical_context(item["content"])]
-        conn.execute("UPDATE clinic_consult_threads SET status='RESOLVED' WHERE thread_id=%s",(thread_id,))
+        conn.execute("""UPDATE clinic_consult_threads SET status='RESOLVED',
+                     triage_summary=triage_summary - 'auto_doctor' WHERE thread_id=%s""",(thread_id,))
         append(conn,thread,"SYSTEM",actor,"本次接诊已结束")
         if pending:
             enqueue_feedback(conn, thread, 'DOCTOR', actor, pending, event_id=thread_id)

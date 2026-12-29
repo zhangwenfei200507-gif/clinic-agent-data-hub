@@ -333,6 +333,8 @@ _CORE_DENTAL_LEXICON: tuple[str, ...] = tuple(
             "全瓷冠", "烤瓷冠", "金属瓷冠", "氧化锆", "牙冠", "戴冠", "取模", "高嵌体", "嵌体", "瓷贴面", "树脂充填", "补牙", "充填",
             "深龋", "龋齿", "龋坏", "蛀牙", "虫牙", "防龋", "窝沟封闭", "乳牙", "磨牙", "后槽牙", "恒牙", "牙隐裂", "楔状缺损", "楔缺",
             "冷热敏感", "冷热酸痛", "牙本质敏感", "敏感", "冷光美白", "美白", "夜间痛",
+            "第三磨牙", "横着长", "邻牙", "上颌窦", "去冠", "截冠", "神经", "下颌", "下唇", "麻木", "流血", "止不住",
+            "吞咽困难", "呼吸困难", "拔完", "牙龈肿", "口底", "漏水", "牙根", "嘴唇", "无症状", "反复发炎",
             "阻生智齿", "水平阻生", "智齿冠周炎", "冠周炎", "阻生", "智齿", "干槽症", "拔智齿", "拔牙", "拔除", "拆线", "棉球", "纱布",
             "止血", "刷牙", "漱口", "超声骨刀", "微创", "残根", "残冠", "镶牙", "冲洗", "消炎", "急性感染", "感染", "脓肿", "肿胀", "出血",
             "超声波洗牙", "超声波洁治", "超声波", "洗牙", "洁治", "洁牙", "龈下刮治", "刮治", "牙周翻瓣", "翻瓣", "喷砂", "抛光",
@@ -449,6 +451,36 @@ def _segment_chinese_terms(text: str) -> tuple[list[str], list[str]]:
                         unknown.append(piece)
 
     return known, unknown
+
+
+# 临床主题词只扩展检索，不添加诊断或更改患者牙位。
+_WISDOM_TOPICS = (
+    (r"吞咽困难|呼吸困难|说话困难|喘不过气|咽不下|口底肿|张不开嘴|面颈部", "急诊信号"),
+    (r"止不住|出血不止|一直流血|鲜血", "出血不止"),
+    (r"上颌窦|漏气|鼻子漏水|口鼻相通", "上颌窦"),
+    (r"麻木|嘴唇麻|舌头麻|下巴麻", "麻木"),
+    (r"干槽症|臭味|越来越疼|越来越痛|拔完.*异味", "干槽症"),
+    (r"怀孕|妊娠|孕妇|备孕", "妊娠期"),
+    (r"抗凝|抗血小板|华法林|阿司匹林|利伐沙班", "抗凝药"),
+    (r"抗生素|抗菌药|消炎药", "抗菌药"),
+    (r"截冠|去冠|留根|神经", "截冠术"),
+    (r"全景片|cbct|拍片|拍ct|影像", "CBCT"),
+    (r"拆线|缝线", "拆线"),
+    (r"吃饭|饮食|刷牙|漱口|血凝块|吃东西", "饮食"),
+    (r"反复|第一次|首次|复发", "反复发炎"),
+    (r"发炎|冠周炎|牙龈肿|肿痛|溢脓", "冠周炎"),
+    (r"横着|斜着|邻牙|阻生|塞牙", "邻牙"),
+    (r"无症状|不疼|不痛|预防性|一定要拔|需要拔|必须拔", "无症状"),
+    (r"适应证|适应症|该不该拔|能不能拔", "拔除适应证"),
+    (r"麻醉|怎么拔|手术过程", "手术过程"),
+)
+
+
+def _wisdom_topic(query: str, sites) -> str:
+    if not (re.search(r"智齿|尽头牙|立事牙|第三磨牙|冠周炎|智慧牙|wisdom teeth|wisdom tooth|third molar", query, re.I)
+            or any(hit["system"] == "FDI" and hit["code"] in {"18", "28", "38", "48"} for hit in sites)):
+        return ""
+    return next((term for pattern, term in _WISDOM_TOPICS if re.search(pattern, query, re.I)), "认识智齿")
 
 
 def _extract_query_terms(query: str) -> list[str]:
@@ -655,7 +687,9 @@ def hybrid_search_knowledge(
             distinct_raw.append(t)
     # 原始查询核心词置前，避免被别名截断挤出；随后补齐口语/本体扩展词
     evidence = EvidenceFocus(topic if not anatomy and not doc_type else "", distinct_raw)
-    terms = list(dict.fromkeys([*raw_terms, *aliases, *evidence.related]))[:28]
+    wisdom = _wisdom_topic(query, terminology["matches"]) if not anatomy else ""
+    extra = ["智齿", "第三磨牙", "阻生智齿", wisdom] if wisdom and doc_type != "PRICE_POLICY" else []
+    terms = list(dict.fromkeys([*raw_terms, *extra, *aliases, *evidence.related]))[:28]
     tsquery_expr = _build_or_tsquery(terms)
     like_patterns = [f"%{t.lower()}%" for t in terms]
     raw_like_patterns = [f"%{t.lower()}%" for t in distinct_raw] if distinct_raw else like_patterns
@@ -854,6 +888,25 @@ def hybrid_search_knowledge(
 
         if not is_price_query and not is_recall_query and type_boost > -0.50:
             type_boost += evidence.bonus(dtype, title_str, entry["row"].get("section_heading"))
+        heading = entry["row"].get("section_heading") or ""
+        if wisdom in ("冠周炎", "反复发炎") and not re.search(r"术后|拔完|拔了|拔除后", query):
+            # 补充同一病种的独立综述，避免仅在正文提及智齿的其他专科指南挤占证据。
+            if not re.search("正畸|矫正|牙套", query) and "正畸" in title_str:
+                type_boost -= 0.25
+            if dtype == "PUBMED_GUIDELINE" and ("智齿" in title_str or "第三磨牙" in title_str):
+                type_boost += 0.12
+            # 萌出期炎症与拔牙后并发症有相似症状，未提拔牙时降低术后护理优先级。
+            if "术后" in title_str or "干槽症" in heading:
+                type_boost -= 0.32
+        if entry["row"]["doc_code"].startswith("WISDOM-"):
+            # 专题总标题会命中全部小节，只把对应小节作为主证据，保留独立文献及通用指南。
+            matched = wisdom.lower() in heading.lower()
+            if wisdom == "冠周炎":
+                matched = heading.startswith("冠周炎与")
+            if wisdom and not is_price_query and not is_recall_query and matched:
+                type_boost += 0.85
+            else:
+                type_boost -= 0.70
         term_boosts[cid] = (
             type_boost
             + 0.06 * min(int(entry.get("heading_hits") or 0), 3)

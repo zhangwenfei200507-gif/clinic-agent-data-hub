@@ -127,6 +127,7 @@ def reembed_all_knowledge_chunks(
     tenant_id: str | None = None,
     service: SemanticEmbeddingService | None = None,
     reindex_hnsw: bool = True,
+    doc_codes: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     零改表全量/按需重嵌入 `medical_knowledge_chunks` 旧数据，并重建 HNSW 向量索引。
@@ -137,7 +138,15 @@ def reembed_all_knowledge_chunks(
     svc = service or get_embedding_service()
 
     with admin_connection() as conn:
-        if tenant_id:
+        if doc_codes is not None:
+            rows = conn.execute(
+                """SELECT chunk_id, doc_title, section_heading, content, metadata,
+                          (embedding IS NULL) AS is_null_vec
+                   FROM medical_knowledge_chunks
+                   WHERE tenant_id='GLOBAL' AND doc_code = ANY(%s::text[]) AND is_active""",
+                (doc_codes,),
+            ).fetchall()
+        elif tenant_id:
             rows = conn.execute(
                 """
                 SELECT chunk_id, doc_title, section_heading, content, metadata,

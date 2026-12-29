@@ -223,6 +223,14 @@ class OrderInput(BaseModel):
 
 @router.post('/api/doctor/encounters/{encounter_id}/imaging-orders', status_code=201)
 def issue_order(encounter_id: UUID, body: OrderInput, request: Request, actor=Depends(clinician)):
+    try:
+        staff_state = doctor_bridge.bridge_state(request)
+    except HTTPException:
+        staff_state = None
+    return create_imaging_order(encounter_id, body, actor, staff_state)
+
+
+def create_imaging_order(encounter_id, body, actor, staff_state):
     from .imaging_agent import run_imaging_agent_and_hub_3d_clean
     if body.auto_imaging_agent:
         from .imaging_agent import layout
@@ -230,11 +238,6 @@ def issue_order(encounter_id: UUID, body: OrderInput, request: Request, actor=De
             layout(body.modality,body.region)
         except ValueError as exc:
             raise HTTPException(422,str(exc)) from exc
-    try:
-        staff_state = doctor_bridge.bridge_state(request)
-    except HTTPException:
-        staff_state = None
-
     created_visit = None
     created_order = None
     created_task = None
