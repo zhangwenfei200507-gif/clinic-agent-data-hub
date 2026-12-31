@@ -116,7 +116,7 @@ class Settings(BaseSettings):
     # Step 6 医生与前台客服 Agent 外部 OpenAI 兼容 API 配置（未配置 key 时自动支持离线确定性剧本模式）
     sim_llm_base_url: str = Field(default="https://api.openai.com/v1")
     sim_llm_api_key: str = Field(default="")
-    sim_llm_model: str = Field(default="gpt-4o-mini")
+    sim_llm_model: str = Field(default="gpt-6-luna")
     sim_doctor_model: str = Field(default="")
     sim_front_desk_model: str = Field(default="")
     sim_llm_timeout_seconds: float = Field(default=45.0, ge=5.0, le=180.0)

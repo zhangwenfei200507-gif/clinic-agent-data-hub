@@ -26,8 +26,8 @@ x-hub: &hub
   CLEANER_LLM_ENABLED: ${CLEANER_LLM_ENABLED:-false}
   CLEANER_LLM_BASE_URL: ${CLEANER_LLM_BASE_URL:-}
   CLEANER_LLM_API_KEY: ${CLEANER_LLM_API_KEY:-}
-  CLEANER_FAST_MODEL: ${CLEANER_FAST_MODEL:-gpt-4.1-mini}
-  CLEANER_JUDGE_MODEL: ${CLEANER_JUDGE_MODEL:-gpt-4.1}
+  CLEANER_FAST_MODEL: ${CLEANER_FAST_MODEL:-gpt-6-luna}
+  CLEANER_JUDGE_MODEL: ${CLEANER_JUDGE_MODEL:-gpt-6-luna}
   EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
   EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
   EMBEDDING_API_MODEL: ${EMBEDDING_API_MODEL:-text-embedding-3-small}
@@ -89,8 +89,8 @@ services:
       <<: *hub
       SIM_LLM_API_KEY: ${SIM_LLM_API_KEY:-}
       SIM_LLM_BASE_URL: ${SIM_LLM_BASE_URL:-https://api.openai.com/v1}
-      SIM_FRONT_DESK_MODEL: ${SIM_FRONT_DESK_MODEL:-gpt-4.1-mini}
-      SIM_DOCTOR_MODEL: ${SIM_DOCTOR_MODEL:-gpt-4.1}
+      SIM_FRONT_DESK_MODEL: ${SIM_FRONT_DESK_MODEL:-gpt-6-luna}
+      SIM_DOCTOR_MODEL: ${SIM_DOCTOR_MODEL:-gpt-6-luna}
     volumes: [vault:/app/volumes/vault, objects:/app/volumes/object_store, private:/private:ro, trust:/trust:ro, "${HIS_SOURCE_DIR:-./his}:/his:ro"]
     healthcheck:
       test: [CMD, python, -c, "import ssl,urllib.request;urllib.request.urlopen('https://localhost:8090/health',context=ssl.create_default_context(cafile='/trust/hub.pem'),timeout=4)"]

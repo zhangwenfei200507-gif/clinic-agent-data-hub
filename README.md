@@ -219,7 +219,7 @@ $env:PYTHONPATH = 'src'
 .\.venv\Scripts\python.exe -c "from dental_hub.knowledge.ingest_trusted import sync_wisdom_teeth; print(sync_wisdom_teeth())"
 ```
 
-仅在本机合成数据环境使用演示登录。设置 `CLINIC_PATIENT_DEMO_LOGIN=true`、`CLINIC_DEMO_AUTO_DOCTOR=true` 和 `SIM_DOCTOR_MODEL=gpt-5.4-mini`，保留独立的清洗模型配置，重启两个后端。关闭自动接诊时将 `CLINIC_DEMO_AUTO_DOCTOR` 改为 `false`。
+仅在本机合成数据环境使用演示登录。设置 `CLINIC_PATIENT_DEMO_LOGIN=true`、`CLINIC_DEMO_AUTO_DOCTOR=true` 和 `SIM_DOCTOR_MODEL=gpt-6-luna`，保留独立的清洗模型配置，重启两个后端。关闭自动接诊时将 `CLINIC_DEMO_AUTO_DOCTOR` 改为 `false`。
 
 在患者端选择已建档的演示患者，咨询智齿问题后点击转接。优先沿用当前就诊的主治医生，否则按咨询内容匹配本店医生。页面会显示接诊姓名及自动回复状态。明确请求生成全景示意图后，在对话中查看图片。示意图仅展示档案标记，不是真实检查结果，不能用于诊断。医生工作台发送人工回复后，该会话停止自动回复。自动回复不会作为医生核实的病历回流。
 
